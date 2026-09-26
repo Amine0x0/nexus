@@ -29,7 +29,11 @@ export function NoteTakerPage() {
         </main>
 
         <aside className="w-95 shrink-0 h-full flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden">
-          <AiCopilot />
+          <AiCopilot 
+            activeNoteId='6767'
+            selectedModel='Gemini flash 2.0'
+            tokenUsage={{ used: 0, total: NaN}}
+          />
         </aside>
 
       </div>
