@@ -1,12 +1,12 @@
+import NoteTakerPage from './pages/NoteTaker';
+
 import './App.css'
 
 function App() {
   return (
-    <>
-      <div className="flex justify-center align-center bg-black text-white">
-        <p>running as it should!</p>
-      </div>
-    </>
+    <main>
+      <NoteTakerPage/>
+    </main>
   );
 }
 
