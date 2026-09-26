@@ -4,14 +4,14 @@ DB_COMPOSE_PATH="../utilityContainers/database/docker-compose.yml"
 
 case "$1" in
   run)
-    echo "Starting Database..."
-    docker compose -f "$DB_COMPOSE_PATH" up -d
+    # echo "Starting Database..."
+    # docker compose -f "$DB_COMPOSE_PATH" up -d
     
     echo "Starting Frontend..."
     bun --cwd ../frontend dev &
 
-    echo "Starting Backend..."
-    bun --cwd ../backend start:dev &
+    # echo "Starting Backend..."
+    # bun --cwd ../backend start:dev &
 
     echo "Services started successfully."
     ;;

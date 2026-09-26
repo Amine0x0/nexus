@@ -3,7 +3,9 @@ import './App.css'
 function App() {
   return (
     <>
-      <h1>hamid s9lo</h1>
+      <div className="flex justify-center align-center bg-black text-white">
+        <p>running as it should!</p>
+      </div>
     </>
   );
 }
