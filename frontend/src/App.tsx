@@ -1,4 +1,4 @@
-import NoteTakerPage from './pages/NoteTaker';
+import {NoteTakerPage} from './pages/NoteTaker';
 
 import './App.css'
 
