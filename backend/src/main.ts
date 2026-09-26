@@ -1,8 +1,16 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { loadEnvFile } from 'node:process';
+
+const workspaceEnvPath = resolve(process.cwd(), '.env');
+const rootEnvPath = resolve(process.cwd(), '../.env');
+loadEnvFile(existsSync(workspaceEnvPath) ? workspaceEnvPath : rootEnvPath);
 
 async function bootstrap() {
+  const { AppModule } = await import('./app.module.js');
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  app.enableCors();
+  await app.listen(3000);
 }
-await bootstrap();
+bootstrap();

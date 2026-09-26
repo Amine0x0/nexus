@@ -18,7 +18,9 @@ export function AiCopilot({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<CopilotResponse[]>([]);
+  
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -26,39 +28,110 @@ export function AiCopilot({
     }
   }, [messages, isLoading]);
 
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
+    }
+  }, [input]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        textareaRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
     const userMessage: CopilotResponse = {
       id: crypto.randomUUID(),
       sender: 'user',
-      content: input,
+      content: input.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
+    if (textareaRef.current) textareaRef.current.style.height = 'auto';
+    
     setIsLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:3000/api/copilot/query', {
+      const response = await fetch('http://localhost:3000/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: input,
+          messages: [{
+            id: userMessage.id,
+            role: 'user',
+            parts: [{ type: 'text', text: userMessage.content }],
+          }],
           noteId: activeNoteId,
         }),
       });
 
       if (!response.ok) throw new Error(`Server returned ${response.status}`);
+      if (!response.body) throw new Error('Server returned an empty stream');
 
-      const data: CopilotResponse = await response.json();
-      setMessages((prev) => [...prev, data]);
-    } catch (err: any) {
+      const assistantMessage: CopilotResponse = {
+        id: crypto.randomUUID(),
+        sender: 'assistant',
+        content: '',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setMessages((prev) => [...prev, assistantMessage]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      const appendStreamText = (chunk: string) => {
+        const lines = chunk.split('\n');
+        const data = lines
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trim())
+          .join('');
+
+        if (!data || data === '[DONE]') return;
+
+        const event = JSON.parse(data) as { type?: string; delta?: string };
+        if (event.type === 'text-delta' && event.delta) {
+          setMessages((prev) => prev.map((message) => (
+            message.id === assistantMessage.id
+              ? { ...message, content: message.content + event.delta }
+              : message
+          )));
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() ?? '';
+        events.forEach(appendStreamText);
+        if (done) break;
+      }
+      if (buffer) appendStreamText(buffer);
+    } catch {
       setError('Failed to connect to Copilot service');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
     }
   };
 
@@ -169,37 +242,35 @@ export function AiCopilot({
       </div>
 
       <footer className="p-4 border-t border-slate-800/80 shrink-0 bg-[#0b0e18] space-y-2">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSendMessage();
-          }}
-          className="flex items-center gap-2 bg-[#141927] border border-slate-700/60 rounded-2xl p-2 focus-within:border-indigo-500/60 transition-colors"
-        >
-          <input
-            type="text"
+        <div className="flex items-end gap-2 bg-[#141927] border border-slate-700/60 rounded-2xl p-2.5 focus-within:border-indigo-500/60 transition-colors">
+          <textarea
+            ref={textareaRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Copilot anything..."
-            className="flex-1 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 outline-none px-2"
+            onKeyDown={handleKeyDown}
+            placeholder="Ask Copilot anything... (⌘J)"
+            className="flex-1 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 outline-none px-1 resize-none max-h-40 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed"
             disabled={isLoading}
           />
           <button
-            type="submit"
+            type="button"
+            onClick={handleSendMessage}
             disabled={isLoading || !input.trim()}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white p-2 rounded-xl transition-all shadow-sm shrink-0"
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white p-2 rounded-xl transition-all shadow-sm shrink-0 mb-0.5"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" />
             </svg>
           </button>
-        </form>
+        </div>
 
-        {tokenUsage && (
-          <div className="flex items-center justify-end text-[10px] text-slate-500 px-1 font-mono">
+        <div className="flex items-center justify-between text-[10px] text-slate-500 px-1 font-mono">
+          <span>Shift + Enter for new line</span>
+          {tokenUsage && (
             <span>Token usage: {tokenUsage.used} / {tokenUsage.total}</span>
-          </div>
-        )}
+          )}
+        </div>
       </footer>
     </aside>
   );
