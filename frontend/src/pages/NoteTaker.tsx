@@ -39,7 +39,7 @@ export function NoteTakerPage() {
           <AiCopilot 
             activeNoteId='6767'
             selectedModel='Gemini flash 2.0'
-            tokenUsage={{ used: 1.28, total: 128}}
+            tokenUsage={{ used: 0, total: 0}}
           />
         </aside>
 
