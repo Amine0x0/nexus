@@ -4,51 +4,26 @@ import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const lowlight = createLowlight(common);
 
 export type AiAction = "summarize" | "flashcards" | "explain" | "rewrite";
 type ViewMode = "edit" | "preview" | "split";
 
+interface FileNode {
+  id: string;
+  name: string;
+  type: 'folder' | 'note';
+  parentId: string | null;
+  content?: string;
+}
+
 interface NoteEditorPanelProps {
-  title?: string;
-  initialContent?: string; // markdown
-  onContentChange?: (markdown: string) => void;
+  activeNote?: FileNode;
+  onUpdateContent?: (markdown: string) => void;
   onAiAction?: (action: AiAction, selectedText: string) => void;
 }
-const DEFAULT_CONTENT = `# Welcome to Nexus Notes
-
-*This interactive guide will help you explore the markdown editing and preview capabilities.*
-
-## Quick Formatting Guide
-
-You can format your notes easily using the toolbar or standard markdown syntax:
-
-- **Bold text** using double asterisks or the **B** button.
-- *Italic text* using single asterisks or the **I** button.
-- \`inline code\` for variables or commands.
-
-> **Note:** Blockquotes are great for highlighting important takeaways, warnings, or definitions during your study sessions.
-
-## Code Blocks & Syntax Highlighting
-
-Here is how code snippets look with lowlight syntax highlighting enabled:
-
-\`\`\`typescript
-interface Note {
-  id: string;
-  title: string;
-  content: string;
-  updatedAt: Date;
-}
-
-function saveNote(note: Note): void {
-  console.log(\`Saving note: \${note.title}\`);
-}
-\`\`\`
-
-Try switching between **Edit**, **Split**, and **Preview** modes using the toggle in the top right corner!`;
 
 const AI_ACTIONS: { id: AiAction; label: string }[] = [
   { id: "summarize", label: "Summarize" },
@@ -81,13 +56,12 @@ const EDITOR_CSS = `
 `;
 
 export default function NoteEditorPanel({
-  title = "Raft Consensus Protocol & Fault Tolerance Analysis.md",
-  initialContent = DEFAULT_CONTENT,
-  onContentChange,
+  activeNote,
+  onUpdateContent,
   onAiAction,
 }: NoteEditorPanelProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
-  const [markdownContent, setMarkdownContent] = useState<string>(initialContent);
+  const [markdownContent, setMarkdownContent] = useState<string>("");
 
   const editor = useEditor({
     extensions: [
@@ -96,14 +70,25 @@ export default function NoteEditorPanel({
       Markdown,
       Placeholder.configure({ placeholder: "Start writing…" }),
     ],
-    content: initialContent,
+    content: activeNote?.content || "",
     contentType: "markdown",
     onUpdate: ({ editor }) => {
       const md = editor.getMarkdown();
       setMarkdownContent(md);
-      onContentChange?.(md);
+      onUpdateContent?.(md);
     },
   });
+
+  useEffect(() => {
+    if (editor && activeNote) {
+      const newContent = activeNote.content || "";
+      // Only update if content differs to avoid cursor reset loops
+      if (editor.getMarkdown() !== newContent) {
+        editor.commands.setContent(newContent, { emitUpdate: false });
+        setMarkdownContent(newContent);
+      }
+    }
+  }, [activeNote?.id, editor]);
 
   const ui = useEditorState({
     editor,
@@ -127,6 +112,14 @@ export default function NoteEditorPanel({
 
   if (!editor || !ui) return null;
 
+  if (!activeNote || activeNote.type === 'folder') {
+    return (
+      <div className="flex h-full items-center justify-center text-sm text-slate-500 font-mono">
+        Select a note from the explorer to begin editing.
+      </div>
+    );
+  }
+
   const tools = [
     { label: "B", title: "Bold", active: ui.bold, run: () => editor.chain().focus().toggleBold().run(), cls: "font-bold" },
     { label: "I", title: "Italic", active: ui.italic, run: () => editor.chain().focus().toggleItalic().run(), cls: "italic" },
@@ -140,10 +133,9 @@ export default function NoteEditorPanel({
     <div className="note-editor flex h-full min-h-0 w-full flex-col gap-3">
       <style>{EDITOR_CSS}</style>
 
-      {/* Header & View Mode Switcher */}
       <div className="flex shrink-0 items-center justify-between">
         <div>
-          <h2 className="truncate text-base font-semibold text-white">{title}</h2>
+          <h2 className="truncate text-base font-semibold text-white">{activeNote.name}</h2>
           <p className="mt-0.5 font-mono text-[11px] text-slate-500">
             {ui.words.toLocaleString()} words &nbsp;·&nbsp; Markdown
           </p>
@@ -201,16 +193,16 @@ export default function NoteEditorPanel({
       )}
 
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
-      {(viewMode === "edit" || viewMode === "split") && (
-                <div 
-                  spellCheck="false"
-                  className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
-                >
-                  <div className="mx-auto max-w-3xl">
-                    <EditorContent editor={editor} />
-                  </div>
-                </div>
-              )}
+        {(viewMode === "edit" || viewMode === "split") && (
+          <div 
+            spellCheck="false"
+            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
+          >
+            <div className="mx-auto max-w-3xl">
+              <EditorContent editor={editor} />
+            </div>
+          </div>
+        )}
         {(viewMode === "preview" || viewMode === "split") && (
           <div className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 font-mono text-xs text-slate-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">

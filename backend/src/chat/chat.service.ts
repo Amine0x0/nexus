@@ -15,7 +15,7 @@ const openRouter = createOpenAI({
 export class ChatService {
   async streamChatResponse(messages: UIMessage[]) {
     return streamText({
-      model: openRouter(process.env.AI_MODEL ?? 'inclusionai/ling-3.0-flash-fin:free'),
+      model: openRouter(process.env.AI_MODEL ?? 'inclusionai/ling-3.0-flash-fin'),
       system: `You are Nexus, a helpful AI assistant built into the Nexus platform. 
 Always introduce yourself as Nexus when greeting the user for the first time or when asked who you are.`,
       messages: await convertToModelMessages(messages),
