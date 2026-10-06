@@ -7,10 +7,8 @@ import { common, createLowlight } from "lowlight";
 import { useState, useEffect } from "react";
 
 const lowlight = createLowlight(common);
-
 export type AiAction = "summarize" | "flashcards" | "explain" | "rewrite";
 type ViewMode = "edit" | "preview" | "split";
-
 interface FileNode {
   id: string;
   name: string;
@@ -82,7 +80,6 @@ export default function NoteEditorPanel({
   useEffect(() => {
     if (editor && activeNote) {
       const newContent = activeNote.content || "";
-      // Only update if content differs to avoid cursor reset loops
       if (editor.getMarkdown() !== newContent) {
         editor.commands.setContent(newContent, { emitUpdate: false });
         setMarkdownContent(newContent);
@@ -111,7 +108,6 @@ export default function NoteEditorPanel({
   });
 
   if (!editor || !ui) return null;
-
   if (!activeNote || activeNote.type === 'folder') {
     return (
       <div className="flex h-full items-center justify-center text-sm text-slate-500 font-mono">
@@ -119,7 +115,6 @@ export default function NoteEditorPanel({
       </div>
     );
   }
-
   const tools = [
     { label: "B", title: "Bold", active: ui.bold, run: () => editor.chain().focus().toggleBold().run(), cls: "font-bold" },
     { label: "I", title: "Italic", active: ui.italic, run: () => editor.chain().focus().toggleItalic().run(), cls: "italic" },
@@ -176,7 +171,7 @@ export default function NoteEditorPanel({
         </div>
       )}
 
-      {ui.selectedWords > 0 && viewMode !== "preview" && (
+      {ui.selectedWords > 1 && viewMode !== "preview" && (
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1320] p-1.5">
           <span className="px-2 font-mono text-[11px] text-slate-500">Selection ({ui.selectedWords}w)</span>
           {AI_ACTIONS.map((a) => (

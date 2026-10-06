@@ -52,7 +52,6 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
 
   const handleSaveNewItem = () => {
     if (!creatingState) return;
-    
     const trimmedName = tempName.trim();
     if (trimmedName) {
       const newNode: FileNode = {
@@ -68,7 +67,6 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
         setExpandedFolders(prev => ({ ...prev, [creatingState.parentId]: true }));
       }
     }
-
     setCreatingState(null);
     setTempName('');
   };
@@ -92,16 +90,13 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
   const renderTree = (parentId: string | null) => {
     const currentNodes = filteredNodes.filter(node => node.parentId === parentId);
     const isCreatingHere = creatingState?.parentId === parentId;
-
     if (currentNodes.length === 0 && !isCreatingHere && parentId !== null && searchQuery) return null;
-
     return (
       <>
         {currentNodes.map(node => {
           const isFolder = node.type === 'folder';
           const isOpen = expandedFolders[node.id] || searchQuery.trim() !== '';
           const isActive = activeNoteId === node.id;
-
           if (isFolder) {
             return (
               <div key={node.id} className="flex flex-col">
