@@ -17,7 +17,15 @@ export function AiCopilot({
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<CopilotResponse[]>([]);
+  
+  const [messages, setMessages] = useState<CopilotResponse[]>([
+    {
+      id: 'welcome-message',
+      sender: 'assistant',
+      content: "Hello, I'm Nexus. How can I help you?",
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }
+  ]);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -211,7 +219,7 @@ export function AiCopilot({
                       </div>
                     ))}
 
-                    {onInsertToNote && (
+                    {onInsertToNote && msg.id !== 'welcome-message' && (
                       <div className="flex items-center justify-start pt-2 border-t border-slate-800/60">
                         <button 
                           onClick={() => onInsertToNote(msg.content)}

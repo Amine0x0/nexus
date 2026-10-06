@@ -1,4 +1,5 @@
 import { AiCopilot } from '../components/AiCopilot';
+import NoteEditorPanel from '../components/NoteEditorPanel';
 
 export function NoteTakerPage() {
   return (
@@ -25,7 +26,8 @@ export function NoteTakerPage() {
           </div>
         </aside>
 
-        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-4 min-w-0 overflow-y-auto">
+        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-4 min-w-0 flex flex-col overflow-hidden">
+          <NoteEditorPanel/>
         </main>
 
         <aside className="w-95 shrink-0 h-full flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden">
