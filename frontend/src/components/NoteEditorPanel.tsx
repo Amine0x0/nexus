@@ -91,7 +91,7 @@ export default function NoteEditorPanel({
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ codeBlock: false }), // replaced by lowlight version
+      StarterKit.configure({ codeBlock: false }),
       CodeBlockLowlight.configure({ lowlight }),
       Markdown,
       Placeholder.configure({ placeholder: "Start writing…" }),
@@ -166,7 +166,6 @@ export default function NoteEditorPanel({
         </div>
       </div>
 
-      {/* Formatting Toolbar (Hidden in pure Preview mode) */}
       {viewMode !== "preview" && (
         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-[#0a0e17] px-2 py-1.5">
           {tools.map((t) => (
@@ -201,7 +200,6 @@ export default function NoteEditorPanel({
         </div>
       )}
 
-      {/* Main Content Area (Edit / Split / Preview) */}
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
       {(viewMode === "edit" || viewMode === "split") && (
                 <div 
