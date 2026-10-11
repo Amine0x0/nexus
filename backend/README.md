@@ -31,6 +31,31 @@
 $ npm install
 ```
 
+### Database
+
+Start PostgreSQL from the repository root:
+
+```bash
+docker compose -f utilityContainers/database/docker-compose.yml up -d
+```
+
+Create `backend/.env` from `.env.example`, then generate the Prisma client:
+
+```bash
+cp .env.example .env
+npm run db:generate
+npm run db:validate
+```
+
+Create and apply a development migration after adding models to
+`prisma/schema.prisma`:
+
+```bash
+npm run db:migrate -- --name init
+```
+
+The local database URL matches the credentials in the Docker Compose file.
+
 ## Compile and run the project
 
 ```bash
