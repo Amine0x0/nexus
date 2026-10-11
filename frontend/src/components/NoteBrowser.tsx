@@ -63,8 +63,9 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
       };
 
       setNodes(prev => [...prev, newNode]);
-      if (creatingState.parentId && creatingState.type === 'folder') {
-        setExpandedFolders(prev => ({ ...prev, [creatingState.parentId]: true }));
+      const parentId = creatingState.parentId;
+      if (parentId && creatingState.type === 'folder') {
+        setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
       }
     }
     setCreatingState(null);

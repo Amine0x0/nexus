@@ -2,7 +2,7 @@ import {NoteTakerPage} from './pages/NoteTaker';
 
 import './App.css'
 
-function App() {8
+function App() {
   return (
     <main>
       <NoteTakerPage/>

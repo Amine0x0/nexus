@@ -3,6 +3,7 @@ import { type CopilotResponse } from '../types/copilot';
 
 interface AiCopilotProps {
   activeNoteId?: string;
+  noteContent?: string;
   selectedModel?: string;
   tokenUsage?: { used: number; total: number };
   onInsertToNote?: (content: string) => void;
@@ -10,6 +11,7 @@ interface AiCopilotProps {
 
 export function AiCopilot({ 
   activeNoteId, 
+  noteContent,
   selectedModel = 'Claude 3.5 Sonnet', 
   tokenUsage,
   onInsertToNote 
@@ -77,12 +79,12 @@ export function AiCopilot({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: [{
-            id: userMessage.id,
-            role: 'user',
-            parts: [{ type: 'text', text: userMessage.content }],
-          }],
-          noteId: activeNoteId,
+          messages: [...messages, userMessage].map((message) => ({
+            id: message.id,
+            role: message.sender,
+            parts: [{ type: 'text', text: message.content }],
+          })),
+          noteContent,
         }),
       });
 

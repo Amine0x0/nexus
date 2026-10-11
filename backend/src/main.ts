@@ -13,4 +13,7 @@ async function bootstrap() {
   app.enableCors();
   await app.listen(3000);
 }
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('Failed to start the application', error);
+  process.exitCode = 1;
+});

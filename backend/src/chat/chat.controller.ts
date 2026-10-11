@@ -9,7 +9,7 @@ export class ChatController {
 
   @Post()
   async handleChat(
-    @Body() body: { prompt?: string; messages?: UIMessage[] } = {},
+    @Body() body: { prompt?: string; messages?: UIMessage[]; noteContent?: string } = {},
     @Res() res: Response,
   ) {
     const messages: UIMessage[] = body.messages ?? [
@@ -20,9 +20,9 @@ export class ChatController {
       },
     ];
 
-    const result = await this.chatService.streamChatResponse(messages);
+    const result = await this.chatService.streamChatResponse(messages, body.noteContent);
 
-    pipeUIMessageStreamToResponse({
+    await pipeUIMessageStreamToResponse({
       response: res,
       stream: toUIMessageStream({ stream: result.stream }),
     });

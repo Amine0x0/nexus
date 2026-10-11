@@ -59,7 +59,6 @@ export default function NoteEditorPanel({
   onAiAction,
 }: NoteEditorPanelProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
-  const [markdownContent, setMarkdownContent] = useState<string>("");
 
   const editor = useEditor({
     extensions: [
@@ -71,9 +70,7 @@ export default function NoteEditorPanel({
     content: activeNote?.content || "",
     contentType: "markdown",
     onUpdate: ({ editor }) => {
-      const md = editor.getMarkdown();
-      setMarkdownContent(md);
-      onUpdateContent?.(md);
+      onUpdateContent?.(editor.getMarkdown());
     },
   });
 
@@ -82,10 +79,9 @@ export default function NoteEditorPanel({
       const newContent = activeNote.content || "";
       if (editor.getMarkdown() !== newContent) {
         editor.commands.setContent(newContent, { emitUpdate: false });
-        setMarkdownContent(newContent);
       }
     }
-  }, [activeNote?.id, editor]);
+  }, [activeNote, editor]);
 
   const ui = useEditorState({
     editor,
@@ -100,6 +96,7 @@ export default function NoteEditorPanel({
         quote: editor.isActive("blockquote"),
         list: editor.isActive("bulletList"),
         codeBlock: editor.isActive("codeBlock"),
+        markdown: editor.getMarkdown(),
         selectedText: text,
         selectedWords: text.trim() ? text.trim().split(/\s+/).length : 0,
         words: editor.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length,
@@ -202,7 +199,7 @@ export default function NoteEditorPanel({
           <div className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 font-mono text-xs text-slate-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
               <div className="mb-2 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Raw Markdown Output</div>
-              <pre className="whitespace-pre-wrap break-words">{markdownContent}</pre>
+              <pre className="whitespace-pre-wrap break-words">{ui.markdown}</pre>
             </div>
           </div>
         )}
