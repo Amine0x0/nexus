@@ -18,11 +18,6 @@ export function NoteTakerPage() {
     if (!activeNoteId) return;
     setNodes(prev => prev.map(n => n.id === activeNoteId ? { ...n, content: newContent } : n));
   };
-  const handleInsertToNote = (content: string) => {
-    if (!activeNoteId) return;
-    const currentContent = activeNote?.content ?? '';
-    handleUpdateContent(`${currentContent}${currentContent ? '\n\n' : ''}${content}`);
-  };
   return (
     <div className="flex flex-col h-screen w-screen bg-[#0b0f19] text-slate-200 overflow-hidden font-sans">
       <header className="h-12 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0 bg-[#0e1320]">
@@ -69,9 +64,9 @@ export function NoteTakerPage() {
           <AiCopilot 
             activeNoteId={activeNoteId || 'none'}
             noteContent={activeNote?.content}
+            notes={nodes.filter((node) => node.type === 'note')}
             selectedModel='Gemini flash 2.0'
             tokenUsage={{ used: 0, total: 0}}
-            onInsertToNote={handleInsertToNote}
           />
         </aside>
       </div>

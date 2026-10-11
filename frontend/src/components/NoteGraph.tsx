@@ -32,38 +32,62 @@ function normalizeNoteName(name: string) {
   return name.replace(/\.md$/i, '').trim().toLowerCase();
 }
 
+function buildGraph(notes: FileNode[]): GraphData {
+  const byName = new Map(notes.map((note) => [normalizeNoteName(note.name), note.id]));
+  const links: GraphLink[] = [];
+
+  notes.forEach((note) => {
+    const content = note.content ?? '';
+    const references = content.match(/\[\[([^\]]+)\]\]/g) ?? [];
+
+    references.forEach((reference) => {
+      const targetName = reference.slice(2, -2).split('|')[0];
+      const targetId = byName.get(normalizeNoteName(targetName));
+      if (targetId && targetId !== note.id) {
+        const link = { source: note.id, target: targetId };
+        const exists = links.some(
+          (existing) =>
+            (existing.source === link.source && existing.target === link.target) ||
+            (existing.source === link.target && existing.target === link.source),
+        );
+        if (!exists) links.push(link);
+      }
+    });
+  });
+
+  return {
+    nodes: notes.map(({ id, name }) => ({ id, name })),
+    links,
+  };
+}
+
+function sameGraph(left: GraphData, right: GraphData) {
+  return (
+    left.nodes.length === right.nodes.length &&
+    left.nodes.every((node, index) => {
+      const other = right.nodes[index];
+      return node.id === other.id && node.name === other.name;
+    }) &&
+    left.links.length === right.links.length &&
+    left.links.every((link, index) => {
+      const other = right.links[index];
+      return link.source === other.source && link.target === other.target;
+    })
+  );
+}
+
 export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const [graphSize, setGraphSize] = useState({ width: 280, height: 126 });
-  const graph = useMemo<GraphData>(() => {
-    const byName = new Map(notes.map((note) => [normalizeNoteName(note.name), note.id]));
-    const links: GraphLink[] = [];
+  const candidateGraph = useMemo(() => buildGraph(notes), [notes]);
+  const [graph, setGraph] = useState<GraphData>(() => candidateGraph);
 
-    notes.forEach((note) => {
-      const content = note.content ?? '';
-      const references = content.match(/\[\[([^\]]+)\]\]/g) ?? [];
-
-      references.forEach((reference) => {
-        const targetName = reference.slice(2, -2).split('|')[0];
-        const targetId = byName.get(normalizeNoteName(targetName));
-        if (targetId && targetId !== note.id) {
-          const link = { source: note.id, target: targetId };
-          const exists = links.some(
-            (existing) =>
-              (existing.source === link.source && existing.target === link.target) ||
-              (existing.source === link.target && existing.target === link.source),
-          );
-          if (!exists) links.push(link);
-        }
-      });
-    });
-
-    return {
-      nodes: notes.map(({ id, name }) => ({ id, name })),
-      links,
-    };
-  }, [notes]);
+  useEffect(() => {
+    setGraph((currentGraph) =>
+      sameGraph(currentGraph, candidateGraph) ? currentGraph : candidateGraph,
+    );
+  }, [candidateGraph]);
 
   const graphRef = useRef<
     ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>> | undefined

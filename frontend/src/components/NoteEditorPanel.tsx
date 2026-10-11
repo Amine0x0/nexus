@@ -1,14 +1,13 @@
-import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const lowlight = createLowlight(common);
-export type AiAction = "summarize" | "flashcards" | "explain" | "rewrite";
-type ViewMode = "edit" | "preview" | "split";
+type ViewMode = "raw" | "preview" | "split";
 interface FileNode {
   id: string;
   name: string;
@@ -20,15 +19,7 @@ interface FileNode {
 interface NoteEditorPanelProps {
   activeNote?: FileNode;
   onUpdateContent?: (markdown: string) => void;
-  onAiAction?: (action: AiAction, selectedText: string) => void;
 }
-
-const AI_ACTIONS: { id: AiAction; label: string }[] = [
-  { id: "summarize", label: "Summarize" },
-  { id: "flashcards", label: "Generate Flashcards" },
-  { id: "explain", label: "Explain Code" },
-  { id: "rewrite", label: "Rewrite Clearer" },
-];
 
 const EDITOR_CSS = `
 .note-editor .tiptap { outline: none; min-height: 100%; color: #94a3b8; font-size: 15px; line-height: 1.75; }
@@ -56,9 +47,10 @@ const EDITOR_CSS = `
 export default function NoteEditorPanel({
   activeNote,
   onUpdateContent,
-  onAiAction,
 }: NoteEditorPanelProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("edit");
+  const [viewMode, setViewMode] = useState<ViewMode>("raw");
+  const [rawMarkdown, setRawMarkdown] = useState(activeNote?.content || "");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -67,44 +59,25 @@ export default function NoteEditorPanel({
       Markdown,
       Placeholder.configure({ placeholder: "Start writing…" }),
     ],
-    content: activeNote?.content || "",
+    content: rawMarkdown,
     contentType: "markdown",
-    onUpdate: ({ editor }) => {
-      onUpdateContent?.(editor.getMarkdown());
-    },
+    editable: false,
   });
 
   useEffect(() => {
     if (editor && activeNote) {
       const newContent = activeNote.content || "";
-      if (editor.getMarkdown() !== newContent) {
-        editor.commands.setContent(newContent, { emitUpdate: false });
-      }
+      setRawMarkdown(newContent);
     }
   }, [activeNote, editor]);
 
-  const ui = useEditorState({
-    editor,
-    selector: ({ editor }) => {
-      if (!editor) return null;
-      const { from, to, empty } = editor.state.selection;
-      const text = empty ? "" : editor.state.doc.textBetween(from, to, " ");
-      return {
-        bold: editor.isActive("bold"),
-        italic: editor.isActive("italic"),
-        code: editor.isActive("code"),
-        quote: editor.isActive("blockquote"),
-        list: editor.isActive("bulletList"),
-        codeBlock: editor.isActive("codeBlock"),
-        markdown: editor.getMarkdown(),
-        selectedText: text,
-        selectedWords: text.trim() ? text.trim().split(/\s+/).length : 0,
-        words: editor.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length,
-      };
-    },
-  });
+  useEffect(() => {
+    if (editor && editor.getMarkdown() !== rawMarkdown) {
+      editor.commands.setContent(rawMarkdown, { contentType: "markdown", emitUpdate: false });
+    }
+  }, [editor, rawMarkdown]);
 
-  if (!editor || !ui) return null;
+  if (!editor) return null;
   if (!activeNote || activeNote.type === 'folder') {
     return (
       <div className="flex h-full items-center justify-center text-sm text-slate-500 font-mono">
@@ -112,13 +85,46 @@ export default function NoteEditorPanel({
       </div>
     );
   }
+
+  const updateMarkdown = (nextMarkdown: string, selectionStart?: number, selectionEnd?: number) => {
+    setRawMarkdown(nextMarkdown);
+    onUpdateContent?.(nextMarkdown);
+    requestAnimationFrame(() => {
+      if (selectionStart === undefined || selectionEnd === undefined || !textareaRef.current) return;
+      textareaRef.current.focus();
+      textareaRef.current.setSelectionRange(selectionStart, selectionEnd);
+    });
+  };
+
+  const wrapSelection = (prefix: string, suffix = prefix) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const { selectionStart, selectionEnd } = textarea;
+    const selectedText = rawMarkdown.slice(selectionStart, selectionEnd);
+    const nextMarkdown = `${rawMarkdown.slice(0, selectionStart)}${prefix}${selectedText}${suffix}${rawMarkdown.slice(selectionEnd)}`;
+    updateMarkdown(nextMarkdown, selectionStart + prefix.length, selectionEnd + prefix.length);
+  };
+
+  const prefixSelectedLines = (prefix: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const { selectionStart, selectionEnd } = textarea;
+    const lineStart = rawMarkdown.lastIndexOf("\n", selectionStart - 1) + 1;
+    const selectedEnd = rawMarkdown.indexOf("\n", selectionEnd);
+    const lineEnd = selectedEnd === -1 ? rawMarkdown.length : selectedEnd;
+    const selectedLines = rawMarkdown.slice(lineStart, lineEnd);
+    const prefixedLines = selectedLines.split("\n").map((line) => `${prefix}${line}`).join("\n");
+    const nextMarkdown = `${rawMarkdown.slice(0, lineStart)}${prefixedLines}${rawMarkdown.slice(lineEnd)}`;
+    updateMarkdown(nextMarkdown, selectionStart + prefix.length, selectionEnd + prefix.length);
+  };
+
   const tools = [
-    { label: "B", title: "Bold", active: ui.bold, run: () => editor.chain().focus().toggleBold().run(), cls: "font-bold" },
-    { label: "I", title: "Italic", active: ui.italic, run: () => editor.chain().focus().toggleItalic().run(), cls: "italic" },
-    { label: "</>", title: "Inline code", active: ui.code, run: () => editor.chain().focus().toggleCode().run(), cls: "font-mono text-xs" },
-    { label: "\u201C", title: "Quote", active: ui.quote, run: () => editor.chain().focus().toggleBlockquote().run(), cls: "text-lg leading-none" },
-    { label: "\u2022", title: "Bullet list", active: ui.list, run: () => editor.chain().focus().toggleBulletList().run(), cls: "" },
-    { label: "{ }", title: "Code block", active: ui.codeBlock, run: () => editor.chain().focus().toggleCodeBlock().run(), cls: "font-mono text-xs" },
+    { label: "B", title: "Bold", run: () => wrapSelection("**"), cls: "font-bold" },
+    { label: "I", title: "Italic", run: () => wrapSelection("*"), cls: "italic" },
+    { label: "</>", title: "Inline code", run: () => wrapSelection("`"), cls: "font-mono text-xs" },
+    { label: "\u201C", title: "Quote", run: () => prefixSelectedLines("> "), cls: "text-lg leading-none" },
+    { label: "\u2022", title: "Bullet list", run: () => prefixSelectedLines("- "), cls: "" },
+    { label: "{ }", title: "Code block", run: () => wrapSelection("```\n", "\n```"), cls: "font-mono text-xs" },
   ];
 
   return (
@@ -129,12 +135,12 @@ export default function NoteEditorPanel({
         <div>
           <h2 className="truncate text-base font-semibold text-white">{activeNote.name}</h2>
           <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-            {ui.words.toLocaleString()} words &nbsp;·&nbsp; Markdown
+            {rawMarkdown.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words &nbsp;·&nbsp; Markdown
           </p>
         </div>
 
         <div className="flex items-center rounded-lg border border-slate-800 bg-[#0a0e17] p-0.5">
-          {(["edit", "split", "preview"] as ViewMode[]).map((mode) => (
+          {(["raw", "split", "preview"] as ViewMode[]).map((mode) => (
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
@@ -152,54 +158,44 @@ export default function NoteEditorPanel({
 
       {viewMode !== "preview" && (
         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-[#0a0e17] px-2 py-1.5">
-          {tools.map((t) => (
+          {tools.map((tool) => (
             <button
-              key={t.title}
-              title={t.title}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={t.run}
-              className={`h-7 min-w-7 rounded px-2 text-sm transition-colors hover:bg-slate-800 hover:text-white ${t.cls} ${
-                t.active ? "bg-indigo-500/20 text-indigo-300" : "text-slate-400"
-              }`}
+              key={tool.title}
+              title={tool.title}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={tool.run}
+              className={`h-7 min-w-7 rounded px-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-white ${tool.cls}`}
             >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {ui.selectedWords > 1 && viewMode !== "preview" && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1320] p-1.5">
-          <span className="px-2 font-mono text-[11px] text-slate-500">Selection ({ui.selectedWords}w)</span>
-          {AI_ACTIONS.map((a) => (
-            <button
-              key={a.id}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onAiAction?.(a.id, ui.selectedText)}
-              className="rounded-md border border-slate-700/60 bg-slate-800/50 px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/10"
-            >
-              {a.label}
+              {tool.label}
             </button>
           ))}
         </div>
       )}
 
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
-        {(viewMode === "edit" || viewMode === "split") && (
+        {(viewMode === "raw" || viewMode === "split") && (
           <div 
-            spellCheck="false"
             className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
           >
             <div className="mx-auto max-w-3xl">
-              <EditorContent editor={editor} />
+              <textarea
+                ref={textareaRef}
+                value={rawMarkdown}
+                onChange={(event) => {
+                  const nextMarkdown = event.target.value;
+                  updateMarkdown(nextMarkdown);
+                }}
+                spellCheck="false"
+                placeholder="Start writing Markdown..."
+                className="min-h-[32rem] w-full resize-none bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600"
+              />
             </div>
           </div>
         )}
         {(viewMode === "preview" || viewMode === "split") && (
-          <div className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 font-mono text-xs text-slate-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
+          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
-              <div className="mb-2 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Raw Markdown Output</div>
-              <pre className="whitespace-pre-wrap break-words">{ui.markdown}</pre>
+              <EditorContent editor={editor} />
             </div>
           </div>
         )}

@@ -1,22 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
+import { FileText, X } from 'lucide-react';
 import { type CopilotResponse } from '../types/copilot';
+
+interface CopilotNote {
+  id: string;
+  name: string;
+  content?: string;
+}
 
 interface AiCopilotProps {
   activeNoteId?: string;
   noteContent?: string;
+  notes: CopilotNote[];
   selectedModel?: string;
   tokenUsage?: { used: number; total: number };
-  onInsertToNote?: (content: string) => void;
 }
 
 export function AiCopilot({ 
   activeNoteId, 
   noteContent,
+  notes,
   selectedModel = 'Claude 3.5 Sonnet', 
   tokenUsage,
-  onInsertToNote 
 }: AiCopilotProps) {
   const [input, setInput] = useState('');
+  const [contextNoteIds, setContextNoteIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -31,6 +39,7 @@ export function AiCopilot({
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const contextNotes = notes.filter((note) => contextNoteIds.includes(note.id));
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -85,6 +94,7 @@ export function AiCopilot({
             parts: [{ type: 'text', text: message.content }],
           })),
           noteContent,
+          contextNotes: contextNotes.map(({ name, content }) => ({ name, content })),
         }),
       });
 
@@ -221,16 +231,6 @@ export function AiCopilot({
                       </div>
                     ))}
 
-                    {onInsertToNote && msg.id !== 'welcome-message' && (
-                      <div className="flex items-center justify-start pt-2 border-t border-slate-800/60">
-                        <button 
-                          onClick={() => onInsertToNote(msg.content)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-[11px] font-medium transition-colors"
-                        >
-                          Insert into Note
-                        </button>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -252,6 +252,42 @@ export function AiCopilot({
       </div>
 
       <footer className="p-4 border-t border-slate-800/80 shrink-0 bg-[#0b0e18] space-y-2">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <FileText size={13} className="text-slate-500" />
+            <select
+              value=""
+              onChange={(event) => {
+                const noteId = event.target.value;
+                if (noteId) setContextNoteIds((current) => [...current, noteId]);
+              }}
+              className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-[#141927] px-2 py-1.5 text-[11px] text-slate-400 outline-none focus:border-indigo-500/60"
+              aria-label="Reference a note"
+            >
+              <option value="">Reference a note...</option>
+              {notes
+                .filter((note) => !contextNoteIds.includes(note.id))
+                .map((note) => <option key={note.id} value={note.id}>{note.name}</option>)}
+            </select>
+          </div>
+          {contextNotes.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {contextNotes.map((note) => (
+                <span key={note.id} className="flex items-center gap-1 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-1 text-[10px] text-indigo-200">
+                  {note.name}
+                  <button
+                    type="button"
+                    onClick={() => setContextNoteIds((current) => current.filter((id) => id !== note.id))}
+                    className="text-indigo-300 hover:text-white"
+                    aria-label={`Remove ${note.name} from context`}
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="flex items-end gap-2 bg-[#141927] border border-slate-700/60 rounded-2xl p-2.5 focus-within:border-indigo-500/60 transition-colors">
           <textarea
             ref={textareaRef}

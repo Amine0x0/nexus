@@ -13,15 +13,24 @@ const openRouter = createOpenAI({
 
 @Injectable()
 export class ChatService {
-  async streamChatResponse(messages: UIMessage[], noteContent?: string) {
+  async streamChatResponse(
+    messages: UIMessage[],
+    noteContent?: string,
+    contextNotes: { name: string; content?: string }[] = [],
+  ) {
     const noteContext = noteContent?.trim()
       ? `\n\nThe user is currently editing this note. Use it as context when relevant:\n---\n${noteContent}\n---`
       : '';
+    const referencedNotesContext = contextNotes
+      .filter((note) => note.content?.trim())
+      .map((note) => `\n\nReferenced note: ${note.name}\n---\n${note.content}\n---`)
+      .join('');
 
     return streamText({
       model: openRouter(process.env.AI_MODEL ?? 'inclusionai/ling-3.0-flash-fin'),
-      system: `You are Nexus, a helpful AI assistant built into the Nexus platform. 
-Always introduce yourself as Nexus when greeting the user for the first time or when asked who you are.${noteContext}`,
+      system: `You are Nexus, a helpful AI assistant built into the Nexus platform.
+    Always introduce yourself as Nexus when greeting the user for the first time or when asked who you are.
+    Notes are read-only context. Never claim to edit, insert into, or modify notes.${noteContext}${referencedNotesContext}`,
       messages: await convertToModelMessages(messages),
       maxRetries: 0,
     });
