@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import ForceGraph2D, {
+  type ForceGraphMethods,
+  type LinkObject,
+  type NodeObject,
+} from 'react-force-graph-2d';
+import { Network } from 'lucide-react';
+import type { FileNode } from './NoteBrowser';
+
+interface NoteGraphProps {
+  nodes: FileNode[];
+  activeNoteId: string | null;
+  onSelectNote: (id: string) => void;
+}
+
+type GraphNode = {
+  id: string;
+  name: string;
+};
+
+type GraphLink = {
+  source: string;
+  target: string;
+};
+
+type GraphData = {
+  nodes: GraphNode[];
+  links: GraphLink[];
+};
+
+function normalizeNoteName(name: string) {
+  return name.replace(/\.md$/i, '').trim().toLowerCase();
+}
+
+export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
+  const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
+  const graphContainerRef = useRef<HTMLDivElement>(null);
+  const [graphSize, setGraphSize] = useState({ width: 280, height: 126 });
+  const graph = useMemo<GraphData>(() => {
+    const byName = new Map(notes.map((note) => [normalizeNoteName(note.name), note.id]));
+    const links: GraphLink[] = [];
+
+    notes.forEach((note) => {
+      const content = note.content ?? '';
+      const references = content.match(/\[\[([^\]]+)\]\]/g) ?? [];
+
+      references.forEach((reference) => {
+        const targetName = reference.slice(2, -2).split('|')[0];
+        const targetId = byName.get(normalizeNoteName(targetName));
+        if (targetId && targetId !== note.id) {
+          const link = { source: note.id, target: targetId };
+          const exists = links.some(
+            (existing) =>
+              (existing.source === link.source && existing.target === link.target) ||
+              (existing.source === link.target && existing.target === link.source),
+          );
+          if (!exists) links.push(link);
+        }
+      });
+    });
+
+    return {
+      nodes: notes.map(({ id, name }) => ({ id, name })),
+      links,
+    };
+  }, [notes]);
+
+  const graphRef = useRef<
+    ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>> | undefined
+  >(undefined);
+
+  useEffect(() => {
+    const container = graphContainerRef.current;
+    if (!container) return;
+
+    const updateSize = () => {
+      const { width, height } = container.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        setGraphSize({ width: Math.floor(width), height: Math.floor(height) });
+      }
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] p-3 text-slate-200">
+      <header className="flex shrink-0 items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Network size={14} className="text-cyan-400" />
+          <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Note graph</span>
+        </div>
+        <span className="font-mono text-[10px] text-slate-500">
+          {notes.length} {notes.length === 1 ? 'note' : 'notes'}
+        </span>
+      </header>
+
+      {notes.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center px-3 text-center text-[11px] leading-relaxed text-slate-500">
+          Create a note to start your workspace graph.
+        </div>
+      ) : (
+        <>
+          <div ref={graphContainerRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-[#080c14]">
+            <ForceGraph2D
+              ref={graphRef}
+              width={graphSize.width}
+              height={graphSize.height}
+              graphData={graph}
+              backgroundColor="#080c14"
+              enableNodeDrag
+              nodeLabel="name"
+              nodeRelSize={5}
+              nodeColor={(node: GraphNode) => node.id === activeNoteId ? '#67e8f9' : '#94a3b8'}
+              nodeCanvasObject={(node, context, globalScale) => {
+                const label = node.name;
+                const fontSize = Math.max(8 / globalScale, 3);
+                const radius = node.id === activeNoteId ? 5 : 4;
+                context.beginPath();
+                context.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
+                context.fillStyle = node.id === activeNoteId ? '#67e8f9' : '#94a3b8';
+                context.fill();
+                context.font = `${fontSize}px sans-serif`;
+                context.textAlign = 'center';
+                context.textBaseline = 'top';
+                context.fillStyle = '#cbd5e1';
+                context.fillText(label, node.x ?? 0, (node.y ?? 0) + radius + 2);
+              }}
+              linkColor={() => '#334155'}
+              linkWidth={1}
+              onNodeClick={(node: GraphNode) => onSelectNote(node.id)}
+              onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
+            />
+          </div>
+          <p className="shrink-0 truncate font-mono text-[10px] text-slate-600">
+            Drag nodes · Link notes with [[Note Name]]
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
