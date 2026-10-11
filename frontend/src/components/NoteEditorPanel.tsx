@@ -177,7 +177,7 @@ export default function NoteEditorPanel({
           <div 
             className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
           >
-            <div className="mx-auto max-w-3xl">
+            <div className="h-full w-full">
               <textarea
                 ref={textareaRef}
                 value={rawMarkdown}
@@ -187,7 +187,7 @@ export default function NoteEditorPanel({
                 }}
                 spellCheck="false"
                 placeholder="Start writing Markdown..."
-                className="min-h-[32rem] w-full resize-none bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600"
+                className="h-full min-h-[32rem] w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               />
             </div>
           </div>
