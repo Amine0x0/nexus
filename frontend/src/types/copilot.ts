@@ -17,4 +17,5 @@ export type CopilotResponse = {
     used: number;
     total: number;
   };
+  
 };

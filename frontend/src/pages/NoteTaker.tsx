@@ -60,7 +60,7 @@ export function NoteTakerPage() {
             onUpdateContent={handleUpdateContent}
           />
         </main>
-        <aside className="w-[400px] shrink-0 flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+        <aside className="w-100 shrink-0 flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
           <AiCopilot 
             activeNoteId={activeNoteId || 'none'}
             noteContent={activeNote?.content}

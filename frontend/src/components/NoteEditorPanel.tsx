@@ -175,7 +175,7 @@ export default function NoteEditorPanel({
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
         {(viewMode === "raw" || viewMode === "split") && (
           <div 
-            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
+            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
           >
             <div className="h-full w-full">
               <textarea
@@ -187,13 +187,13 @@ export default function NoteEditorPanel({
                 }}
                 spellCheck="false"
                 placeholder="Start writing Markdown..."
-                className="h-full min-h-[32rem] w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="h-full min-h-128 w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600 [scrollbar-none] [&::-webkit-scrollbar]:hidden"
               />
             </div>
           </div>
         )}
         {(viewMode === "preview" || viewMode === "split") && (
-          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
+          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
               <EditorContent editor={editor} />
             </div>
