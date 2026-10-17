@@ -16,6 +16,7 @@ interface NoteGraphProps {
 type GraphNode = {
   id: string;
   name: string;
+  type: FileNode['type'];
 };
 
 type GraphLink = {
@@ -32,11 +33,21 @@ function normalizeNoteName(name: string) {
   return name.replace(/\.md$/i, '').trim().toLowerCase();
 }
 
-function buildGraph(notes: FileNode[]): GraphData {
+function buildGraph(items: FileNode[]): GraphData {
+  const notes = items.filter((item) => item.type === 'note');
   const byName = new Map(notes.map((note) => [normalizeNoteName(note.name), note.id]));
   const links: GraphLink[] = [];
 
-  notes.forEach((note) => {
+  items.forEach((item) => {
+    if (item.type === 'folder' && item.parentId) {
+      links.push({ source: item.id, target: item.parentId });
+    }
+    if (item.type !== 'note') return;
+    if (item.parentId) {
+      links.push({ source: item.id, target: item.parentId });
+    }
+
+    const note = item;
     const content = note.content ?? '';
     const references = content.match(/\[\[([^\]]+)\]\]/g) ?? [];
 
@@ -56,7 +67,7 @@ function buildGraph(notes: FileNode[]): GraphData {
   });
 
   return {
-    nodes: notes.map(({ id, name }) => ({ id, name })),
+    nodes: items.map(({ id, name, type }) => ({ id, name, type })),
     links,
   };
 }
@@ -66,7 +77,7 @@ function sameGraph(left: GraphData, right: GraphData) {
     left.nodes.length === right.nodes.length &&
     left.nodes.every((node, index) => {
       const other = right.nodes[index];
-      return node.id === other.id && node.name === other.name;
+      return node.id === other.id && node.name === other.name && node.type === other.type;
     }) &&
     left.links.length === right.links.length &&
     left.links.every((link, index) => {
@@ -80,7 +91,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const [graphSize, setGraphSize] = useState({ width: 0, height: 0 });
-  const candidateGraph = useMemo(() => buildGraph(notes), [notes]);
+  const candidateGraph = useMemo(() => buildGraph(nodes), [nodes]);
   const [graph, setGraph] = useState<GraphData>(() => candidateGraph);
 
   useEffect(() => {
@@ -112,7 +123,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [notes.length]);
+  }, [nodes.length]);
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] p-3 text-slate-200">
@@ -144,14 +155,21 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
                 enableNodeDrag
                 nodeLabel="name"
                 nodeRelSize={5}
-                nodeColor={(node: GraphNode) => node.id === activeNoteId ? '#67e8f9' : '#94a3b8'}
+                nodeColor={(node: GraphNode) => {
+                  if (node.id === activeNoteId) return '#67e8f9';
+                  return node.type === 'folder' ? '#818cf8' : '#94a3b8';
+                }}
                 nodeCanvasObject={(node, context, globalScale) => {
                   const label = node.name;
                   const fontSize = Math.max(8 / globalScale, 3);
-                  const radius = node.id === activeNoteId ? 5 : 4;
+                  const radius = node.type === 'folder' ? 5 : 4;
                   context.beginPath();
                   context.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
-                  context.fillStyle = node.id === activeNoteId ? '#67e8f9' : '#94a3b8';
+                  context.fillStyle = node.id === activeNoteId
+                    ? '#67e8f9'
+                    : node.type === 'folder'
+                      ? '#818cf8'
+                      : '#94a3b8';
                   context.fill();
                   context.font = `${fontSize}px sans-serif`;
                   context.textAlign = 'center';
@@ -161,7 +179,9 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
                 }}
                 linkColor={() => '#334155'}
                 linkWidth={1}
-                onNodeClick={(node: GraphNode) => onSelectNote(node.id)}
+                onNodeClick={(node: GraphNode) => {
+                  if (node.type === 'note') onSelectNote(node.id);
+                }}
                 onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
               />
             )}
