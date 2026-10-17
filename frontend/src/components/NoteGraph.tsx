@@ -79,7 +79,7 @@ function sameGraph(left: GraphData, right: GraphData) {
 export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
-  const [graphSize, setGraphSize] = useState({ width: 280, height: 126 });
+  const [graphSize, setGraphSize] = useState({ width: 0, height: 0 });
   const candidateGraph = useMemo(() => buildGraph(notes), [notes]);
   const [graph, setGraph] = useState<GraphData>(() => candidateGraph);
 
@@ -105,10 +105,14 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
     };
 
     updateSize();
+    const frame = requestAnimationFrame(updateSize);
     const observer = new ResizeObserver(updateSize);
     observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [notes.length]);
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] p-3 text-slate-200">
@@ -129,35 +133,38 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
       ) : (
         <>
           <div ref={graphContainerRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-[#080c14]">
-            <ForceGraph2D
-              ref={graphRef}
-              width={graphSize.width}
-              height={graphSize.height}
-              graphData={graph}
-              backgroundColor="#080c14"
-              enableNodeDrag
-              nodeLabel="name"
-              nodeRelSize={5}
-              nodeColor={(node: GraphNode) => node.id === activeNoteId ? '#67e8f9' : '#94a3b8'}
-              nodeCanvasObject={(node, context, globalScale) => {
-                const label = node.name;
-                const fontSize = Math.max(8 / globalScale, 3);
-                const radius = node.id === activeNoteId ? 5 : 4;
-                context.beginPath();
-                context.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
-                context.fillStyle = node.id === activeNoteId ? '#67e8f9' : '#94a3b8';
-                context.fill();
-                context.font = `${fontSize}px sans-serif`;
-                context.textAlign = 'center';
-                context.textBaseline = 'top';
-                context.fillStyle = '#cbd5e1';
-                context.fillText(label, node.x ?? 0, (node.y ?? 0) + radius + 2);
-              }}
-              linkColor={() => '#334155'}
-              linkWidth={1}
-              onNodeClick={(node: GraphNode) => onSelectNote(node.id)}
-              onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
-            />
+            {graphSize.width > 0 && graphSize.height > 0 && (
+              <ForceGraph2D
+                key={`${graphSize.width}-${graphSize.height}`}
+                ref={graphRef}
+                width={graphSize.width}
+                height={graphSize.height}
+                graphData={graph}
+                backgroundColor="#080c14"
+                enableNodeDrag
+                nodeLabel="name"
+                nodeRelSize={5}
+                nodeColor={(node: GraphNode) => node.id === activeNoteId ? '#67e8f9' : '#94a3b8'}
+                nodeCanvasObject={(node, context, globalScale) => {
+                  const label = node.name;
+                  const fontSize = Math.max(8 / globalScale, 3);
+                  const radius = node.id === activeNoteId ? 5 : 4;
+                  context.beginPath();
+                  context.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
+                  context.fillStyle = node.id === activeNoteId ? '#67e8f9' : '#94a3b8';
+                  context.fill();
+                  context.font = `${fontSize}px sans-serif`;
+                  context.textAlign = 'center';
+                  context.textBaseline = 'top';
+                  context.fillStyle = '#cbd5e1';
+                  context.fillText(label, node.x ?? 0, (node.y ?? 0) + radius + 2);
+                }}
+                linkColor={() => '#334155'}
+                linkWidth={1}
+                onNodeClick={(node: GraphNode) => onSelectNote(node.id)}
+                onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
+              />
+            )}
           </div>
           <p className="shrink-0 truncate font-mono text-[10px] text-slate-600">
             Drag nodes · Link notes with [[Note Name]]

@@ -5,3 +5,51 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+
+model Folder {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   Folder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children Folder[] @relation("FolderTree")
+  notes    Note[]
+
+  @@unique([userId, parentId, name])
+  @@index([userId])
+  @@index([parentId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  name      String
+  content   String   @default("")
+  userId    String
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  folder        Folder?    @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  outgoingLinks NoteLink[] @relation("NoteLinkSource")
+  incomingLinks NoteLink[] @relation("NoteLinkTarget")
+
+  @@index([userId])
+  @@index([parentId])
+  @@index([updatedAt])
+}
+
+model NoteLink {
+  id           String   @id @default(cuid())
+  sourceNoteId String
+  targetNoteId String
+  createdAt    DateTime @default(now())
+
+  sourceNote Note @relation("NoteLinkSource", fields: [sourceNoteId], references: [id], onDelete: Cascade)
+  targetNote Note @relation("NoteLinkTarget", fields: [targetNoteId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceNoteId, targetNoteId])
+  @@index([targetNoteId])
+}

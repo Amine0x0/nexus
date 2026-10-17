@@ -6,7 +6,8 @@ import {
   ChevronRight, 
   Search, 
   Plus, 
-  FolderPlus 
+  FolderPlus,
+  Trash2,
 } from 'lucide-react';
 
 export interface FileNode {
@@ -22,9 +23,24 @@ interface NoteBrowserProps {
   onSelectNote: (id: string) => void;
   nodes: FileNode[];
   setNodes: React.Dispatch<React.SetStateAction<FileNode[]>>;
+  onCreateItem: (input: {
+    name: string;
+    type: FileNode['type'];
+    parentId: string | null;
+  }) => Promise<FileNode>;
+  onDeleteItem: (node: FileNode) => Promise<void>;
+  onError: (message: string) => void;
 }
 
-export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }: NoteBrowserProps) {
+export function NoteBrowser({
+  activeNoteId,
+  onSelectNote,
+  nodes = [],
+  setNodes,
+  onCreateItem,
+  onDeleteItem,
+  onError,
+}: NoteBrowserProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
   
@@ -50,26 +66,50 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
     setTempName('');
   };
 
-  const handleSaveNewItem = () => {
+  const handleSaveNewItem = async () => {
     if (!creatingState) return;
     const trimmedName = tempName.trim();
     if (trimmedName) {
-      const newNode: FileNode = {
-        id: Math.random().toString(36).substring(2, 9),
-        name: trimmedName,
-        type: creatingState.type,
-        parentId: creatingState.parentId,
-        content: creatingState.type === 'note' ? `# ${trimmedName}\n\nStart writing here...` : undefined
-      };
-
-      setNodes(prev => [...prev, newNode]);
-      const parentId = creatingState.parentId;
-      if (parentId && creatingState.type === 'folder') {
-        setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
+      try {
+        const newNode = await onCreateItem({
+          name: trimmedName,
+          type: creatingState.type,
+          parentId: creatingState.parentId,
+        });
+        setNodes(prev => [...prev, newNode]);
+        const parentId = creatingState.parentId;
+        if (parentId && creatingState.type === 'folder') {
+          setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
+        }
+      } catch (error) {
+        onError(error instanceof Error ? error.message : 'Failed to create item');
       }
     }
     setCreatingState(null);
     setTempName('');
+  };
+
+  const handleDelete = async (node: FileNode) => {
+    if (!window.confirm(`Delete ${node.type} "${node.name}"?`)) return;
+    try {
+      await onDeleteItem(node);
+      const idsToRemove = new Set<string>([node.id]);
+      if (node.type === 'folder') {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          nodes.forEach((candidate) => {
+            if (candidate.parentId && idsToRemove.has(candidate.parentId) && !idsToRemove.has(candidate.id)) {
+              idsToRemove.add(candidate.id);
+              changed = true;
+            }
+          });
+        }
+      }
+      setNodes(prev => prev.filter(candidate => !idsToRemove.has(candidate.id)));
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Failed to delete item');
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -130,6 +170,13 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
                     >
                       <Plus size={14} />
                     </button>
+                    <button
+                      title="Delete Folder"
+                      onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
+                      className="p-1 hover:bg-red-900/50 rounded text-slate-400 hover:text-red-300"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </div>
 
@@ -146,12 +193,19 @@ export function NoteBrowser({ activeNoteId, onSelectNote, nodes = [], setNodes }
             <div 
               key={node.id}
               onClick={() => onSelectNote(node.id)}
-              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm transition-colors select-none ${
+              className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm transition-colors select-none ${
                 isActive ? 'bg-blue-600/20 text-white font-medium border border-blue-500/30' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
               }`}
             >
               <FileText size={16} className={`shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-500'}`} />
               <span className="truncate">{node.name}</span>
+              <button
+                title="Delete Note"
+                onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
+                className="ml-auto hidden group-hover:block p-1 hover:bg-red-900/50 rounded text-slate-500 hover:text-red-300"
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
           );
         })}
