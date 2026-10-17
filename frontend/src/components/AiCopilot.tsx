@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { FileText, X } from 'lucide-react';
+import { FileText, X, ChevronDown } from 'lucide-react';
 import { type CopilotResponse } from '../types/copilot';
 
 interface CopilotNote {
@@ -27,6 +27,7 @@ export function AiCopilot({
   const [contextNoteIds, setContextNoteIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   
   const [messages, setMessages] = useState<CopilotResponse[]>([
     {
@@ -39,7 +40,9 @@ export function AiCopilot({
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const contextNotes = notes.filter((note) => contextNoteIds.includes(note.id));
+  const availableNotes = notes.filter((note) => !contextNoteIds.includes(note.id));
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -53,6 +56,16 @@ export function AiCopilot({
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
     }
   }, [input]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -253,27 +266,49 @@ export function AiCopilot({
 
       <footer className="p-4 border-t border-slate-800/80 shrink-0 bg-[#0b0e18] space-y-2">
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <FileText size={13} className="text-slate-500" />
-            <select
-              value=""
-              onChange={(event) => {
-                const noteId = event.target.value;
-                if (noteId) setContextNoteIds((current) => [...current, noteId]);
-              }}
-              className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-[#141927] px-2 py-1.5 text-[11px] text-slate-400 outline-none focus:border-indigo-500/60"
-              aria-label="Reference a note"
-            >
-              <option value="">Reference a note...</option>
-              {notes
-                .filter((note) => !contextNoteIds.includes(note.id))
-                .map((note) => <option key={note.id} value={note.id}>{note.name}</option>)}
-            </select>
+          <div className="relative" ref={dropdownRef}>
+            <div className="flex items-center gap-2">
+              <FileText size={13} className="text-slate-500 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="min-w-0 flex-1 flex items-center justify-between rounded-lg border border-slate-800 bg-[#141927] px-3 py-1.5 text-[11px] text-slate-400 hover:border-indigo-500/40 transition-colors outline-none"
+              >
+                <span className="truncate">Reference a note...</span>
+                <ChevronDown size={13} className={`text-slate-500 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            {isDropdownOpen && (
+              <div className="absolute bottom-full mb-1 left-5 right-0 max-h-48 overflow-y-auto rounded-xl border border-slate-800 bg-[#141927] shadow-xl z-50 p-1 space-y-0.5 scrollbar-none">
+                {availableNotes.length === 0 ? (
+                  <div className="px-3 py-2 text-[11px] text-slate-500 text-center font-mono">
+                    No notes available
+                  </div>
+                ) : (
+                  availableNotes.map((note) => (
+                    <button
+                      key={note.id}
+                      type="button"
+                      onClick={() => {
+                        setContextNoteIds((current) => [...current, note.id]);
+                        setIsDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-[11px] text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-200 transition-colors truncate flex items-center gap-2"
+                    >
+                      <FileText size={11} className="text-slate-500 shrink-0" />
+                      <span className="truncate">{note.name}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
+
           {contextNotes.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 pl-5">
               {contextNotes.map((note) => (
-                <span key={note.id} className="flex items-center gap-1 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-1 text-[10px] text-indigo-200">
+                <span key={note.id} className="flex items-center gap-1 border border-indigo-500/30 bg-indigo-500/10 px-2 py-1 text-[10px] text-indigo-200 rounded-2xl">
                   {note.name}
                   <button
                     type="button"
@@ -288,6 +323,7 @@ export function AiCopilot({
             </div>
           )}
         </div>
+
         <div className="flex items-end gap-2 bg-[#141927] border border-slate-700/60 rounded-2xl p-2.5 focus-within:border-indigo-500/60 transition-colors">
           <textarea
             ref={textareaRef}

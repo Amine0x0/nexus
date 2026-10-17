@@ -48,7 +48,7 @@ export default function NoteEditorPanel({
   activeNote,
   onUpdateContent,
 }: NoteEditorPanelProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("raw");
+  const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [rawMarkdown, setRawMarkdown] = useState(activeNote?.content || "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

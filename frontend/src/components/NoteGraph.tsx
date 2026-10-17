@@ -91,8 +91,12 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const [graphSize, setGraphSize] = useState({ width: 0, height: 0 });
-  const candidateGraph = useMemo(() => buildGraph(nodes), [nodes]);
+  const structuralDeps = useMemo(() => {
+    return nodes.map(n => `${n.id}:${n.name}:${n.parentId}:${n.type}:${n.content?.match(/\[\[([^\]]+)\]\]/g)?.join(',') || ''}`).join('|');
+  }, [nodes]);
+  const candidateGraph = useMemo(() => buildGraph(nodes), [structuralDeps]);
   const [graph, setGraph] = useState<GraphData>(() => candidateGraph);
+
 
   useEffect(() => {
     setGraph((currentGraph) =>
