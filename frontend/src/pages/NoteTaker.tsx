@@ -3,6 +3,7 @@ import { AiCopilot } from '../components/AiCopilot';
 import NoteEditorPanel from '../components/NoteEditorPanel';
 import { NoteBrowser, type FileNode } from '../components/NoteBrowser';
 import { NoteGraph } from '../components/NoteGraph';
+import { createNote, deleteNote, getNotes, updateNote } from '../api/NotesApi';
 
 export function NoteTakerPage() {
   const userId = import.meta.env.VITE_USER_ID || 'demo-user';
@@ -13,18 +14,14 @@ export function NoteTakerPage() {
   const activeNote = nodes.find(n => n.id === activeNoteId);
 
   useEffect(() => {
-    const loadNotes = async () => {
-      try {
-        const response = await fetch(`http://localhost:3000/notes?user=${encodeURIComponent(userId)}`);
-        if (!response.ok) throw new Error(`Failed to load notes (${response.status})`);
-        const loadedNodes = await response.json() as FileNode[];
+    void getNotes(userId)
+      .then((loadedNodes) => {
         setNodes(loadedNodes);
         setActiveNoteId(loadedNodes.find(node => node.type === 'note')?.id ?? null);
-      } catch (loadError) {
+      })
+      .catch((loadError: unknown) => {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load notes');
-      }
-    };
-    void loadNotes();
+      });
   }, [userId]);
 
   const handleUpdateContent = (newContent: string) => {
@@ -32,21 +29,8 @@ export function NoteTakerPage() {
     setNodes(prev => prev.map(n => n.id === activeNoteId ? { ...n, content: newContent } : n));
     window.clearTimeout(saveTimers.current[activeNoteId]);
     saveTimers.current[activeNoteId] = window.setTimeout(() => {
-      void updateNode(activeNoteId, { type: 'note', content: newContent });
+      void updateNote(activeNoteId, userId, { type: 'note', content: newContent });
     }, 400);
-  };
-
-  const updateNode = async (
-    id: string,
-    body: { type: FileNode['type']; name?: string; content?: string; parentId?: string | null },
-  ) => {
-    const response = await fetch(`http://localhost:3000/notes/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, userId }),
-    });
-    if (!response.ok) throw new Error(`Failed to update note (${response.status})`);
-    return response.json() as Promise<FileNode>;
   };
 
   const createNode = async (input: {
@@ -54,17 +38,7 @@ export function NoteTakerPage() {
     type: FileNode['type'];
     parentId: string | null;
   }) => {
-    const response = await fetch('http://localhost:3000/notes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...input,
-        userId,
-        content: input.type === 'note' ? `# ${input.name}\n\nStart writing here...` : undefined,
-      }),
-    });
-    if (!response.ok) throw new Error(`Failed to create ${input.type} (${response.status})`);
-    const createdNode = await response.json() as FileNode;
+    const createdNode = await createNote(input, userId);
     setActiveNoteId(createdNode.type === 'note' ? createdNode.id : activeNoteId);
     return createdNode;
   };
@@ -84,11 +58,7 @@ export function NoteTakerPage() {
       }
     }
 
-    const response = await fetch(
-      `http://localhost:3000/notes/${encodeURIComponent(node.id)}?user=${encodeURIComponent(userId)}&type=${node.type}`,
-      { method: 'DELETE' },
-    );
-    if (!response.ok) throw new Error(`Failed to delete ${node.type} (${response.status})`);
+    await deleteNote(node, userId);
     if (activeNoteId && deletedIds.has(activeNoteId)) {
       setActiveNoteId(null);
     }
@@ -132,7 +102,7 @@ export function NoteTakerPage() {
             />
           </div>
         </aside>
-        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
+        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-5 min-w-200 flex flex-col overflow-hidden shadow-2xl">
           <NoteEditorPanel 
             activeNote={activeNote}
             onUpdateContent={handleUpdateContent}

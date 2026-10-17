@@ -182,14 +182,14 @@ export function AiCopilot({
 
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-6 min-h-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="flex-1 overflow-y-auto p-4 space-y-6 min-h-0 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {messages.map((msg) => (
           <div key={msg.id} className="space-y-3">
             {msg.sender === 'user' ? (
               <div className="flex justify-end gap-2.5 items-start">
                 <div className="bg-[#24293e] border border-slate-700/50 rounded-2xl p-4 max-w-[85%] space-y-2 shadow-sm">
-                  <p className="text-xs text-slate-100 leading-relaxed break-words whitespace-pre-wrap">
+                  <p className="text-xs text-slate-100 leading-relaxed wrap-break-word whitespace-pre-wrap">
                     {msg.content}
                   </p>
                   {msg.timestamp && (
@@ -207,7 +207,7 @@ export function AiCopilot({
 
                 <div className="flex-1 space-y-3 max-w-[90%]">
                   <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 space-y-4">
-                    <p className="text-xs text-slate-200 leading-relaxed break-words whitespace-pre-wrap">
+                    <p className="text-xs text-slate-200 leading-relaxed wrap-break-word whitespace-pre-wrap">
                       {msg.content}
                     </p>
 
@@ -224,7 +224,7 @@ export function AiCopilot({
                           {part.title}
                         </div>
                         {part.description && (
-                          <p className="text-slate-400 text-[11px] leading-relaxed break-words">
+                          <p className="text-slate-400 text-[11px] leading-relaxed wrap-break-word">
                             {part.description}
                           </p>
                         )}
@@ -296,7 +296,7 @@ export function AiCopilot({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Ask Copilot anything... (⌘J)"
-            className="flex-1 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 outline-none px-1 resize-none max-h-40 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed"
+            className="flex-1 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 outline-none px-1 resize-none max-h-40 overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed"
             disabled={isLoading}
           />
           <button
