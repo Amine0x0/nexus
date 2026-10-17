@@ -12,8 +12,8 @@ const openRouter = createOpenAI({
 });
 
 @Injectable()
-export class ChatService {
-  async streamChatResponse(
+export class AiCopilotService {
+  async streamResponse(
     messages: UIMessage[],
     noteContent?: string,
     contextNotes: { name: string; content?: string }[] = [],
@@ -27,7 +27,7 @@ export class ChatService {
       .join('');
 
     return streamText({
-      model: openRouter(process.env.AI_MODEL ?? 'inclusionai/ling-3.0-flash-fin'),
+      model: openRouter(process.env.AI_MODEL ?? 'deepseek/deepseek-v4.1-flash'),
       system: `You are Nexus, a helpful AI assistant built into the Nexus platform.
       the plateform is a learning plateform for students , where they can chat and have notes
       Always introduce yourself as Nexus when greeting the user for the first time or when asked who you are.

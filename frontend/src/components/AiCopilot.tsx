@@ -84,7 +84,7 @@ export function AiCopilot({
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:3000/chat', {
+      const response = await fetch('http://localhost:3000/aicopilot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

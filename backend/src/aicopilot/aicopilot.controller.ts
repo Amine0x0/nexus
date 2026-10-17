@@ -1,14 +1,14 @@
 import { Controller, Post, Body, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { pipeUIMessageStreamToResponse, toUIMessageStream, UIMessage } from 'ai';
-import { ChatService } from './chat.service.js';
+import { AiCopilotService } from './aicopilot.service.js';
 
-@Controller('chat')
-export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+@Controller('aicopilot')
+export class AiCopilotController {
+  constructor(private readonly aiCopilotService: AiCopilotService) {}
 
   @Post()
-  async handleChat(
+  async handleRequest(
     @Body() body: {
       prompt?: string;
       messages?: UIMessage[];
@@ -25,7 +25,7 @@ export class ChatController {
       },
     ];
 
-    const result = await this.chatService.streamChatResponse(
+    const result = await this.aiCopilotService.streamResponse(
       messages,
       body.noteContent,
       body.contextNotes,

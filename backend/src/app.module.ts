@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { ChatModule } from './chat/chat.module.js';
+import { AiCopilotModule } from './aicopilot/aicopilot.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
-  imports: [PrismaModule, ChatModule],
+  imports: [PrismaModule, AiCopilotModule],
   controllers: [AppController],
   providers: [AppService],
 })
