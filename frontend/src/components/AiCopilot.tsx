@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { FileText, X, ChevronDown } from 'lucide-react';
 import { type CopilotResponse } from '../types/copilot';
+import { sendCopilotMessage } from '../api/AiCopilotApi';
 
 interface CopilotNote {
   id: string;
@@ -82,14 +83,6 @@ export function AiCopilot({
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
-    const userMessage: CopilotResponse = {
-      id: crypto.randomUUID(),
-      sender: 'user',
-      content: input.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
     setInput('');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
     
@@ -97,63 +90,14 @@ export function AiCopilot({
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:3000/aicopilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [...messages, userMessage].map((message) => ({
-            id: message.id,
-            role: message.sender,
-            parts: [{ type: 'text', text: message.content }],
-          })),
-          noteContent,
-          contextNotes: contextNotes.map(({ name, content }) => ({ name, content })),
-        }),
+      await sendCopilotMessage({
+        input,
+        messages,
+        noteContent,
+        contextNotes,
+        onUpdateMessages: setMessages,
+        onAssistantMessageCreated: (msg) => setMessages((prev) => [...prev, msg]),
       });
-
-      if (!response.ok) throw new Error(`Server returned ${response.status}`);
-      if (!response.body) throw new Error('Server returned an empty stream');
-
-      const assistantMessage: CopilotResponse = {
-        id: crypto.randomUUID(),
-        sender: 'assistant',
-        content: '',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      const appendStreamText = (chunk: string) => {
-        const lines = chunk.split('\n');
-        const data = lines
-          .filter((line) => line.startsWith('data:'))
-          .map((line) => line.slice(5).trim())
-          .join('');
-
-        if (!data || data === '[DONE]') return;
-
-        const event = JSON.parse(data) as { type?: string; delta?: string };
-        if (event.type === 'text-delta' && event.delta) {
-          setMessages((prev) => prev.map((message) => (
-            message.id === assistantMessage.id
-              ? { ...message, content: message.content + event.delta }
-              : message
-          )));
-        }
-      };
-
-      while (true) {
-        const { done, value } = await reader.read();
-        buffer += decoder.decode(value, { stream: !done });
-        const events = buffer.split('\n\n');
-        buffer = events.pop() ?? '';
-        events.forEach(appendStreamText);
-        if (done) break;
-      }
-      if (buffer) appendStreamText(buffer);
     } catch {
       setError('Failed to connect to Copilot service');
     } finally {
