@@ -11,6 +11,7 @@ async function bootstrap() {
   const { AppModule } = await import('./app.module.js');
   const app = await NestFactory.create(AppModule);
   app.enableCors();
+  app.setGlobalPrefix("notetaker");
   await app.listen(3000);
 }
 void bootstrap().catch((error: unknown) => {

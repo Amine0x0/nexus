@@ -26,7 +26,7 @@ export async function sendCopilotMessage({
 
   onUpdateMessages((prev) => [...prev, userMessage]);
 
-  const response = await fetch('http://localhost:3000/aicopilot', {
+  const response = await fetch('http://localhost:3000/notetaker/aicopilot', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
