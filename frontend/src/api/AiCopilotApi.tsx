@@ -1,5 +1,7 @@
 import { type CopilotResponse } from '../types/copilot';
 
+const AI_API_URL: string = "http://localhost:3000/notetaker/aicopilot";
+
 interface SendMessageOptions {
   input: string;
   messages: CopilotResponse[];
@@ -26,7 +28,7 @@ export async function sendCopilotMessage({
 
   onUpdateMessages((prev) => [...prev, userMessage]);
 
-  const response = await fetch('http://localhost:3000/notetaker/aicopilot', {
+  const response = await fetch(`${AI_API_URL}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
