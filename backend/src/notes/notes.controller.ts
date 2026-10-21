@@ -8,54 +8,38 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import {
+  CreateNodeDto,
+  DeleteNodeQueryDto,
+  FindNotesQueryDto,
+  UpdateNodeDto,
+} from '../dto/notes.dto.js';
 import { NotesService } from './notes.service.js';
-
-type NodeType = 'folder' | 'note';
 
 @Controller('notes')
 export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
   @Get()
-  async findNotes(@Query('user') userId: string) {
-    return this.notesService.findNotes(userId);
+  async findNotes(@Query() query: FindNotesQueryDto) {
+    return this.notesService.findNotes(query.user);
   }
 
   @Post()
-  async createNode(
-    @Body()
-    body: {
-      userId?: string;
-      name?: string;
-      type?: NodeType;
-      parentId?: string | null;
-      content?: string;
-    },
-  ) {
+  async createNode(@Body() body: CreateNodeDto) {
     return this.notesService.createNode(body);
   }
 
   @Put(':id')
-  async updateNode(
-    @Param('id') id: string,
-    @Body()
-    body: {
-      userId?: string;
-      name?: string;
-      content?: string;
-      parentId?: string | null;
-      type?: NodeType;
-    },
-  ) {
+  async updateNode(@Param('id') id: string, @Body() body: UpdateNodeDto) {
     return this.notesService.updateNode(id, body);
   }
 
   @Delete(':id')
   async deleteNode(
     @Param('id') id: string,
-    @Query('user') userId: string,
-    @Query('type') type?: NodeType,
+    @Query() query: DeleteNodeQueryDto,
   ) {
-    return this.notesService.deleteNode(id, userId, type);
+    return this.notesService.deleteNode(id, query.user, query.type);
   }
 }

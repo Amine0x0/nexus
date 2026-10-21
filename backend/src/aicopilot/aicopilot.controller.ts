@@ -1,6 +1,11 @@
 import { Controller, Post, Body, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { pipeUIMessageStreamToResponse, toUIMessageStream, UIMessage } from 'ai';
+import {
+  pipeUIMessageStreamToResponse,
+  toUIMessageStream,
+  UIMessage,
+} from 'ai';
+import { AiCopilotDto } from '../dto/notes.dto.js';
 import { AiCopilotService } from './aicopilot.service.js';
 
 @Controller('aicopilot')
@@ -8,15 +13,7 @@ export class AiCopilotController {
   constructor(private readonly aiCopilotService: AiCopilotService) {}
 
   @Post()
-  async handleRequest(
-    @Body() body: {
-      prompt?: string;
-      messages?: UIMessage[];
-      noteContent?: string;
-      contextNotes?: { name: string; content?: string }[];
-    } = {},
-    @Res() res: Response,
-  ) {
+  async handleRequest(@Body() body: AiCopilotDto, @Res() res: Response) {
     const messages: UIMessage[] = body.messages ?? [
       {
         id: crypto.randomUUID(),
