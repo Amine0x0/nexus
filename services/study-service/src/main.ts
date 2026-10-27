@@ -14,7 +14,7 @@ async function bootstrap() {
     }),
   );
   app.enableCors();
-  app.setGlobalPrefix('notetaker');
+  app.setGlobalPrefix('api/study');
   await app.listen(3000);
 }
 void bootstrap().catch((error: unknown) => {
