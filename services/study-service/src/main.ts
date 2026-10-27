@@ -2,11 +2,6 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadEnvFile } from 'node:process';
-
-const workspaceEnvPath = resolve(process.cwd(), '.env');
-const rootEnvPath = resolve(process.cwd(), '../.env');
-loadEnvFile(existsSync(workspaceEnvPath) ? workspaceEnvPath : rootEnvPath);
 
 async function bootstrap() {
   const { AppModule } = await import('./app.module.js');
