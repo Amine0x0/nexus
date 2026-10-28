@@ -1,0 +1,47 @@
+# Compiled output
+/dist
+/build
+
+# Dependency directories
+/node_modules
+/.pnp
+.pnp.js
+
+# Environment variables & secrets
+# .env
+# .env.local
+# .env.*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# NestJS / Testing caches
+/.swc
+/coverage
+/.nyc_output
+
+# Editor & IDE settings
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Docker / Temporary runtime files
+*.tmp
+*.bak

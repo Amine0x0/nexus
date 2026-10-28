@@ -1,0 +1,17 @@
+services:
+  study-service:
+    build:
+      context: .
+      dockerfile: services/study-service/Dockerfile
+      args:
+        - SERVICE_NAME=study-service
+    env_file:
+      - ./services/study-service/.env
+    ports:
+      - "3001:3001"
+    networks:
+      - nexus-net
+
+networks:
+  nexus-net:
+    driver: bridge
