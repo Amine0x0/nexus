@@ -1,5 +1,4 @@
-import { SEED_USER_STATS, SEED_ONLINE_PEERS, type SeedUserStat, type SeedUser } from '../../../../services/api';
-
+import { SEED_USER_STATS, SEED_ONLINE_PEERS, type SeedUserStat, type SeedUser } from '../../../../api/platform/api';
 interface Roadmapcardd {
     userstat: {
         id?: number;

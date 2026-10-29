@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ScheduleAPI, SEED_SCHEDULE_ITEMS, type ScheduleItem as ScheduleItemType } from "../../../../../services/api";
+import { ScheduleAPI, SEED_SCHEDULE_ITEMS, type ScheduleItem as ScheduleItemType } from "../../../../../api/platform/api";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";

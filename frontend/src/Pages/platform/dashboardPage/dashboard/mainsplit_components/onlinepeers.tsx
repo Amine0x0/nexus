@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { SEED_ONLINE_PEERS, type SeedUser } from "../../../../../services/api";
+import { SEED_ONLINE_PEERS, type SeedUser } from "../../../../../api/platform/api";
 
 const PeersComponent = ({ user }: { user: SeedUser }) => (
     <div

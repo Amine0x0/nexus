@@ -1,4 +1,4 @@
-import { SEED_ACTIVITY_FEED, type ActivityFeedItem } from "../../../../../services/api";
+import { SEED_ACTIVITY_FEED, type ActivityFeedItem } from "../../../../../api/platform/api";
 
 const ActivityComponent = ({ act }: { act: ActivityFeedItem }) => {
     const username = act.username || act.user?.username || 'Peer';

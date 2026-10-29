@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTime } from 'react-timer-hook';
-import { SEED_CURRENT_USER, SEED_USER_STATS, type SeedUser, type SeedUserStat } from '../../../../services/api';
+import { SEED_CURRENT_USER, SEED_USER_STATS, type SeedUser, type SeedUserStat } from '../../../../api/platform/api';
 
 interface WelcomeProps {
     user?: SeedUser;

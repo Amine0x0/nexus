@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { SEED_CURRENT_USER, type SeedUser } from '../../../services/api';
+import { SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
 
 const SearchBar = () => (
     <div className="flex-1 max-w-2xl px-space-md">

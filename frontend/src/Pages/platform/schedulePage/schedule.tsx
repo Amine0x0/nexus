@@ -5,7 +5,7 @@ import { ScheduleDayView } from "./schedule/ScheduleDayView";
 import { ScheduleMonthView } from "./schedule/ScheduleMonthView";
 import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
-import { ScheduleAPI, type ScheduleItem } from "../../../services/api";
+import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
 
 export function MySchedule() {
   const [items, setItems] = useState<ScheduleItem[]>([]);

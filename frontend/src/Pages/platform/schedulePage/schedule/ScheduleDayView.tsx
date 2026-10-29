@@ -1,4 +1,4 @@
-import type { ScheduleItem } from "../../../../services/api";
+import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleDayViewProps {
   items: ScheduleItem[];

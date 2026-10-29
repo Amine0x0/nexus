@@ -9,7 +9,7 @@ import {
   SEED_ACTIVE_TRACK,
   SEED_ACTIVITY_FEED,
   SEED_ONLINE_PEERS,
-} from "../../../services/api";
+} from "../../../api/platform/api";
 
 export function MyDashboard() {
   const [overview, setOverview] = useState({
