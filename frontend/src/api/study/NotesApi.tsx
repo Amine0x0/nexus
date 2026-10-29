@@ -1,5 +1,4 @@
-import type { FileNode } from '../components/NoteBrowser';
-
+import type { FileNode} from "../../Pages/study/notesPage/components/NoteBrowser";
 const NOTES_API_URL: string = 'http://localhost:3000/notetaker/notes';
 
 export type NoteUpdate = {

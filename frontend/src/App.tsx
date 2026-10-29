@@ -5,12 +5,12 @@ import { MySchedule } from './Pages/platform/schedulePage/schedule';
 import { MySettings } from './Pages/platform/settingsPage/settings';
 import { MyAiRoadmap } from './Pages/study/aiRoadmapPage/AIRoadmap';
 import { NoteTakerPage } from './Pages/study/notesPage/NoteTaker';
-import { MyLiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRooms';
 import { MySOCFail2ban } from './Pages/unassigned/socFail2banPage/SOC_and_Fail2ban';
 import { MyAccess } from './Pages/unassigned/accessPage/Access';
 import { MyProfileFriends } from './Pages/unassigned/profileFriendsPage/Profile_Friends';
 import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage/help_documentation';
 import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
+import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom';
 
 const router = createBrowserRouter([
   {
@@ -23,8 +23,8 @@ const router = createBrowserRouter([
       { path: '/ai-roadmap', element: <MyAiRoadmap /> },
       { path: '/notes', element: <NoteTakerPage /> },
       { path: '/help-and-documentation', element: <MyHelpAndDocumentation /> },
-      { path: '/Live-Study-Rooms', element: <MyLiveStudyRooms /> },
-      { path: '/live-study-rooms', element: <MyLiveStudyRooms /> },
+      { path: '/Live-Study-Rooms', element: <LiveStudyRooms /> },
+      { path: '/live-study-rooms', element: <LiveStudyRooms /> },
       { path: '/SOC-Fail2ban', element: <MySOCFail2ban /> },
       { path: '/soc-fail2ban', element: <MySOCFail2ban /> },
       { path: '/Access', element: <MyAccess /> },
