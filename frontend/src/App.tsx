@@ -10,7 +10,7 @@ import { MyAccess } from './Pages/unassigned/accessPage/Access';
 import { MyProfileFriends } from './Pages/unassigned/profileFriendsPage/Profile_Friends';
 import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage/help_documentation';
 import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
-import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom';
+import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom.jsx';
 
 const router = createBrowserRouter([
   {

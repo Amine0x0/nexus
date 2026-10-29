@@ -1,4 +1,4 @@
-import { chatApi ,getUserTag } from '../../../../api/chat/chatApi';
+import { chatApi ,getUserTag } from '../api/chatApi';
 
 export type GatewayEvent = { op: number; t?: string; d?: any };
 type EventHandler = (data: any) => void;

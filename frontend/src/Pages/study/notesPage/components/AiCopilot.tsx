@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { FileText, X, ChevronDown } from 'lucide-react';
-import { type CopilotResponse } from '../../../../types/copilot';
+import { type CopilotResponse } from '../../../../types/study/copilot';
 import { sendCopilotMessage } from '../../../../api/study/AiCopilotApi';
 
 interface CopilotNote {

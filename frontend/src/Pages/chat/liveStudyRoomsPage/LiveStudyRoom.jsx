@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { emojis, placeholderUser } from './data/placeholders.js';
-import { chatApi, getUserTag, setUserTag } from '../../../api/chat/chatApi.js';
+import { chatApi, getUserTag, setUserTag } from './api/chatApi.js';
 import { GatewayClient } from './realtime/gatewayClient.js';
 
 import "./chat.css"
