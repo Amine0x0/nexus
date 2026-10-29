@@ -2,7 +2,7 @@ import { Active_study } from './mainsplit_components/activestudy';
 import { Scheduler } from './mainsplit_components/listsheduler';
 import { Live_activity } from './mainsplit_components/liveactivity';
 import { Online_peers } from "./mainsplit_components/onlinepeers";
-import type { SeedUserStat, SeedActiveTrack, ActivityFeedItem, SeedUser } from '../../../services/api';
+import type { SeedUserStat, SeedActiveTrack, ActivityFeedItem, SeedUser } from '../../../../services/api';
 
 interface MainsplitProps {
     userStats?: SeedUserStat;

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { ScheduleItem } from "../../../services/api";
+import type { ScheduleItem } from "../../../../services/api";
 
 interface NewEventModalProps {
   isOpen: boolean;

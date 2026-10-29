@@ -1,4 +1,4 @@
-import { SEED_USER_STATS, SEED_ACTIVE_TRACK, type SeedUserStat, type SeedActiveTrack } from "../../../../services/api";
+import { SEED_USER_STATS, SEED_ACTIVE_TRACK, type SeedUserStat, type SeedActiveTrack } from "../../../../../services/api";
 
 interface ActiveStudyProps {
     userStats?: SeedUserStat;

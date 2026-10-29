@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { SettingsAPI, type UserSettingsPayload } from "../../services/api";
+import { SettingsAPI, type UserSettingsPayload } from "../../../services/api";
 
 export function MySettings() {
   const [activeTab, setActiveTab] = useState<
