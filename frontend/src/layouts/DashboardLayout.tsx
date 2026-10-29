@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { MyNavbar } from '../components/navigation/navbar';
-import { MySidebare } from '../components/navigation/sidebare';
+import { MyNavbar } from '../Pages/platform/navigation/navbar';
+import { MySidebare } from '../Pages/platform/navigation/sidebare';
 
 export function DashboardLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);

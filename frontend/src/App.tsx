@@ -1,18 +1,16 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { DashboardLayout } from './layouts/DashboardLayout';
-
-import { MyDashboard } from './components/dashboardPage/dashboard';
-import { MySchedule } from './components/schedulePage/schedule';
-import { MySettings } from './components/settingsPage/settings';
-
-import { MyAiRoadmap } from './components/aiRoadmapPage/AIRoadmap';
-import { MyNotes } from './components/notesPage/Notes';
-import { MyLiveStudyRooms } from './components/liveStudyRoomsPage/LiveStudyRooms';
-import { MySOCFail2ban } from './components/socFail2banPage/SOC_and_Fail2ban';
-import { MyAccess } from './components/accessPage/Access';
-import { MyProfileFriends } from './components/profileFriendsPage/Profile_Friends';
-import { MyHelpAndDocumentation } from './components/helpDocumentationPage/help_documentation';
-import { MyNotFound } from './components/notfoundPage/Notfound';
+import { MyDashboard } from './Pages/platform/dashboardPage/dashboard';
+import { MySchedule } from './Pages/platform/schedulePage/schedule';
+import { MySettings } from './Pages/platform/settingsPage/settings';
+import { MyAiRoadmap } from './Pages/study/aiRoadmapPage/AIRoadmap';
+import { MyNotes } from './Pages/study/notesPage/Notes';
+import { MyLiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRooms';
+import { MySOCFail2ban } from './Pages/unassigned/socFail2banPage/SOC_and_Fail2ban';
+import { MyAccess } from './Pages/unassigned/accessPage/Access';
+import { MyProfileFriends } from './Pages/unassigned/profileFriendsPage/Profile_Friends';
+import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage/help_documentation';
+import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
 
 const router = createBrowserRouter([
   {
