@@ -63,8 +63,9 @@ export function NoteTakerPage() {
       setActiveNoteId(null);
     }
   };
+
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#0b0f19] text-slate-200 overflow-hidden font-sans">
+    <div className="flex flex-col h-[calc(100vh-64px)] w-full bg-[#0b0f19] text-slate-200 overflow-hidden font-sans">
       <header className="h-12 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0 bg-[#0e1320]">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -102,7 +103,7 @@ export function NoteTakerPage() {
             />
           </div>
         </aside>
-        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-5 min-w-200 flex flex-col overflow-hidden shadow-2xl">
+        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
           <NoteEditorPanel 
             activeNote={activeNote}
             onUpdateContent={handleUpdateContent}
