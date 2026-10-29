@@ -1,0 +1,33 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../../../services/auth/src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["auth"]
+}
+
+enum Role {
+  ADMIN
+  USER
+  GUEST
+  @@schema("auth")
+}
+
+model User {
+  userId       Int      @id @default(autoincrement()) @map("user_id")
+  userTagId    String   @unique @map("user_tag_id")
+  username     String   @unique
+  email        String   @unique
+  passwordHash String?  @map("password_hash")
+  role         Role     @default(USER)
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+  @@schema("auth")
+}
