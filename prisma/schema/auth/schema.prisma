@@ -32,6 +32,7 @@ model User {
     accounts  Account[]
     sessions  Session[]
     twoFactor TwoFactor?
+    twoFactorChallenges TwoFactorChallenge[]
 
     @@map("users")
     @@schema("auth")
@@ -80,5 +81,19 @@ model TwoFactor {
   user                    User      @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
   @@map("two_factors")
+  @@schema("auth")
+}
+
+
+model TwoFactorChallenge {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique @map("token_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("two_factor_challenges")
   @@schema("auth")
 }
