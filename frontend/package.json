@@ -15,6 +15,15 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
     "react-timer-hook": "^4.0.9",
+    "@tiptap/extension-code-block-lowlight": "^3.31.4",
+    "@tiptap/extension-placeholder": "^3.31.4",
+    "@tiptap/markdown": "^3.31.4",
+    "@tiptap/pm": "^3.31.4",
+    "@tiptap/react": "^3.31.4",
+    "@tiptap/starter-kit": "^3.31.4",
+    "lowlight": "^3.3.0",
+    "lucide-react": "^1.52.0",
+    "react-force-graph-2d": "^1.29.2",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
