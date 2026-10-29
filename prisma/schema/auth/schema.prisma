@@ -1,63 +1,84 @@
 generator client {
-  provider            = "prisma-client"
-  output              = "../../../services/auth/src/generated/prisma"
-  moduleFormat        = "cjs"
-  importFileExtension = ""
+    provider            = "prisma-client"
+    output              = "../../../services/auth/src/generated/prisma"
+    moduleFormat        = "cjs"
+    importFileExtension = ""
 }
 
 datasource db {
-  provider = "postgresql"
-  schemas  = ["auth"]
+    provider = "postgresql"
+    schemas  = ["auth"]
 }
 
 enum Role {
-  ADMIN
-  USER
-  GUEST
-  @@schema("auth")
+    ADMIN
+    USER
+    GUEST
+
+    @@schema("auth")
 }
 
 model User {
-  userId       Int      @id @default(autoincrement()) @map("user_id")
-  userTagId    String   @unique @map("user_tag_id")
-  username     String   @unique
-  email        String   @unique
-  passwordHash String?  @map("password_hash")
-  role         Role     @default(USER)
-  avatarUrl    String?  @map("avatar_url")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+    userId       Int      @id @default(autoincrement()) @map("user_id")
+    userTagId    String   @unique @map("user_tag_id")
+    username     String   @unique
+    email        String   @unique
+    passwordHash String?  @map("password_hash")
+    role         Role     @default(USER)
+    avatarUrl    String?  @map("avatar_url")
+    createdAt    DateTime @default(now()) @map("created_at")
+    updatedAt    DateTime @updatedAt @map("updated_at")
 
-  accounts            Account[]
-  sessions            Session[]
-  @@map("users")
-  @@schema("auth")
+    accounts  Account[]
+    sessions  Session[]
+    twoFactor TwoFactor?
+
+    @@map("users")
+    @@schema("auth")
 }
 
 model Account {
-  id                Int    @id @default(autoincrement())
-  userId            Int    @map("user_id")
-  provider          String
-  providerAccountId String @map("provider_account_id")
-  createdAt         DateTime @default(now()) @map("created_at")
-  user              User   @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    id                Int      @id @default(autoincrement())
+    userId            Int      @map("user_id")
+    provider          String
+    providerAccountId String   @map("provider_account_id")
+    createdAt         DateTime @default(now()) @map("created_at")
+    user              User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
-  @@unique([provider, providerAccountId])
-  @@map("accounts")
-  @@schema("auth")
+    @@unique([provider, providerAccountId])
+    @@map("accounts")
+    @@schema("auth")
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  userId    Int      @map("user_id")
-  tokenHash String   @unique @map("token_hash")
-  expiresAt DateTime @map("expires_at")
-  ipAddress String?  @map("ip_address")
-  userAgent String?  @map("user_agent")
-  createdAt DateTime @default(now()) @map("created_at")
-  user      User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    id        String   @id @default(uuid())
+    userId    Int      @map("user_id")
+    tokenHash String   @unique @map("token_hash")
+    expiresAt DateTime @map("expires_at")
+    ipAddress String?  @map("ip_address")
+    userAgent String?  @map("user_agent")
+    createdAt DateTime @default(now()) @map("created_at")
+    user      User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
-  @@index([userId])
-  @@map("sessions")
+    @@index([userId])
+    @@map("sessions")
+    @@schema("auth")
+}
+
+
+model TwoFactor {
+  id                      String    @id @default(uuid())
+  userId                  Int       @unique @map("user_id")
+  secret                  String    @map("secret") // TOTP secret for the authenticator app
+  backupCodes             String[]  @map("backup_codes")
+  isEnabled               Boolean   @default(false) @map("is_enabled")
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  user                    User      @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@map("two_factors")
   @@schema("auth")
 }
