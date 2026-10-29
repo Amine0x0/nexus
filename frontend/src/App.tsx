@@ -4,7 +4,7 @@ import { MyDashboard } from './Pages/platform/dashboardPage/dashboard';
 import { MySchedule } from './Pages/platform/schedulePage/schedule';
 import { MySettings } from './Pages/platform/settingsPage/settings';
 import { MyAiRoadmap } from './Pages/study/aiRoadmapPage/AIRoadmap';
-import { MyNotes } from './Pages/study/notesPage/Notes';
+import { NoteTakerPage } from './Pages/study/notesPage/NoteTaker';
 import { MyLiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRooms';
 import { MySOCFail2ban } from './Pages/unassigned/socFail2banPage/SOC_and_Fail2ban';
 import { MyAccess } from './Pages/unassigned/accessPage/Access';
@@ -21,7 +21,7 @@ const router = createBrowserRouter([
       { path: '/settings', element: <MySettings /> },
 
       { path: '/ai-roadmap', element: <MyAiRoadmap /> },
-      { path: '/notes', element: <MyNotes /> },
+      { path: '/notes', element: <NoteTakerPage /> },
       { path: '/help-and-documentation', element: <MyHelpAndDocumentation /> },
       { path: '/Live-Study-Rooms', element: <MyLiveStudyRooms /> },
       { path: '/live-study-rooms', element: <MyLiveStudyRooms /> },
