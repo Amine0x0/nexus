@@ -5,8 +5,8 @@ datasource db {
 generator client {
   provider            = "prisma-client"
   output              = "../../../services/study-service/src/generated/prisma"
-  moduleFormat        = "cjs"
-  importFileExtension = ""
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 model Folder {
