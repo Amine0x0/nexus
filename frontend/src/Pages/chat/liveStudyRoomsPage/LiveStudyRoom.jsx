@@ -3,7 +3,7 @@ import { emojis, placeholderUser } from './data/placeholders.js';
 import { chatApi, getUserTag, setUserTag } from './api/chatApi.js';
 import { GatewayClient } from './realtime/gatewayClient.js';
 
-import "./chat.css"
+// import "./chat.css" // commented cause it affect the css of the whole app
 
 const emptyUser = { ...placeholderUser, id: null, username: 'Connecting...' };
 

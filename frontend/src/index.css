@@ -94,6 +94,8 @@
   --font-code-md: 'JetBrains Mono', monospace;
   --font-headline-md: 'Inter', sans-serif;
 
+  --animate-fadeIn: fadeIn 300ms ease-in-out;
+
   --text-label-md: 12px;
   --text-label-md--line-height: 16px;
   --text-label-md--letter-spacing: 0.02em;
@@ -153,6 +155,16 @@
   --text-headline-md--line-height: 28px;
   --text-headline-md--letter-spacing: -0.015em;
   --text-headline-md--font-weight: 600;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* Base styles */
@@ -223,4 +235,217 @@
 /* Code */
 code {
   font-family: var(--font-code-md, 'JetBrains Mono', monospace);
+}
+
+@theme {
+  /* ---------- Colors ---------- */
+  --color-on-error-container: #ffdad6;
+  --color-surface-container-lowest: #070e1d;
+  --color-on-secondary-fixed-variant: #005236;
+  --color-on-secondary: #003824;
+  --color-inverse-surface: #dce2f7;
+  --color-primary-fixed: #e1e0ff;
+  --color-secondary-container: #00a572;
+  --color-secondary: #4edea3;
+  --color-tertiary-fixed-dim: #ffb3ad;
+  --color-tertiary-container: #ff5451;
+  --color-inverse-on-surface: #293040;
+  --color-on-tertiary-fixed: #410004;
+  --color-surface-container-low: #141b2b;
+  --color-inverse-primary: #494bd6;
+  --color-text-main: #F9FAFB;
+  --color-primary-fixed-dim: #c0c1ff;
+  --color-on-tertiary-container: #5c0008;
+  --color-bg-surface: #111827;
+  --color-surface-tint: #c0c1ff;
+  --color-on-primary: #1000a9;
+  --color-error: #ffb4ab;
+  --color-background: #0c1322;
+  --color-on-secondary-container: #00311f;
+  --color-surface-container-high: #232a3a;
+  --color-tertiary: #ffb3ad;
+  --color-on-primary-fixed-variant: #2f2ebe;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-outline-variant: #464554;
+  --color-surface-bright: #323949;
+  --color-surface-dim: #0c1322;
+  --color-primary: #c0c1ff;
+  --color-bg-main: #090D16;
+  --color-on-surface: #dce2f7;
+  --color-text-muted: #9CA3AF;
+  --color-surface-container: #191f2f;
+  --color-error-container: #93000a;
+  --color-surface: #0c1322;
+  --color-on-primary-fixed: #07006c;
+  --color-on-background: #dce2f7;
+  --color-on-primary-container: #0d0096;
+  --color-surface-container-highest: #2e3545;
+  --color-tertiary-fixed: #ffdad7;
+  --color-surface-variant: #2e3545;
+  --color-on-tertiary-fixed-variant: #930013;
+  --color-on-tertiary: #68000a;
+  --color-bg-input: #030712;
+  --color-primary-container: #8083ff;
+  --color-on-surface-variant: #c7c4d7;
+  --color-secondary-fixed: #6ffbbe;
+  --color-outline: #908fa0;
+  --color-on-error: #690005;
+  --color-secondary-fixed-dim: #4edea3;
+
+  /* ---------- Border radius ---------- */
+  --radius: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-full: 9999px;
+
+  /* ---------- Spacing ---------- */
+  --spacing-gutter-mobile: 1rem;
+  --spacing-gutter-desktop: 1.5rem;
+  --spacing-space-2xs: 0.25rem;
+  --spacing-space-xs: 0.5rem;
+  --spacing-space-sm: 0.75rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+  --spacing-space-2xl: 3rem;
+  --spacing-sidebar-width: 16rem;
+  --spacing-topbar-height: 4rem;
+  --spacing-rightpanel-width: 20rem;
+
+  /* ---------- Font families ---------- */
+  --font-label-md: Inter, sans-serif;
+  --font-label-sm: Inter, sans-serif;
+  --font-body-sm: Inter, sans-serif;
+  --font-body-md: Inter, sans-serif;
+  --font-body-lg: Inter, sans-serif;
+  --font-headline-sm: Inter, sans-serif;
+  --font-headline-md: Inter, sans-serif;
+  --font-headline-lg: Inter, sans-serif;
+  --font-headline-lg-mobile: Inter, sans-serif;
+  --font-headline-xl: Inter, sans-serif;
+  --font-code-sm: "JetBrains Mono", monospace;
+  --font-code-md: "JetBrains Mono", monospace;
+
+  /* ---------- Font sizes (with line-height, letter-spacing, weight) ---------- */
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.03em;
+  --text-label-sm--font-weight: 500;
+
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0.01em;
+  --text-body-sm--font-weight: 400;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0em;
+  --text-body-md--font-weight: 400;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--letter-spacing: 0em;
+  --text-body-lg--font-weight: 400;
+
+  --text-headline-sm: 16px;
+  --text-headline-sm--line-height: 24px;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 600;
+
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 36px;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 600;
+
+  --text-headline-xl: 36px;
+  --text-headline-xl--line-height: 44px;
+  --text-headline-xl--letter-spacing: -0.025em;
+  --text-headline-xl--font-weight: 700;
+
+  --text-code-sm: 11px;
+  --text-code-sm--line-height: 16px;
+  --text-code-sm--letter-spacing: 0em;
+  --text-code-sm--font-weight: 400;
+
+  --text-code-md: 13px;
+  --text-code-md--line-height: 20px;
+  --text-code-md--letter-spacing: 0em;
+  --text-code-md--font-weight: 400;
+}
+
+@layer components {
+  /* .auth-signup-fields {
+    display: none;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .auth-signup-fields--visible {
+    display: flex;
+  } */
+
+  .feature-icon {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center transition-colors;
+  }
+
+  .feature-icon--primary {
+    @apply bg-surface-container-high text-primary group-hover:bg-primary-container group-hover:text-on-primary-container;
+  }
+
+  .feature-icon-symbol {
+    @apply text-headline-sm;
+  }
+}
+
+@layer components {
+  /* already there */
+  .auth-tab {
+    @apply flex-1 py-2 text-center rounded-lg font-headline-sm text-headline-sm transition-all;
+  }
+  .auth-tab--active {
+    @apply bg-primary-container text-on-primary-container shadow-sm;
+  }
+  .auth-tab--inactive {
+    @apply text-text-muted hover:text-text-main;
+  }
+
+  /* add these */
+  .auth-input {
+    @apply w-full h-11 pl-10 pr-space-md rounded-lg bg-bg-input text-text-main placeholder:text-text-muted font-code-md text-code-md outline-none focus:bg-surface-container-lowest transition-colors;
+  }
+  .auth-input--password {
+    @apply pr-10;
+  }
+  .auth-password-toggle {
+    @apply absolute right-3 text-text-muted hover:text-text-main p-1 transition-colors;
+  }
+  .auth-submit-button {
+    @apply w-full flex items-center justify-center gap-space-xs py-3 rounded-xl bg-primary-container text-on-primary-container font-headline-sm text-headline-sm hover:brightness-110 active:scale-[0.99] transition-all shadow-lg shadow-primary-container/20;
+  }
+
+  /* not needed yet, but belongs in the same family */
+  .auth-provider-button {
+    @apply flex items-center justify-center gap-space-xs py-2 px-space-sm rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors;
+  }
+  .auth-provider-button--github {
+    @apply w-full gap-space-sm py-2.5 px-space-md text-text-main transition-all shadow-sm;
+  }
+  .auth-provider-badge {
+    @apply ml-auto font-code-sm text-code-sm text-secondary bg-secondary/10 px-2 py-0.5 rounded;
+  }
 }
