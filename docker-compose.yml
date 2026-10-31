@@ -41,6 +41,17 @@ services:
     networks:
       - nexus-net
 
+  frontend:
+      build:
+        context: ./frontend
+        dockerfile: Dockerfile
+      container_name: nexus_frontend
+      restart: unless-stopped
+      ports:
+        - "5173:5173"
+      networks:
+        - nexus-net
+
 volumes:
   shared_pgdata:
 
