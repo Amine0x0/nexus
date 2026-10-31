@@ -16,7 +16,7 @@ COPY prisma/schema/${SCHEMA_NAME} /usr/src/prisma/schema/${SCHEMA_NAME}
 
 COPY services/${SERVICE_NAME}/ ./
 
-RUN npx prisma generate
+# RUN npx prisma generate
 
 EXPOSE 3000
 CMD ["npm", "run", "start:dev"]
