@@ -17,7 +17,7 @@ export type NoteCreate = {
 export async function getNotes(userId: string): Promise<FileNode[]> {
   const response = await fetch(`${NOTES_API_URL}?user=${encodeURIComponent(userId)}`);
   if (!response.ok) throw new Error(`Failed to load notes (${response.status})`);
-  return response.json() as Promise<FileNode[]>;
+  return await response.json() as Promise<FileNode[]>;
 }
 
 export async function updateNote(
@@ -31,7 +31,7 @@ export async function updateNote(
     body: JSON.stringify({ ...body, userId }),
   });
   if (!response.ok) throw new Error(`Failed to update note (${response.status})`);
-  return response.json() as Promise<FileNode>;
+  return await response.json() as Promise<FileNode>;
 }
 
 export async function createNote(input: NoteCreate, userId: string): Promise<FileNode> {
@@ -45,7 +45,7 @@ export async function createNote(input: NoteCreate, userId: string): Promise<Fil
     }),
   });
   if (!response.ok) throw new Error(`Failed to create ${input.type} (${response.status})`);
-  return response.json() as Promise<FileNode>;
+  return await response.json() as Promise<FileNode>;
 }
 
 export async function deleteNote(node: Pick<FileNode, 'id' | 'type'>, userId: string): Promise<void> {
