@@ -15,7 +15,8 @@ services:
       STUDY_DB_PASSWORD: ${STUDY_DB_PASSWORD}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      # - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+        - "5432:5432"
     volumes:
       - shared_pgdata:/var/lib/postgresql/data
       - ./shared/database/init:/docker-entrypoint-initdb.d:ro
@@ -27,18 +28,29 @@ services:
       timeout: 3s
       retries: 10
 
-  # study-service:
-  #   build:
-  #     context: .
-  #     dockerfile: services/study-service/Dockerfile
-  #     args:
-  #       - SERVICE_NAME=study-service
-  #   env_file:
-  #     - ./services/study-service/.env
-  #   ports:
-  #     - "3001:3001"
-  #   networks:
-  #     - nexus-net
+  study-service:
+    build:
+      context: .
+      dockerfile: services/study-service/Dockerfile
+      args:
+        - SERVICE_NAME=study-service
+    env_file:
+      - ./services/study-service/.env
+    ports:
+      - "3000:3000"
+    networks:
+      - nexus-net
+
+  frontend:
+      build:
+        context: ./frontend
+        dockerfile: Dockerfile
+      container_name: nexus_frontend
+      restart: unless-stopped
+      ports:
+        - "5173:5173"
+      networks:
+        - nexus-net
 
 volumes:
   shared_pgdata:
