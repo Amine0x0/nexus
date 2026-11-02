@@ -1072,7 +1072,7 @@ function AuthPanel({ error, onSubmit }) {
             <label className="mt-5 block text-xs font-semibold text-muted">
                 User tag (development)
                 {/* the tag is a secret: never shown (ADR 0002) */}
-                <input type="password" value={userTagId} onChange={event => setUserTagId("0101010101010101010101010101010101010101010101010101010101010101")} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
+                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
             </label>
             {error && <p className="mt-2 text-xs text-on-danger">{error}</p>}
             <Button type="submit" className="mt-5 w-full">Connect</Button>
@@ -1094,7 +1094,7 @@ export function LiveStudyRooms() {
             setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
         }
     };
-    const signOut = message => { setMe(null); setError(message); };
+    const signOut = message => { setUserTag(null); setMe(null); setError(message); };
 
     useEffect(() => {
         if (getUserTag()) signIn();
@@ -1508,6 +1508,9 @@ function ChatPage({ me, onSignOut }) {
 
 
     return <div className={cx('react-app h-full', collapsed && 'sidebar-collapsed')}>
+        <button type="button" onClick={onSignOut} className="fixed top-3 right-3 z-40 rounded-lg bg-high px-3 py-2 text-xs font-semibold text-muted shadow-lg hover:bg-highest hover:text-text">
+            Switch user
+        </button>
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
         <main className="h-dvh bg-app sm:p-3 lg:px-6">
