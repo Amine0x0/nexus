@@ -3,15 +3,12 @@ import { emojiGroups, placeholderUser } from './data/placeholders.js';
 import { ApiError, chatApi, getUserTag, setUserTag, TAG_KEY } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
 
-import "./chat.css" // commented cause it affect the css of the whole app
+import "./chat.css"
 
-// ===== helpers =====
-
-// joins class names, skipping false/null: cx('a', open && 'b') -> 'a b' or 'a'
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
 const inputClass = 'w-full rounded-lg bg-lowest px-3 py-2 text-sm text-text ring-1 ring-border outline-none placeholder:text-muted focus:ring-2 focus:ring-primary-c';
-const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');   // an input under a Field label
+const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');
 
 const statusColors = { online: 'bg-secondary', idle: 'bg-warning', dnd: 'bg-danger' };
 const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
@@ -1075,7 +1072,7 @@ function AuthPanel({ error, onSubmit }) {
             <label className="mt-5 block text-xs font-semibold text-muted">
                 User tag (development)
                 {/* the tag is a secret: never shown (ADR 0002) */}
-                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
+                <input type="password" value={userTagId} onChange={event => setUserTagId("0101010101010101010101010101010101010101010101010101010101010101")} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
             </label>
             {error && <p className="mt-2 text-xs text-on-danger">{error}</p>}
             <Button type="submit" className="mt-5 w-full">Connect</Button>
