@@ -1,56 +1,46 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
+import { UserTagGate } from "../components/UserTagGate";
 import { MyWelcome } from "./dashboard/welcome";
-import { Datametric } from "./dashboard/datametric";
-import { Mainsplit } from "./dashboard/mainsplit";
-import {
-  DashboardAPI,
-  SEED_CURRENT_USER,
-  SEED_USER_STATS,
-  SEED_ACTIVE_TRACK,
-  SEED_ACTIVITY_FEED,
-  SEED_ONLINE_PEERS,
-} from "../../../api/platform/api";
+import { Scheduler } from "./dashboard/mainsplit_components/listsheduler";
+import type { PlatformUser } from "../../../api/platform/api";
 
 export function MyDashboard() {
-  const [overview, setOverview] = useState({
-    currentUser: SEED_CURRENT_USER,
-    userStats: SEED_USER_STATS,
-    activeTrack: SEED_ACTIVE_TRACK,
-    activityFeed: SEED_ACTIVITY_FEED,
-    onlinePeers: SEED_ONLINE_PEERS,
+  const [platformUser, setPlatformUser] = useState<PlatformUser | null>(() => {
+    try {
+      const saved = localStorage.getItem("hassan_platform_user");
+      return saved ? (JSON.parse(saved) as PlatformUser) : null;
+    } catch {
+      return null;
+    }
   });
 
   useEffect(() => {
-    let isMounted = true;
-    DashboardAPI.getOverview()
-      .then((data) => {
-        if (isMounted && data) {
-          setOverview((prev) => ({
-            currentUser: data.currentUser || prev.currentUser,
-            userStats: data.userStats || prev.userStats,
-            activeTrack: data.activeTrack || prev.activeTrack,
-            activityFeed: data.activityFeed || prev.activityFeed,
-            onlinePeers: data.onlinePeers || prev.onlinePeers,
-          }));
-        }
-      })
-      .catch((err) => console.error("Failed to load dashboard overview:", err));
-
-    return () => {
-      isMounted = false;
+    const handleUserChange = () => {
+      try {
+        const saved = localStorage.getItem("hassan_platform_user");
+        setPlatformUser(saved ? (JSON.parse(saved) as PlatformUser) : null);
+      } catch {
+        setPlatformUser(null);
+      }
     };
+    window.addEventListener("hassan_user_changed", handleUserChange);
+    return () => window.removeEventListener("hassan_user_changed", handleUserChange);
   }, []);
 
-  return (
-    <>
-      <MyWelcome user={overview.currentUser} userStats={overview.userStats} />
-      <Datametric userstat={overview.userStats} onlinePeers={overview.onlinePeers} />
-      <Mainsplit
-        userStats={overview.userStats}
-        activeTrack={overview.activeTrack}
-        activityFeed={overview.activityFeed}
-        onlinePeers={overview.onlinePeers}
+  if (!platformUser) {
+    return (
+      <UserTagGate
+        title="Dashboard Access"
+        description="Enter your User Tag ID to enter your personal study dashboard. It will be verified in the database via hassan-service."
+        onAuthenticated={(user) => setPlatformUser(user)}
       />
-    </>
+    );
+  }
+
+  return (
+    <div className="space-y-space-lg">
+      <MyWelcome user={platformUser as any} />
+      <Scheduler user={platformUser} />
+    </div>
   );
 }
