@@ -41,7 +41,11 @@ sql(){ docker compose -f "$ROOT/docker-compose.yml" --env-file "$ROOT/.env" exec
        psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tA 2>&1 <<<"$1" || true; }
 ok(){     echo "$2" | grep -q ERROR && { echo "FAIL $1: $(echo "$2" | grep ERROR || echo "statement succeeded, expected denial")"; exit 1; } || echo "PASS $1"; }
 denied(){ echo "$2" | grep -Eq 'permission denied|must be owner' && echo "PASS $1" || { echo "FAIL $1: $(echo "$2" | grep ERROR || echo "statement succeeded, expected denial")"; exit 1; }; }
-role_of(){ sql "select string_agg(r.rolname,',') from pg_roles r where r.rolname not in ('postgres','migrator') and r.rolname !~ '^pg_' and has_schema_privilege(r.rolname,'$1','USAGE')"; }
+# CHANGED BY FAHD: seeder_user is a platform role (UserSeeder), not a schema
+# runtime role. It needs USAGE on chat to write the chat user projection, so it
+# is excluded from the "exactly one runtime role per schema" aggregation below
+# and checked separately at the end of this file.
+role_of(){ sql "select string_agg(r.rolname,',') from pg_roles r where r.rolname not in ('postgres','migrator','seeder_user') and r.rolname !~ '^pg_' and has_schema_privilege(r.rolname,'$1','USAGE')"; }
 probe(){ sql "begin; set local role migrator; create table $1.__iso(id serial primary key, v text); set local role $2; $3; rollback;"; }
 total(){ sql "$1" | grep -E '^[0-9]+$' | tail -1; }
 NOT_SYS="schemaname not in ('pg_catalog','information_schema')"
@@ -54,7 +58,7 @@ for s in $SVCS; do
   chk "$s: $u not super/bypassrls/createdb/createrole" "select count(*) from pg_roles where rolname='$u' and (rolsuper or rolbypassrls or rolcreatedb or rolcreaterole)" 0
   chk "$s: $u member of no role" "select count(*) from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname='$u'" 0
   chk "$s: PUBLIC has no usage" "select count(*) from pg_namespace where nspname='$s' and has_schema_privilege('public',nspname,'USAGE')" 0
-  chk "$s: no grants beyond migrator and $u" "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace, aclexplode(c.relacl) a where n.nspname='$s' and c.relkind in ('r','S','v') and a.grantee not in (select oid from pg_roles where rolname in ('migrator','$u'))" 0
+  chk "$s: no grants beyond migrator and $u" "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace, aclexplode(c.relacl) a where n.nspname='$s' and c.relkind in ('r','S','v') and a.grantee not in (select oid from pg_roles where rolname in ('migrator','$u','seeder_user'))" 0
 
   # new table in own schema: DML + sequence work (default privileges alive)
   ok "$s: new table usable by $u (DML + sequence)" "$(probe "$s" "$u" "insert into $s.__iso(v) values ('x'); update $s.__iso set v='y'; select count(*) from $s.__iso; delete from $s.__iso")"
@@ -80,5 +84,27 @@ for s in $SVCS; do
   a=$(total "begin; drop schema $s cascade; select count(*) from pg_tables where schemaname<>'$s' and $NOT_SYS; rollback;")
   [ -n "$b" ] && [ "$b" = "$a" ] && echo "PASS $s: drop leaves other schemas intact" || { echo "FAIL $s: drop affected others ($b vs $a)"; exit 1; }
 done
+
+# ---------- seeder_user (platform fan-out role, CHANGED BY FAHD) ----------
+# UserSeeder is not a schema runtime role: it writes the user projections (chat,
+# study) on behalf of auth. It must reach exactly those two and nothing else,
+# and it must not have DDL or DELETE.
+chk "seeder_user usage on chat"        "select has_schema_privilege('seeder_user','chat','USAGE')" t
+# CHANGED BY FAHD (merge): study is a fan-out target in this tree (study.users
+# is a projection), so seeder_user legitimately has USAGE there. Only auth and
+# fake must be unreachable.
+chk "seeder_user usage on study"       "select has_schema_privilege('seeder_user','study','USAGE')" t
+for o in auth fake; do
+  chk "seeder_user blocked from $o"    "select has_schema_privilege('seeder_user','$o','USAGE')" f
+done
+chk "seeder_user public no create"     "select has_schema_privilege('seeder_user','public','CREATE')" f
+chk "seeder_user not super/bypassrls/createdb/createrole" "select count(*) from pg_roles where rolname='seeder_user' and (rolsuper or rolbypassrls or rolcreatedb or rolcreaterole)" 0
+chk "seeder_user can write chat.user"  "select has_table_privilege('seeder_user','chat.\"user\"','INSERT') and has_table_privilege('seeder_user','chat.\"user\"','UPDATE')" t
+chk "seeder_user cannot delete chat.user" "select has_table_privilege('seeder_user','chat.\"user\"','DELETE')" f
+chk "seeder_user can use chat.user sequence" "select has_sequence_privilege('seeder_user','chat.\"user_user_id_seq\"','USAGE')" t
+# CHANGED BY FAHD (merge): study.users is a projection the seeder writes too.
+chk "seeder_user can write study.users" "select has_table_privilege('seeder_user','study.users','INSERT') and has_table_privilege('seeder_user','study.users','UPDATE')" t
+chk "seeder_user cannot delete study.users" "select has_table_privilege('seeder_user','study.users','DELETE')" f
+chk "seeder_user cannot write auth.users" "select has_table_privilege('seeder_user','auth.users','INSERT')" f
 
 chk "probe leftovers" "select count(*) from pg_tables where tablename like '\_\_iso%'" 0
