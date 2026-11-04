@@ -14,16 +14,38 @@ services:
       FAKE_DB_PASSWORD: ${FAKE_DB_PASSWORD}
       STUDY_DB_PASSWORD: ${STUDY_DB_PASSWORD}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
     ports:
-      # - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
-        - "5432:5432"
+      # host-only: direct access for Prisma Migrate from the host
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - shared_pgdata:/var/lib/postgresql/data
       - ./shared/database/init:/docker-entrypoint-initdb.d:ro
     networks:
-      - nexus-net
+      - db-net
+      - nexus-net   # remove once every service uses pgbouncer
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  pgbouncer:
+    build: services/pgbouncer
+    container_name: nexus_pgbouncer
+    restart: unless-stopped
+    environment:
+      PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
+      DB_HOST: postgres
+      DB_NAME: ${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - db-net
+      - nexus-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U pgbouncer_auth -d ${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 10
@@ -78,7 +100,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://chat_user:${CHAT_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=chat&connection_limit=10
+      # via pgbouncer. Prisma <=6: pgbouncer=true. Prisma 7 adapter: drop the flag.
+      DATABASE_URL: postgresql://chat_user:${CHAT_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=chat&pgbouncer=true&connection_limit=10
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:29092
       CHAT_PORT: 3000
@@ -86,7 +109,7 @@ services:
       FRONTEND_ORIGIN: http://localhost:5173
       GATEWAY_PUBLIC_URL: ws://localhost:3011/gateway
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -106,33 +129,37 @@ services:
         - SERVICE_NAME=study-service
     env_file:
       - ./services/study-service/.env
+    # .env: DATABASE_URL=postgresql://study_user:<pw>@pgbouncer:6432/app?schema=study&pgbouncer=true
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
     ports:
       - "3000:3000"
     networks:
       - nexus-net
 
   frontend:
-      build:
-        context: ./frontend
-        dockerfile: Dockerfile
-      container_name: nexus_frontend
-      restart: unless-stopped
-      ports:
-        - "5173:5173"
-      environment:
-        VITE_API_URL: http://localhost:3010
-        VITE_GATEWAY_URL: ws://localhost:3011/gateway
-      depends_on:
-        chat-system:
-          condition: service_started
-      networks:
-        - nexus-net
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexus_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3010
+      VITE_GATEWAY_URL: ws://localhost:3011/gateway
+    depends_on:
+      chat-system:
+        condition: service_started
+    networks:
+      - nexus-net
 
 volumes:
   shared_pgdata:
 
 networks:
+  db-net:
+    internal: true
   nexus-net:
     driver: bridge
-  x_net:
-    name: x_net
