@@ -137,7 +137,7 @@ func upsertUser(ctx context.Context, dbPool *pgxpool.Pool, table userTable, payl
 func main() {
 	ctx := context.Background()
 
-	dsn := "postgresql://migrator:123@localhost:5432/app"
+	dsn := "postgresql://migrator:123@postgres:5432/app"
 	dbPool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
