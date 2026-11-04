@@ -13,19 +13,7 @@ import {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-export class FindNotesQueryDto {
-  @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  user!: string;
-}
-
 export class CreateNodeDto {
-  @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  userId!: string;
-
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
@@ -45,11 +33,6 @@ export class CreateNodeDto {
 
 export class UpdateNodeDto {
   @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  userId!: string;
-
-  @Transform(trim)
   @IsOptional()
   @IsString()
   @IsNotEmpty()
@@ -68,11 +51,6 @@ export class UpdateNodeDto {
 }
 
 export class DeleteNodeQueryDto {
-  @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  user!: string;
-
   @IsIn(['folder', 'note'])
   type!: 'folder' | 'note';
 }

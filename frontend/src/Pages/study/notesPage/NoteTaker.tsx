@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { AiCopilot } from './components/AiCopilot';
 import NoteEditorPanel from './components/NoteEditorPanel';
 import { NoteBrowser, type FileNode } from './components/NoteBrowser';
 import { NoteGraph } from './components/NoteGraph';
 import { createNote, deleteNote, getNotes, updateNote } from '../../../api/study/NotesApi';
+import { useAuth } from '../../../context/auth/AuthContext';
 
 export function NoteTakerPage() {
-  const userId = import.meta.env.VITE_USER_ID || 'demo-user';
+  const { user, loading } = useAuth();
+  const [debugUserTagId, setDebugUserTagId] = useState('');
+  const [activeUserTagId, setActiveUserTagId] = useState<string | null>(null);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [nodes, setNodes] = useState<FileNode[]>([]);
   const [error, setError] = useState<string | null>(null);
   const saveTimers = useRef<Record<string, number>>({});
   const activeNote = nodes.find(n => n.id === activeNoteId);
+  const userTagId = user?.userTagId ?? activeUserTagId;
 
   useEffect(() => {
-    void getNotes(userId)
+    if (!userTagId) return;
+
+    setNodes([]);
+    setActiveNoteId(null);
+    void getNotes(userTagId)
       .then((loadedNodes) => {
         setNodes(loadedNodes);
         setActiveNoteId(loadedNodes.find(node => node.type === 'note')?.id ?? null);
@@ -22,14 +31,14 @@ export function NoteTakerPage() {
       .catch((loadError: unknown) => {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load notes');
       });
-  }, [userId]);
+  }, [userTagId]);
 
   const handleUpdateContent = (newContent: string) => {
-    if (!activeNoteId) return;
+    if (!activeNoteId || !userTagId) return;
     setNodes(prev => prev.map(n => n.id === activeNoteId ? { ...n, content: newContent } : n));
     window.clearTimeout(saveTimers.current[activeNoteId]);
     saveTimers.current[activeNoteId] = window.setTimeout(() => {
-      void updateNote(activeNoteId, userId, { type: 'note', content: newContent });
+      void updateNote(activeNoteId, userTagId, { type: 'note', content: newContent });
     }, 400);
   };
 
@@ -38,12 +47,16 @@ export function NoteTakerPage() {
     type: FileNode['type'];
     parentId: string | null;
   }) => {
-    const createdNode = await createNote(input, userId);
+    if (!userTagId) throw new Error('You must be signed in to create notes');
+
+    const createdNode = await createNote(input, userTagId);
     setActiveNoteId(createdNode.type === 'note' ? createdNode.id : activeNoteId);
     return createdNode;
   };
 
   const deleteNode = async (node: FileNode) => {
+    if (!userTagId) throw new Error('You must be signed in to delete notes');
+
     const deletedIds = new Set([node.id]);
     if (node.type === 'folder') {
       let changed = true;
@@ -58,11 +71,53 @@ export function NoteTakerPage() {
       }
     }
 
-    await deleteNote(node, userId);
+    await deleteNote(node, userTagId);
     if (activeNoteId && deletedIds.has(activeNoteId)) {
       setActiveNoteId(null);
     }
   };
+
+  const handleDebugUserSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const tag = debugUserTagId.trim();
+    if (!tag) return;
+    setActiveUserTagId(tag);
+    setError(null);
+  };
+
+  if (loading) return null;
+  if (!userTagId) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#0b0f19] px-4 text-slate-200">
+        <form
+          onSubmit={handleDebugUserSubmit}
+          className="w-full max-w-md rounded-xl border border-slate-800 bg-[#111625] p-6 shadow-2xl"
+        >
+          <h1 className="text-lg font-semibold text-white">Study notes test user</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Enter a user tag that has been synchronized into the study database.
+          </p>
+          <label className="mt-5 block text-xs font-medium uppercase tracking-wide text-slate-400" htmlFor="debug-user-tag">
+            User tag
+          </label>
+          <input
+            id="debug-user-tag"
+            value={debugUserTagId}
+            onChange={(event) => setDebugUserTagId(event.target.value)}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+            placeholder="local-debug-user"
+            autoFocus
+          />
+          <button
+            type="submit"
+            className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+          >
+            Load notes
+          </button>
+        </form>
+      </main>
+    );
+  }
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] w-full bg-[#0b0f19] text-slate-200 overflow-hidden font-sans">

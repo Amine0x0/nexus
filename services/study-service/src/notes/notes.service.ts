@@ -6,14 +6,22 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class NotesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findNotes(userId: string) {
+  async requireUser(userTagId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { userTagId },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async findNotes(userTagId: string) {
     const [folders, notes] = await Promise.all([
       this.prisma.folder.findMany({
-        where: { userId },
+        where: { userId: userTagId },
         orderBy: { createdAt: 'asc' },
       }),
       this.prisma.note.findMany({
-        where: { userId },
+        where: { userId: userTagId },
         orderBy: { createdAt: 'asc' },
       }),
     ]);
@@ -35,12 +43,12 @@ export class NotesService {
     ];
   }
 
-  async createNode(body: CreateNodeDto) {
-    const { userId, name, type } = body;
+  async createNode(userTagId: string, body: CreateNodeDto) {
+    const { name, type } = body;
 
     if (type === 'folder') {
       const folder = await this.prisma.folder.create({
-        data: { userId, name, parentId: body.parentId ?? null },
+        data: { userId: userTagId, name, parentId: body.parentId ?? null },
       });
       return {
         id: folder.id,
@@ -52,7 +60,7 @@ export class NotesService {
 
     const note = await this.prisma.note.create({
       data: {
-        userId,
+        userId: userTagId,
         name,
         content: body.content ?? `# ${name}\n\nStart writing here...`,
         parentId: body.parentId ?? null,
@@ -67,12 +75,12 @@ export class NotesService {
     };
   }
 
-  async updateNode(id: string, body: UpdateNodeDto) {
-    const { userId, type, name } = body;
+  async updateNode(id: string, userTagId: string, body: UpdateNodeDto) {
+    const { type, name } = body;
 
     if (type === 'folder') {
       const existing = await this.prisma.folder.findFirst({
-        where: { id, userId },
+        where: { id, userId: userTagId },
       });
       if (!existing) throw new NotFoundException('Folder not found');
       const folder = await this.prisma.folder.update({
@@ -91,7 +99,7 @@ export class NotesService {
     }
 
     const existing = await this.prisma.note.findFirst({
-      where: { id, userId },
+      where: { id, userId: userTagId },
     });
     if (!existing) throw new NotFoundException('Note not found');
     const note = await this.prisma.note.update({
@@ -111,16 +119,16 @@ export class NotesService {
     };
   }
 
-  async deleteNode(id: string, userId: string, nodeType: 'folder' | 'note') {
+  async deleteNode(id: string, userTagId: string, nodeType: 'folder' | 'note') {
     if (nodeType === 'folder') {
       const existing = await this.prisma.folder.findFirst({
-        where: { id, userId },
+        where: { id, userId: userTagId },
       });
       if (!existing) throw new NotFoundException('Folder not found');
       await this.prisma.folder.delete({ where: { id } });
     } else {
       const existing = await this.prisma.note.findFirst({
-        where: { id, userId },
+        where: { id, userId: userTagId },
       });
       if (!existing) throw new NotFoundException('Note not found');
       await this.prisma.note.delete({ where: { id } });
