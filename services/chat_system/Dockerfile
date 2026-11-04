@@ -1,25 +1,29 @@
-FROM node:24-bookworm-slim AS builder
+ARG NODE_VERSION=24-bookworm-slim
 
-WORKDIR /usr/src/chat-system
+FROM node:${NODE_VERSION} AS builder
+ARG ROOT=/build
+ARG SERVICE=chat
+ARG SERVICE_DIR=services/chat_system/src
+WORKDIR ${ROOT}/${SERVICE_DIR}
 
-COPY services/chat_system/src/package*.json ./
+COPY ${SERVICE_DIR}/package*.json ./
 RUN npm ci
 
-COPY services/chat_system/src/ ./
-RUN MIGRATE_DATABASE_URL=postgresql://localhost:5432/app npx prisma generate --schema prisma/schema.prisma
+COPY prisma/schema/${SERVICE} ${ROOT}/prisma/schema/${SERVICE}
+COPY ${SERVICE_DIR}/ ./
+RUN npx prisma generate --schema ${ROOT}/prisma/schema/${SERVICE}/schema.prisma
 RUN npm run build && npx nest build gateway
 
-FROM node:24-bookworm-slim AS runner
-
-WORKDIR /usr/src/chat-system
-
+FROM node:${NODE_VERSION} AS runner
+ARG ROOT=/build
+ARG SERVICE_DIR=services/chat_system/src
+WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=builder /usr/src/chat-system/node_modules ./node_modules
-COPY --from=builder /usr/src/chat-system/generated ./generated
-COPY --from=builder /usr/src/chat-system/dist ./dist
-COPY --from=builder /usr/src/chat-system/package.json ./package.json
+COPY --from=builder ${ROOT}/${SERVICE_DIR}/node_modules ./node_modules
+COPY --from=builder ${ROOT}/${SERVICE_DIR}/generated ./generated
+COPY --from=builder ${ROOT}/${SERVICE_DIR}/dist ./dist
+COPY --from=builder ${ROOT}/${SERVICE_DIR}/package.json ./package.json
 
 EXPOSE 3000 3001
-
 CMD ["sh", "-c", "node dist/apps/chatsystem/main.js & node dist/apps/gateway/main.js & wait"]
