@@ -3,15 +3,16 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   Post,
   Put,
   Query,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   CreateNodeDto,
   DeleteNodeQueryDto,
-  FindNotesQueryDto,
   UpdateNodeDto,
 } from '../dto/notes.dto.js';
 import { NotesService } from './notes.service.js';
@@ -21,25 +22,49 @@ export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
   @Get()
-  async findNotes(@Query() query: FindNotesQueryDto) {
-    return this.notesService.findNotes(query.user);
+  async findNotes(@Headers('x-user-tag') userTagId?: string) {
+    const tag = this.requireUserTag(userTagId);
+    await this.notesService.requireUser(tag);
+    return this.notesService.findNotes(tag);
   }
 
   @Post()
-  async createNode(@Body() body: CreateNodeDto) {
-    return this.notesService.createNode(body);
+  async createNode(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Body() body: CreateNodeDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.notesService.requireUser(tag);
+    return this.notesService.createNode(tag, body);
   }
 
   @Put(':id')
-  async updateNode(@Param('id') id: string, @Body() body: UpdateNodeDto) {
-    return this.notesService.updateNode(id, body);
+  async updateNode(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+    @Body() body: UpdateNodeDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.notesService.requireUser(tag);
+    return this.notesService.updateNode(id, tag, body);
   }
 
   @Delete(':id')
   async deleteNode(
+    @Headers('x-user-tag') userTagId: string | undefined,
     @Param('id') id: string,
     @Query() query: DeleteNodeQueryDto,
   ) {
-    return this.notesService.deleteNode(id, query.user, query.type);
+    const tag = this.requireUserTag(userTagId);
+    await this.notesService.requireUser(tag);
+    return this.notesService.deleteNode(id, tag, query.type);
+  }
+
+  private requireUserTag(userTagId?: string): string {
+    const tag = userTagId?.trim();
+    if (!tag) {
+      throw new UnauthorizedException('x-user-tag header is required');
+    }
+    return tag;
   }
 }

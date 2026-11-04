@@ -111,6 +111,20 @@ services:
     networks:
       - nexus-net
 
+  user-seeder:
+    build:
+      context: .
+      dockerfile: services/UserSeeder/Dockerfile
+    container_name: nexus_user_seeder
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "6969:6969"
+    networks:
+      - nexus-net
+
   frontend:
       build:
         context: ./frontend

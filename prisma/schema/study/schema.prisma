@@ -10,6 +10,17 @@ generator client {
   importFileExtension = "js"
 }
 
+model User {
+  id        String  @id @default(cuid())
+  userTagId String  @unique @map("user_tag_id")
+  username  String  @unique
+  email     String  @unique
+  avatarUrl String? @map("avatar_url")
+
+  @@map("users")
+  @@schema("study")
+}
+
 model Folder {
   id        String   @id @default(cuid())
   name      String

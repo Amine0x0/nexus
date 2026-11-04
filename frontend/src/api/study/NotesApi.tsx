@@ -14,44 +14,51 @@ export type NoteCreate = {
   parentId: string | null;
 };
 
-export async function getNotes(userId: string): Promise<FileNode[]> {
-  const response = await fetch(`${NOTES_API_URL}?user=${encodeURIComponent(userId)}`);
+export async function getNotes(userTagId: string): Promise<FileNode[]> {
+  const response = await fetch(NOTES_API_URL, {
+    headers: { 'x-user-tag': userTagId },
+  });
   if (!response.ok) throw new Error(`Failed to load notes (${response.status})`);
   return await response.json() as Promise<FileNode[]>;
 }
 
 export async function updateNote(
   id: string,
-  userId: string,
+  userTagId: string,
   body: NoteUpdate,
 ): Promise<FileNode> {
   const response = await fetch(`${NOTES_API_URL}/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, userId }),
+    body: JSON.stringify(body),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-tag': userTagId,
+    },
   });
   if (!response.ok) throw new Error(`Failed to update note (${response.status})`);
   return await response.json() as Promise<FileNode>;
 }
 
-export async function createNote(input: NoteCreate, userId: string): Promise<FileNode> {
+export async function createNote(input: NoteCreate, userTagId: string): Promise<FileNode> {
   const response = await fetch(NOTES_API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...input,
-      userId,
       content: input.type === 'note' ? `# ${input.name}\n\nStart writing here...` : undefined,
     }),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-tag': userTagId,
+    },
   });
   if (!response.ok) throw new Error(`Failed to create ${input.type} (${response.status})`);
   return await response.json() as Promise<FileNode>;
 }
 
-export async function deleteNote(node: Pick<FileNode, 'id' | 'type'>, userId: string): Promise<void> {
+export async function deleteNote(node: Pick<FileNode, 'id' | 'type'>, userTagId: string): Promise<void> {
   const response = await fetch(
-    `${NOTES_API_URL}/${encodeURIComponent(node.id)}?user=${encodeURIComponent(userId)}&type=${node.type}`,
-    { method: 'DELETE' },
+    `${NOTES_API_URL}/${encodeURIComponent(node.id)}?type=${node.type}`,
+    { method: 'DELETE', headers: { 'x-user-tag': userTagId } },
   );
   if (!response.ok) throw new Error(`Failed to delete ${node.type} (${response.status})`);
 }
