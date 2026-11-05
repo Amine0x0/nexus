@@ -6,6 +6,7 @@ const authTarget = process.env.VITE_AUTH_URL || "http://localhost:3333";
 const studyTarget = process.env.VITE_STUDY_URL || "http://localhost:3000";
 // [fahd]: chat res APIs lives under /api based on the controller inside the chat_system service, so it need a proxy entry too
 const chatTarget = process.env.VITE_CHAT_URL || "http://localhost:3010";
+const scheduleTarget = process.env.VITE_SCHEDULE_API_URL || "http://localhost:3002";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -25,6 +26,12 @@ export default defineConfig({
       },
       "/api/study": {
         target: studyTarget,
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+      "/api/schedule": {
+        target: scheduleTarget,
         changeOrigin: true,
         secure: false,
         ws: true,
