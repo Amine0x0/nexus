@@ -8,9 +8,8 @@ import axios from 'axios';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 import type { OAuthProvider } from './OAuthButtons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-// import { useAuth } from '../../../context/AuthContext';
+import { useAuth } from '../../../context/auth/AuthContext';
 import TwoFactorVerifyForm from './TwoFactorVerifyForm';
-// import { useAuth } from '../../../context/auth/AuthContext';
 
 type AuthCardProps = {
   activeTab: 'signin' | 'signup';
@@ -35,6 +34,8 @@ const errorMapping: Record<string, string> = {
 
 export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   const navigate = useNavigate();
+  // [fahd] refresh the session to publishes the new userTagId to chat,study.
+  const { refresh } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(searchParams.get('error'));
@@ -42,7 +43,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
     email: string;
     password: string;
   } | null>(null);
-  // const { refresh } = useAuth();
 
   // State to track if 2FA code input is required during sign-in
   const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
@@ -55,7 +55,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
     }
   }, [searchParams, setSearchParams]);
 
-  // NEW: Handle OAuth 2FA challenge redirect query param (?2fa=required)
   useEffect(() => {
     if (searchParams.get('2fa') === 'required') {
       setIsTwoFactorRequired(true);
@@ -79,7 +78,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         return;
       }
 
-      // await refresh();
+      await refresh();
       navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
@@ -103,6 +102,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         password,
       });
 
+      await refresh();
       setRegisteredCredentials({ email, password });
       onTabChange('signin');
     } catch (err: unknown) {
@@ -118,8 +118,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   };
 
   const handleOAuth = (provider: OAuthProvider) => {
-    // Same-origin so the OAuth start goes through the Vite proxy, and the
-    // callback returns to this origin where the session cookie is valid.
     const base = import.meta.env.VITE_API_URL || '';
     window.location.href = `${base}/api/auth/${provider}`;
   };
@@ -142,7 +140,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         {isTwoFactorRequired ? (
           <TwoFactorVerifyForm
             onSuccess={async () => {
-              // await refresh();
+              await refresh();
               navigate('/', { replace: true });
             }}
             onBack={() => setIsTwoFactorRequired(false)}

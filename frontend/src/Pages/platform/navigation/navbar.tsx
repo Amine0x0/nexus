@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
-import type { PlatformUser } from '../../../api/platform/api';
 
 const SearchBar = () => (
     <div className="flex-1 max-w-2xl px-space-md">
@@ -21,7 +21,7 @@ const SearchBar = () => (
     </div>
 );
 
-const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl: string | null; role: string } }) => (
+const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl?: string | null; roleTitle?: string; role?: string } }) => (
     <div className="flex items-center gap-space-sm pl-space-xs">
         <div className="relative">
             {userProf.avatarUrl ? <img alt="Profile" className="w-8 h-8 rounded-full object-cover" src={userProf.avatarUrl} /> :
@@ -36,37 +36,18 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
 
 export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } = {}) {
     const { user, logout } = useAuth();
-    const [platformUser, setPlatformUser] = useState<PlatformUser | null>(() => {
-        try {
-            const saved = localStorage.getItem('hassan_platform_user');
-            return saved ? (JSON.parse(saved) as PlatformUser) : null;
-        } catch {
-            return null;
+    const userProf: SeedUser = user
+        ? {
+            id: 0,
+            username: user.username,
+            userTag: user.userTagId,
+            roleTitle: user.role,
+            email: user.email,
+            status: 'online',
+            avatarUrl: user.avatarUrl ?? undefined,
         }
-    });
+        : SEED_CURRENT_USER;
 
-    useEffect(() => {
-        const handleUserChange = () => {
-            try {
-                const saved = localStorage.getItem('hassan_platform_user');
-                setPlatformUser(saved ? (JSON.parse(saved) as PlatformUser) : null);
-            } catch {
-                setPlatformUser(null);
-            }
-        };
-        window.addEventListener('hassan_user_changed', handleUserChange);
-        return () => window.removeEventListener('hassan_user_changed', handleUserChange);
-    }, []);
-
-    const activeUser = user || platformUser;
-
-    const handleSignout = async () => {
-        localStorage.removeItem('hassan_platform_user');
-        window.dispatchEvent(new Event('hassan_user_changed'));
-        if (user) {
-            await logout();
-        }
-    };
     return (
         <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-40 px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
             <div className="flex items-center gap-space-lg w-sidebar-width shrink-0">
@@ -108,12 +89,16 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
                     <span className="material-symbols-outlined text-headline-sm">notifications</span>
                 </button>
 
-                {activeUser && <UserProfile userProf={activeUser} />}
-                {activeUser && (
-                    <button onClick={() => void handleSignout()} className="px-2 py-1 rounded-lg text-text-muted hover:text-text-main text-sm cursor-pointer" type="button">
-                        Sign out
-                    </button>
-                )}
+                <UserProfile userProf={userProf} />
+                <button
+                    aria-label="Sign out"
+                    className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
+                    onClick={() => { void logout(); }}
+                    type="button"
+                >
+                    <span className="material-symbols-outlined text-headline-sm">logout</span>
+                    <span className="hidden md:inline font-label-md text-label-md">Sign out</span>
+                </button>
             </div>
         </header>
     );

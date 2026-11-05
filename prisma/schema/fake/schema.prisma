@@ -5,7 +5,7 @@ datasource db {
 
 generator client {
   provider            = "prisma-client"
-  output              = "../../../services/fahd-service/src/generated/prisma"
+  output              = "../../../services/test-fake/src/generated/prisma"
   moduleFormat        = "cjs"
   importFileExtension = ""
 }
