@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/url"
+	"os"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -333,15 +335,43 @@ func databaseErrorMessage(err error) string {
 	return "The database operation failed"
 }
 
+
+func databaseDSN() string {
+	dsn := strings.TrimSpace(os.Getenv("SEEDER_DATABASE_URL"))
+	if dsn == "" {
+		log.Fatal("SEEDER_DATABASE_URL is not set; refusing to start on a hardcoded credential")
+	}
+	return dsn
+}
+ // [fahd]see this clarification 
+func logDatabaseTarget(ctx context.Context, dsn string, dbPool *pgxpool.Pool) {
+	target, err := url.Parse(dsn)
+	if err != nil {
+		log.Printf("SEEDER_DATABASE_URL is not a valid URL: %v", err)
+		return
+	}
+	who := "unknown"
+	if target.User != nil {
+		who = target.User.Username()
+	}
+	where := target.Host + target.Path
+	if err := dbPool.Ping(ctx); err != nil {
+		log.Printf("database %s unreachable at startup as %q: %v; /seed answers 503 until it recovers", where, who, err)
+		return
+	}
+	log.Printf("database %s ready as %q", where, who)
+}
+
 func main() {
 	ctx := context.Background()
 
-	dsn := "postgresql://migrator:123@postgres:5432/app"
+	dsn := databaseDSN()
 	dbPool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+		log.Fatalf("Failed to create database pool: %v", err)
 	}
 	defer dbPool.Close()
+	logDatabaseTarget(ctx, dsn, dbPool)
 
 	app := fiber.New()
 
@@ -520,5 +550,10 @@ func main() {
 		})
 	})
 
-	log.Fatal(app.Listen(":6969"))
+	// 
+	port := strings.TrimSpace(os.Getenv("SEEDER_PORT"))
+	if port == "" {
+		port = "6969"
+	}
+	log.Fatal(app.Listen(":" + port))
 }

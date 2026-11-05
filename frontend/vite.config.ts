@@ -1,24 +1,46 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
-import tailwindcss  from '@tailwindcss/vite'
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+
+const authTarget = process.env.VITE_AUTH_URL || "http://localhost:3333";
+const studyTarget = process.env.VITE_STUDY_URL || "http://localhost:3000";
+// [fahd]: chat res APIs lives under /api based on the controller inside the chat_system service, so it need a proxy entry too
+const chatTarget = process.env.VITE_CHAT_URL || "http://localhost:3010";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(),
-    tailwindcss(),
-  ],
-  // server: {
-  //   host: '0.0.0.0',
-  //   port: Number(process.env.PORT) || 5173,
-  //   strictPort: true,
-  //   allowedHosts: true,
+  plugins: [react(), tailwindcss()],
+  server: {
+    host: "0.0.0.0",
+    port: 5173,
+    strictPort: true,
+    allowedHosts: true,
 
-  //   proxy: {
-  //     '/api/auth': {
-  //       target: 'http://localhost:5000',
-  //       changeOrigin: true,
-  //       cookieDomainRewrite: '',
-  //     },
-  //   },
-  // },
-})
+    proxy: {
+      "/api/auth": {
+        target: authTarget,
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+      "/api/study": {
+        target: studyTarget,
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+      "/api/health": {
+        target: authTarget,
+        changeOrigin: true,
+        secure: false,
+      },
+      // [fahd] Vite matches proxy keys in insertion order sp the rout of chat should be at last
+      "/api": {
+        target: chatTarget,
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+    },
+  },
+});
