@@ -39,6 +39,7 @@ ALTER ROLE chat_user         SET search_path TO chat,  public;
 ALTER ROLE fake_service_user SET search_path TO fake,  public;
 ALTER ROLE study_user        SET search_path TO study, public;
 ALTER ROLE auth_user         SET search_path TO auth,  public;
+ALTER ROLE schedule_user     SET search_path TO schedule, public;
 
 -- repair grants on pre-existing tables (chat script already does this for chat)
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA fake  TO fake_service_user;
@@ -47,5 +48,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA study TO study_user
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA study TO study_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth  TO auth_user;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth  TO auth_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schedule TO schedule_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA schedule TO schedule_user;
 
 EOSQL

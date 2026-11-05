@@ -14,6 +14,7 @@ services:
       FAKE_DB_PASSWORD: ${FAKE_DB_PASSWORD}
       STUDY_DB_PASSWORD: ${STUDY_DB_PASSWORD}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      SCHEDULE_DB_PASSWORD: ${SCHEDULE_DB_PASSWORD}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
       PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
     ports:
@@ -141,6 +142,25 @@ services:
     networks:
       - nexus-net
 
+  hassan-service:
+    build:
+      context: .
+      dockerfile: services/hassan-service/Dockerfile
+    container_name: nexus_hassan_service
+    restart: unless-stopped
+    environment:
+      PORT: 3002
+      FRONTEND_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DATABASE_URL: postgresql://schedule_user:${SCHEDULE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=schedule
+      USER_SEEDER_URL: http://user-seeder:6969
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nexus-net
+
   auth-service:
     build:
       context: .
@@ -237,12 +257,13 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_URL=${VITE_API_URL:-}
-      # In-network proxy targets used by vite.config.ts (server-side).
-      - VITE_AUTH_URL=http://auth-service:3333
-      - VITE_STUDY_URL=http://study-service:3000
-      - VITE_CHAT_URL=http://chat-system:3000
-      - VITE_GATEWAY_URL=ws://localhost:3011/gateway
+      VITE_API_URL: http://localhost:3010
+      VITE_AUTH_URL: http://auth-service:3333
+      VITE_STUDY_URL: http://study-service:3000
+      VITE_CHAT_URL: http://chat-system:3000
+      VITE_GATEWAY_URL: ws://localhost:3011/gateway
+      VITE_SCHEDULE_API_URL: http://localhost:3002/schedule
+      VITE_USER_SEEDER_URL: http://localhost:6969
     depends_on:
       auth-service:
         condition: service_started
