@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -57,6 +57,36 @@ function minutesToTimeStr(mins: number): string {
 @Injectable()
 export class ScheduleService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async requireUser(userTagId: string) {
+    if (!userTagId || !userTagId.trim()) {
+      throw new UnauthorizedException('x-user-tag header is required');
+    }
+    const cleanTag = userTagId.trim();
+
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { userTagId: cleanTag },
+          { username: cleanTag },
+        ],
+      },
+    });
+
+    if (!user) {
+      try {
+        const synced = await this.findUserByTag(cleanTag);
+        user = await this.prisma.user.findUnique({ where: { id: synced.id } });
+      } catch {
+        // user not found in UserSeeder
+      }
+    }
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
 
   async findUserByTag(userTagId: string) {
     if (!userTagId || !userTagId.trim()) {
@@ -147,43 +177,11 @@ export class ScheduleService {
     };
   }
 
-  async create(createScheduleDto: CreateScheduleDto) {
+  async create(userId: string, createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
 
     const taskDate = new Date(createScheduleDto.date);
     if (!Number.isFinite(taskDate.getTime())) throw new BadRequestException('A valid date is required.');
-
-    // ── Mandatory User Verification ───────────────────────────────────────────
-    let user = null;
-    const providedUserId = createScheduleDto.userId;
-    const providedUserTagId = createScheduleDto.userTagId;
-
-    if (providedUserId) {
-      user = await this.prisma.user.findFirst({
-        where: {
-          OR: [{ id: providedUserId }, { userTagId: providedUserId }],
-        },
-      });
-    }
-    if (!user && providedUserTagId) {
-      user = await this.prisma.user.findUnique({
-        where: { userTagId: providedUserTagId },
-      });
-    }
-
-    // Try finding/syncing from external sources if user was not found locally
-    if (!user && (providedUserId || providedUserTagId)) {
-      try {
-        const found = await this.findUserByTag(providedUserTagId || providedUserId!);
-        user = await this.prisma.user.findUnique({ where: { id: found.id } });
-      } catch {
-        // Not found
-      }
-    }
-
-    if (!user) {
-      throw new BadRequestException('A valid user is required. Cannot create a schedule task without an existing user.');
-    }
 
     // ── Time-conflict detection (scoped to this specific user) ────────────────
     const newStart = parseTimeToMinutes(createScheduleDto.startTime);
@@ -205,7 +203,7 @@ export class ScheduleService {
       const sameDayTasks = await this.prisma.schedule.findMany({
         where: {
           date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
-          userId: user.id,
+          userId: userId,
         },
       });
 
@@ -261,7 +259,7 @@ export class ScheduleService {
         duration: createScheduleDto.duration,
         status: (createScheduleDto.status ?? 'upcoming') as 'upcoming' | 'now' | 'finished',
         tag: createScheduleDto.tag ?? 'all',
-        userId: user.id,
+        userId: userId,
       },
     });
 
@@ -279,20 +277,13 @@ export class ScheduleService {
     };
   }
 
-  async findAll(userId?: string, userTagId?: string) {
-    let targetUserId = userId;
-    if (!targetUserId && userTagId) {
-      const user = await this.prisma.user.findFirst({
-        where: {
-          OR: [{ id: userTagId }, { userTagId }],
-        },
-      });
-      if (user) targetUserId = user.id;
+  async findAll(userId: string, tag?: string, status?: string) {
+    const where: any = { userId };
+    if (tag && tag !== 'all') {
+      where.tag = tag;
     }
-
-    const where: any = {};
-    if (targetUserId) {
-      where.userId = targetUserId;
+    if (status && status !== 'all') {
+      where.status = status;
     }
 
     const items = await this.prisma.schedule.findMany({
@@ -309,9 +300,13 @@ export class ScheduleService {
     }));
   }
 
-  async findOne(id: string) {
-    const item = await this.prisma.schedule.findUnique({
-      where: { id },
+  async findOne(id: string, userId?: string) {
+    const where: any = { id };
+    if (userId) {
+      where.userId = userId;
+    }
+    const item = await this.prisma.schedule.findFirst({
+      where,
     });
     if (!item) {
       throw new NotFoundException(`Schedule item with id "${id}" not found`);
@@ -325,8 +320,10 @@ export class ScheduleService {
     };
   }
 
-  async update(id: string, updateScheduleDto: UpdateScheduleDto) {
-    const existing = await this.prisma.schedule.findUnique({ where: { id } });
+  async update(id: string, userId: string, updateScheduleDto: UpdateScheduleDto) {
+    const existing = await this.prisma.schedule.findFirst({
+      where: { id, userId },
+    });
     if (!existing) throw new NotFoundException(`Schedule item with id "${id}" not found`);
     const data: Record<string, any> = {};
 
@@ -404,7 +401,12 @@ export class ScheduleService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, userId: string) {
+    const existing = await this.prisma.schedule.findFirst({
+      where: { id, userId },
+    });
+    if (!existing) throw new NotFoundException(`Schedule item with id "${id}" not found`);
+
     try {
       const item = await this.prisma.schedule.delete({
         where: { id },

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { UserTagGate } from "../components/UserTagGate";
+import { useAuth } from "../../../context/auth/AuthContext";
 import { ScheduleWelcome } from "./schedule/welcome";
 import { ScheduleWeekGrid } from "./schedule/ScheduleWeekGrid";
 import { ScheduleDayView } from "./schedule/ScheduleDayView";
@@ -8,30 +8,11 @@ import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
-import { ScheduleAPI, type ScheduleItem, type PlatformUser } from "../../../api/platform/api";
+import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
 
 export function MySchedule() {
-  const [platformUser, setPlatformUser] = useState<PlatformUser | null>(() => {
-    try {
-      const saved = localStorage.getItem("hassan_platform_user");
-      return saved ? (JSON.parse(saved) as PlatformUser) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    const handleUserChange = () => {
-      try {
-        const saved = localStorage.getItem("hassan_platform_user");
-        setPlatformUser(saved ? (JSON.parse(saved) as PlatformUser) : null);
-      } catch {
-        setPlatformUser(null);
-      }
-    };
-    window.addEventListener("hassan_user_changed", handleUserChange);
-    return () => window.removeEventListener("hassan_user_changed", handleUserChange);
-  }, []);
+  const { user, loading } = useAuth();
+  const userTagId = user?.userTagId;
 
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [activeTag, setActiveTag] = useState<string>("all");
@@ -45,11 +26,11 @@ export function MySchedule() {
   const loadRequestId = useRef(0);
 
   const loadItems = async (tag: string) => {
-    if (!platformUser) return;
+    if (!userTagId) return;
     const requestId = ++loadRequestId.current;
     try {
       setLoadError(null);
-      const data = await ScheduleAPI.getAll(tag, undefined, platformUser.id, platformUser.userTagId);
+      const data = await ScheduleAPI.getAll(userTagId, tag);
       if (requestId === loadRequestId.current) setItems(data);
     } catch (err) {
       console.error("Failed to load schedule items", err);
@@ -57,12 +38,12 @@ export function MySchedule() {
     }
   };
 
-  // Load schedule items on mount & on tag change or user change
+  // Load schedule items on mount & on tag change or userTagId change
   useEffect(() => {
-    if (platformUser) {
+    if (userTagId) {
       loadItems(activeTag);
     }
-  }, [activeTag, platformUser?.id, platformUser?.userTagId]);
+  }, [activeTag, userTagId]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -70,16 +51,12 @@ export function MySchedule() {
   };
 
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
-    if (!platformUser) {
+    if (!userTagId) {
       showToast("Cannot add task without an active user.");
       return;
     }
     try {
-      const created = await ScheduleAPI.create({
-        ...newItem,
-        userId: platformUser.id,
-        userTagId: platformUser.userTagId,
-      });
+      const created = await ScheduleAPI.create(newItem, userTagId);
       if (activeTag === 'all' || created.tag === activeTag) setItems((prev) => [created, ...prev]);
       showToast(`Added event: "${created.title}"`);
     } catch (err) {
@@ -90,8 +67,9 @@ export function MySchedule() {
   };
 
   const handleUpdateItem = async (id: string | number, updated: Partial<ScheduleItem>) => {
+    if (!userTagId) return;
     try {
-      const res = await ScheduleAPI.update(id, updated);
+      const res = await ScheduleAPI.update(id, updated, userTagId);
       setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...res } : i)).filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag)));
       showToast(`Updated event: "${res.title || updated.title}"`);
     } catch (err) {
@@ -101,6 +79,7 @@ export function MySchedule() {
   };
 
   const handleToggleStatus = async (item: ScheduleItem) => {
+    if (!userTagId) return;
     const nextStatus =
       item.status === "upcoming"
         ? "now"
@@ -119,7 +98,7 @@ export function MySchedule() {
       const updated = await ScheduleAPI.update(item.id, {
         status: nextStatus,
         badge_label: nextBadge,
-      });
+      }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(`Updated status to ${nextBadge}`);
     } catch (err) {
@@ -129,10 +108,11 @@ export function MySchedule() {
   };
 
   const handleDeleteItem = async (id: string | number) => {
+    if (!userTagId) return;
     const result = confirm("are you sure you want to delete this item");
     if (result) {
       try {
-      await ScheduleAPI.delete(id);
+        await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast("Event removed from schedule");
       } catch (err) {
@@ -221,13 +201,21 @@ export function MySchedule() {
     return `${monStr} – ${sunStr}`;
   })();
 
-  if (!platformUser) {
+  if (loading) {
     return (
-      <UserTagGate
-        title="Schedule Access"
-        description="Enter your User Tag ID to access your personal study schedule. Tasks you create will be linked to your account."
-        onAuthenticated={(user) => setPlatformUser(user)}
-      />
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <p className="font-body-md text-body-md text-text-muted">Loading schedule...</p>
+      </div>
+    );
+  }
+
+  if (!userTagId) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-space-lg">
+        <p className="font-headline-md text-headline-md text-text-muted">
+          Please sign in to view and manage your personal schedule.
+        </p>
+      </div>
     );
   }
 
