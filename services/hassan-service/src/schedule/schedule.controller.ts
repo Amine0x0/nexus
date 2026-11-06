@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ScheduleService } from './schedule.service.js';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
@@ -7,17 +18,25 @@ import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 export class ScheduleController {
   constructor(private readonly scheduleService: ScheduleService) {}
 
-  @Post()
-  create(@Body() createScheduleDto: CreateScheduleDto) {
-    return this.scheduleService.create(createScheduleDto);
-  }
-
   @Get()
   async findAll(
-    @Query('userId') userId?: string,
-    @Query('userTagId') userTagId?: string,
+    @Headers('x-user-tag') userTagId?: string,
+    @Query('tag') tag?: string,
+    @Query('status') status?: string,
   ) {
-    return await this.scheduleService.findAll(userId, userTagId);
+    const tagId = this.requireUserTag(userTagId);
+    const user = await this.scheduleService.requireUser(tagId);
+    return this.scheduleService.findAll(user.id, tag, status);
+  }
+
+  @Post()
+  async create(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Body() createScheduleDto: CreateScheduleDto,
+  ) {
+    const tagId = this.requireUserTag(userTagId);
+    const user = await this.scheduleService.requireUser(tagId);
+    return this.scheduleService.create(user.id, createScheduleDto);
   }
 
   @Get('user/by-tag/:userTagId')
@@ -34,17 +53,41 @@ export class ScheduleController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.scheduleService.findOne(id);
+  async findOne(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const tagId = this.requireUserTag(userTagId);
+    const user = await this.scheduleService.requireUser(tagId);
+    return this.scheduleService.findOne(id, user.id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateScheduleDto: UpdateScheduleDto) {
-    return this.scheduleService.update(id, updateScheduleDto);
+  async update(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+    @Body() updateScheduleDto: UpdateScheduleDto,
+  ) {
+    const tagId = this.requireUserTag(userTagId);
+    const user = await this.scheduleService.requireUser(tagId);
+    return this.scheduleService.update(id, user.id, updateScheduleDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.scheduleService.remove(id);
+  async remove(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const tagId = this.requireUserTag(userTagId);
+    const user = await this.scheduleService.requireUser(tagId);
+    return this.scheduleService.remove(id, user.id);
+  }
+
+  private requireUserTag(userTagId?: string): string {
+    const tag = userTagId?.trim();
+    if (!tag) {
+      throw new UnauthorizedException('x-user-tag header is required');
+    }
+    return tag;
   }
 }

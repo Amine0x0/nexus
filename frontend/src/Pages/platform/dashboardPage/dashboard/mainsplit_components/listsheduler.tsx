@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { ScheduleAPI, type ScheduleItem as ScheduleItemType, type PlatformUser } from "../../../../../api/platform/api";
+import type { AuthUser } from "../../../../../types/auth/auth";
+import { useAuth } from "../../../../../context/auth/AuthContext";
 import { startOfWeek, addWeeks } from 'date-fns'
+import { applyDynamicStatus } from "../../../schedulePage/schedule/scheduleUtils";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";
@@ -86,26 +89,27 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     );
 }
 
-export function Scheduler({ user: propUser }: { user?: PlatformUser | null } = {}) {
+interface SchedulerProps {
+    user?: AuthUser | PlatformUser | null;
+    userTagId?: string;
+}
+
+export function Scheduler({ user: propUser, userTagId: propUserTagId }: SchedulerProps = {}) {
+    const { user: authUser } = useAuth();
     const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'all' | 'day' | 'week'>('all');
 
-    const effectiveUser = propUser || (() => {
-        try {
-            const saved = localStorage.getItem('hassan_platform_user');
-            return saved ? (JSON.parse(saved) as PlatformUser) : null;
-        } catch {
-            return null;
-        }
-    })();
+    const effectiveUser = propUser || authUser;
+    const userTagId = propUserTagId || effectiveUser?.userTagId;
 
     useEffect(() => {
+        if (!userTagId) return;
         let isMounted = true;
-        ScheduleAPI.getAll(undefined, undefined, effectiveUser?.id, effectiveUser?.userTagId)
+        ScheduleAPI.getAll(userTagId)
             .then((data) => {
                 if (isMounted) {
-                    setScheduleList(data);
+                    setScheduleList(data.map((item) => applyDynamicStatus(item)));
                 }
             })
             .catch((err: unknown) => {
@@ -114,7 +118,26 @@ export function Scheduler({ user: propUser }: { user?: PlatformUser | null } = {
         return () => {
             isMounted = false;
         };
-    }, [effectiveUser?.id, effectiveUser?.userTagId]);
+    }, [userTagId]);
+
+    // Periodically update task statuses based on clock
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setScheduleList((prev) => {
+                let changed = false;
+                const next = prev.map((item) => {
+                    const dynamic = applyDynamicStatus(item);
+                    if (dynamic.status !== item.status || dynamic.badge_label !== item.badge_label) {
+                        changed = true;
+                        return dynamic;
+                    }
+                    return item;
+                });
+                return changed ? next : prev;
+            });
+        }, 15000);
+        return () => clearInterval(timer);
+    }, []);
 
     const [todayFormatted] = useState(() => {
         return new Date().toLocaleDateString('en-US', {

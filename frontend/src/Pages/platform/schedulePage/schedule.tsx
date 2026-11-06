@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { UserTagGate } from "../components/UserTagGate";
+import { useAuth } from "../../../context/auth/AuthContext";
 import { ScheduleWelcome } from "./schedule/welcome";
 import { ScheduleWeekGrid } from "./schedule/ScheduleWeekGrid";
 import { ScheduleDayView } from "./schedule/ScheduleDayView";
@@ -8,30 +8,12 @@ import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
-import { ScheduleAPI, type ScheduleItem, type PlatformUser } from "../../../api/platform/api";
+import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
+import { applyDynamicStatus } from "./schedule/scheduleUtils";
 
 export function MySchedule() {
-  const [platformUser, setPlatformUser] = useState<PlatformUser | null>(() => {
-    try {
-      const saved = localStorage.getItem("hassan_platform_user");
-      return saved ? (JSON.parse(saved) as PlatformUser) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    const handleUserChange = () => {
-      try {
-        const saved = localStorage.getItem("hassan_platform_user");
-        setPlatformUser(saved ? (JSON.parse(saved) as PlatformUser) : null);
-      } catch {
-        setPlatformUser(null);
-      }
-    };
-    window.addEventListener("hassan_user_changed", handleUserChange);
-    return () => window.removeEventListener("hassan_user_changed", handleUserChange);
-  }, []);
+  const { user, loading } = useAuth();
+  const userTagId = user?.userTagId;
 
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [activeTag, setActiveTag] = useState<string>("all");
@@ -45,24 +27,49 @@ export function MySchedule() {
   const loadRequestId = useRef(0);
 
   const loadItems = async (tag: string) => {
-    if (!platformUser) return;
+    if (!userTagId) return;
     const requestId = ++loadRequestId.current;
     try {
       setLoadError(null);
-      const data = await ScheduleAPI.getAll(tag, undefined, platformUser.id, platformUser.userTagId);
-      if (requestId === loadRequestId.current) setItems(data);
+      const data = await ScheduleAPI.getAll(userTagId, tag);
+      if (requestId === loadRequestId.current) {
+        setItems(data.map((item) => applyDynamicStatus(item)));
+      }
     } catch (err) {
       console.error("Failed to load schedule items", err);
       if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : "Could not load your schedule.");
     }
   };
 
-  // Load schedule items on mount & on tag change or user change
+  // Load schedule items on mount & on tag change or userTagId change
   useEffect(() => {
-    if (platformUser) {
+    if (userTagId) {
       loadItems(activeTag);
     }
-  }, [activeTag, platformUser?.id, platformUser?.userTagId]);
+  }, [activeTag, userTagId]);
+
+  // Real-time automatic status update based on the current clock:
+  // - "upcoming" if current time has not reached the start time
+  // - "now" (In Progress) if current time is within [start time, start time + duration]
+  // - "finished" if current time exceeds start time + duration
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setItems((prev) => {
+        let hasChanges = false;
+        const next = prev.map((item) => {
+          const dynamic = applyDynamicStatus(item);
+          if (dynamic.status !== item.status || dynamic.badge_label !== item.badge_label) {
+            hasChanges = true;
+            return dynamic;
+          }
+          return item;
+        });
+        return hasChanges ? next : prev;
+      });
+    }, 10000); // Check every 10 seconds
+
+    return () => clearInterval(timer);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -70,18 +77,17 @@ export function MySchedule() {
   };
 
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
-    if (!platformUser) {
+    if (!userTagId) {
       showToast("Cannot add task without an active user.");
       return;
     }
     try {
-      const created = await ScheduleAPI.create({
-        ...newItem,
-        userId: platformUser.id,
-        userTagId: platformUser.userTagId,
-      });
-      if (activeTag === 'all' || created.tag === activeTag) setItems((prev) => [created, ...prev]);
-      showToast(`Added event: "${created.title}"`);
+      const created = await ScheduleAPI.create(newItem, userTagId);
+      const withDynamic = applyDynamicStatus(created);
+      if (activeTag === 'all' || withDynamic.tag === activeTag) {
+        setItems((prev) => [withDynamic, ...prev]);
+      }
+      showToast(`Added event: "${withDynamic.title}"`);
     } catch (err) {
       console.error(err);
       // If the error carries conflict info (409), re-throw so the modal can show it
@@ -90,10 +96,16 @@ export function MySchedule() {
   };
 
   const handleUpdateItem = async (id: string | number, updated: Partial<ScheduleItem>) => {
+    if (!userTagId) return;
     try {
-      const res = await ScheduleAPI.update(id, updated);
-      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...res } : i)).filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag)));
-      showToast(`Updated event: "${res.title || updated.title}"`);
+      const res = await ScheduleAPI.update(id, updated, userTagId);
+      const withDynamic = applyDynamicStatus(res);
+      setItems((prev) =>
+        prev
+          .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
+          .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
+      );
+      showToast(`Updated event: "${withDynamic.title || updated.title}"`);
     } catch (err) {
       console.error("Failed to update item", err);
       throw err;
@@ -101,6 +113,7 @@ export function MySchedule() {
   };
 
   const handleToggleStatus = async (item: ScheduleItem) => {
+    if (!userTagId) return;
     const nextStatus =
       item.status === "upcoming"
         ? "now"
@@ -119,7 +132,7 @@ export function MySchedule() {
       const updated = await ScheduleAPI.update(item.id, {
         status: nextStatus,
         badge_label: nextBadge,
-      });
+      }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(`Updated status to ${nextBadge}`);
     } catch (err) {
@@ -129,10 +142,11 @@ export function MySchedule() {
   };
 
   const handleDeleteItem = async (id: string | number) => {
+    if (!userTagId) return;
     const result = confirm("are you sure you want to delete this item");
     if (result) {
       try {
-      await ScheduleAPI.delete(id);
+        await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast("Event removed from schedule");
       } catch (err) {
@@ -221,13 +235,21 @@ export function MySchedule() {
     return `${monStr} – ${sunStr}`;
   })();
 
-  if (!platformUser) {
+  if (loading) {
     return (
-      <UserTagGate
-        title="Schedule Access"
-        description="Enter your User Tag ID to access your personal study schedule. Tasks you create will be linked to your account."
-        onAuthenticated={(user) => setPlatformUser(user)}
-      />
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <p className="font-body-md text-body-md text-text-muted">Loading schedule...</p>
+      </div>
+    );
+  }
+
+  if (!userTagId) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-space-lg">
+        <p className="font-headline-md text-headline-md text-text-muted">
+          Please sign in to view and manage your personal schedule.
+        </p>
+      </div>
     );
   }
 
@@ -294,6 +316,7 @@ export function MySchedule() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateItem}
+        existingItems={items}
       />
 
       {/* Edit Event Modal */}
@@ -302,6 +325,7 @@ export function MySchedule() {
         item={editingItem}
         onClose={() => setEditingItem(null)}
         onUpdate={handleUpdateItem}
+        existingItems={items}
       />
 
       {/* show event Module */}

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -54,9 +54,101 @@ function minutesToTimeStr(mins: number): string {
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+/**
+ * Dynamically computes status based on date, start time, and duration:
+ * - 'upcoming': current time has not reached the start time
+ * - 'now': current time is between start time and start time + duration (In Progress)
+ * - 'finished': current time has passed start time + duration
+ */
+function calculateDynamicStatus(
+  dateInput: Date | string,
+  startTimeStr?: string | null,
+  durationStr?: string | null,
+  now: Date = new Date()
+): { status: 'upcoming' | 'now' | 'finished'; badge_label: string } {
+  if (!startTimeStr) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+  const startMins = parseTimeToMinutes(startTimeStr);
+  const durMins = parseDurationToMinutes(durationStr || '') || 60;
+  if (startMins === null) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+
+  let year: number;
+  let monthIndex: number;
+  let day: number;
+
+  if (dateInput instanceof Date) {
+    year = dateInput.getUTCFullYear();
+    monthIndex = dateInput.getUTCMonth();
+    day = dateInput.getUTCDate();
+  } else if (typeof dateInput === 'string') {
+    const cleanDate = dateInput.includes('T') ? dateInput.split('T')[0] : dateInput;
+    const parts = cleanDate.split('-').map(Number);
+    if (parts.length === 3 && !parts.some(isNaN)) {
+      year = parts[0];
+      monthIndex = parts[1] - 1;
+      day = parts[2];
+    } else {
+      const d = new Date(dateInput);
+      year = d.getUTCFullYear();
+      monthIndex = d.getUTCMonth();
+      day = d.getUTCDate();
+    }
+  } else {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+
+  const startHours = Math.floor(startMins / 60);
+  const startMinutes = startMins % 60;
+  const eventStart = new Date(year, monthIndex, day, startHours, startMinutes, 0, 0);
+  const startMs = eventStart.getTime();
+  const endMs = startMs + durMins * 60 * 1000;
+  const nowMs = now.getTime();
+
+  if (nowMs < startMs) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+  if (nowMs <= endMs) {
+    return { status: 'now', badge_label: 'In Progress' };
+  }
+  return { status: 'finished', badge_label: 'Finished' };
+}
+
 @Injectable()
 export class ScheduleService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async requireUser(userTagId: string) {
+    if (!userTagId || !userTagId.trim()) {
+      throw new UnauthorizedException('x-user-tag header is required');
+    }
+    const cleanTag = userTagId.trim();
+
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { userTagId: cleanTag },
+          { username: cleanTag },
+        ],
+      },
+    });
+
+    if (!user) {
+      try {
+        const synced = await this.findUserByTag(cleanTag);
+        user = await this.prisma.user.findUnique({ where: { id: synced.id } });
+      } catch {
+        // user not found in UserSeeder
+      }
+    }
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
 
   async findUserByTag(userTagId: string) {
     if (!userTagId || !userTagId.trim()) {
@@ -147,42 +239,18 @@ export class ScheduleService {
     };
   }
 
-  async create(createScheduleDto: CreateScheduleDto) {
+  async create(userId: string, createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
 
+    const rawDate = typeof createScheduleDto.date === 'string' ? createScheduleDto.date.trim() : '';
+    if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+      throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+    }
+
     const taskDate = new Date(createScheduleDto.date);
-    if (!Number.isFinite(taskDate.getTime())) throw new BadRequestException('A valid date is required.');
-
-    // ── Mandatory User Verification ───────────────────────────────────────────
-    let user = null;
-    const providedUserId = createScheduleDto.userId;
-    const providedUserTagId = createScheduleDto.userTagId;
-
-    if (providedUserId) {
-      user = await this.prisma.user.findFirst({
-        where: {
-          OR: [{ id: providedUserId }, { userTagId: providedUserId }],
-        },
-      });
-    }
-    if (!user && providedUserTagId) {
-      user = await this.prisma.user.findUnique({
-        where: { userTagId: providedUserTagId },
-      });
-    }
-
-    // Try finding/syncing from external sources if user was not found locally
-    if (!user && (providedUserId || providedUserTagId)) {
-      try {
-        const found = await this.findUserByTag(providedUserTagId || providedUserId!);
-        user = await this.prisma.user.findUnique({ where: { id: found.id } });
-      } catch {
-        // Not found
-      }
-    }
-
-    if (!user) {
-      throw new BadRequestException('A valid user is required. Cannot create a schedule task without an existing user.');
+    const taskYear = taskDate.getFullYear();
+    if (!Number.isFinite(taskDate.getTime()) || taskYear < 1970 || taskYear > 2100) {
+      throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
     }
 
     // ── Time-conflict detection (scoped to this specific user) ────────────────
@@ -205,7 +273,7 @@ export class ScheduleService {
       const sameDayTasks = await this.prisma.schedule.findMany({
         where: {
           date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
-          userId: user.id,
+          userId: userId,
         },
       });
 
@@ -252,6 +320,13 @@ export class ScheduleService {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Compute dynamic status ────────────────────────────────────────────────
+    const dynamic = calculateDynamicStatus(
+      createScheduleDto.date,
+      createScheduleDto.startTime,
+      createScheduleDto.duration,
+    );
+
     const schedule = await this.prisma.schedule.create({
       data: {
         name: taskName,
@@ -259,9 +334,9 @@ export class ScheduleService {
         date: taskDate,
         startTime: createScheduleDto.startTime,
         duration: createScheduleDto.duration,
-        status: (createScheduleDto.status ?? 'upcoming') as 'upcoming' | 'now' | 'finished',
+        status: dynamic.status,
         tag: createScheduleDto.tag ?? 'all',
-        userId: user.id,
+        userId: userId,
       },
     });
 
@@ -269,30 +344,15 @@ export class ScheduleService {
       ...schedule,
       title: schedule.name,
       start_time: schedule.startTime,
-      status: schedule.status,
-      badge_label:
-        createScheduleDto.status === 'finished'
-          ? 'Finished'
-          : createScheduleDto.status === 'now'
-            ? 'In Progress'
-            : 'Upcoming',
+      status: dynamic.status,
+      badge_label: dynamic.badge_label,
     };
   }
 
-  async findAll(userId?: string, userTagId?: string) {
-    let targetUserId = userId;
-    if (!targetUserId && userTagId) {
-      const user = await this.prisma.user.findFirst({
-        where: {
-          OR: [{ id: userTagId }, { userTagId }],
-        },
-      });
-      if (user) targetUserId = user.id;
-    }
-
-    const where: any = {};
-    if (targetUserId) {
-      where.userId = targetUserId;
+  async findAll(userId: string, tag?: string, status?: string) {
+    const where: any = { userId };
+    if (tag && tag !== 'all') {
+      where.tag = tag;
     }
 
     const items = await this.prisma.schedule.findMany({
@@ -300,33 +360,49 @@ export class ScheduleService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return items.map((item) => ({
-      ...item,
-      title: item.name,
-      start_time: item.startTime,
-      status: item.status,
-      badge_label: item.status === 'finished' ? 'Finished' : item.status === 'now' ? 'In Progress' : 'Upcoming',
-    }));
+    const mapped = items.map((item) => {
+      const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
+      return {
+        ...item,
+        title: item.name,
+        start_time: item.startTime,
+        status: dynamic.status,
+        badge_label: dynamic.badge_label,
+      };
+    });
+
+    if (status && status !== 'all') {
+      return mapped.filter((item) => item.status === status);
+    }
+
+    return mapped;
   }
 
-  async findOne(id: string) {
-    const item = await this.prisma.schedule.findUnique({
-      where: { id },
+  async findOne(id: string, userId?: string) {
+    const where: any = { id };
+    if (userId) {
+      where.userId = userId;
+    }
+    const item = await this.prisma.schedule.findFirst({
+      where,
     });
     if (!item) {
       throw new NotFoundException(`Schedule item with id "${id}" not found`);
     }
+    const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
     return {
       ...item,
       title: item.name,
       start_time: item.startTime,
-      status: item.status,
-      badge_label: item.status === 'finished' ? 'Finished' : item.status === 'now' ? 'In Progress' : 'Upcoming',
+      status: dynamic.status,
+      badge_label: dynamic.badge_label,
     };
   }
 
-  async update(id: string, updateScheduleDto: UpdateScheduleDto) {
-    const existing = await this.prisma.schedule.findUnique({ where: { id } });
+  async update(id: string, userId: string, updateScheduleDto: UpdateScheduleDto) {
+    const existing = await this.prisma.schedule.findFirst({
+      where: { id, userId },
+    });
     if (!existing) throw new NotFoundException(`Schedule item with id "${id}" not found`);
     const data: Record<string, any> = {};
 
@@ -334,8 +410,15 @@ export class ScheduleService {
     if (name) data.name = name;
     if (updateScheduleDto.description !== undefined) data.description = updateScheduleDto.description;
     if (updateScheduleDto.date !== undefined) {
+      const rawDate = typeof updateScheduleDto.date === 'string' ? updateScheduleDto.date.trim() : '';
+      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+        throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+      }
       const parsedDate = new Date(updateScheduleDto.date);
-      if (!Number.isFinite(parsedDate.getTime())) throw new BadRequestException('A valid date is required.');
+      const parsedYear = parsedDate.getFullYear();
+      if (!Number.isFinite(parsedDate.getTime()) || parsedYear < 1970 || parsedYear > 2100) {
+        throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
+      }
       data.date = parsedDate;
     }
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
@@ -378,23 +461,24 @@ export class ScheduleService {
       });
     }
 
+    const dynamic = calculateDynamicStatus(nextDate, nextStart, nextDuration);
+    if (updateScheduleDto.status === undefined) {
+      data.status = dynamic.status;
+    }
+
     try {
       const item = await this.prisma.schedule.update({
         where: { id },
         data,
       });
 
+      const updatedDynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
       return {
         ...item,
         title: item.name,
         start_time: item.startTime,
         status: item.status,
-        badge_label:
-          item.status === 'finished'
-            ? 'Finished'
-            : item.status === 'now'
-              ? 'In Progress'
-              : 'Upcoming',
+        badge_label: updatedDynamic.badge_label,
       };
     } catch (e: any) {
       if (e?.code === 'P2025') {
@@ -404,7 +488,12 @@ export class ScheduleService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, userId: string) {
+    const existing = await this.prisma.schedule.findFirst({
+      where: { id, userId },
+    });
+    if (!existing) throw new NotFoundException(`Schedule item with id "${id}" not found`);
+
     try {
       const item = await this.prisma.schedule.delete({
         where: { id },

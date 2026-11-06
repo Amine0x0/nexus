@@ -1,11 +1,27 @@
 import React, { useState, useEffect } from "react";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import {
+  findScheduleConflict,
+  normalizeTimeFormat,
+  isValidDateString,
+  normalizeDateString,
+  getDynamicStatus,
+  type ScheduleConflictResult,
+} from "./scheduleUtils";
+
+interface ConflictInfo {
+  message: string;
+  nextAvailableTime: string;
+  nextAvailableDate?: string;
+  conflictsWith: string;
+}
 
 interface EditEventModalProps {
   isOpen: boolean;
   item: ScheduleItem | null;
   onClose: () => void;
   onUpdate: (id: string | number, updated: Partial<ScheduleItem>) => Promise<void>;
+  existingItems?: ScheduleItem[];
 }
 
 export function EditEventModal({
@@ -13,6 +29,7 @@ export function EditEventModal({
   item,
   onClose,
   onUpdate,
+  existingItems = [],
 }: EditEventModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -23,6 +40,25 @@ export function EditEventModal({
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  // Proactive real-time conflict check (excluding current item)
+  useEffect(() => {
+    if (!isOpen || !existingItems?.length || !item) {
+      setConflict(null);
+      return;
+    }
+    if (!isValidDateString(date)) {
+      setConflict(null);
+      return;
+    }
+    const normalized = normalizeTimeFormat(startTime);
+    if (!normalized) return;
+    const detected = findScheduleConflict(date, normalized, duration, existingItems, item.id);
+    setConflict(detected);
+  }, [isOpen, date, startTime, duration, existingItems, item]);
 
   useEffect(() => {
     if (item) {
@@ -32,7 +68,9 @@ export function EditEventModal({
       setDuration(item.duration || "60 Mins");
       setTag(item.tag || "rust");
       setStatus(item.status || "upcoming");
-      if (item.date) {
+      setDateError(null);
+      setTimeError(null);
+      if (item.date && isValidDateString(item.date)) {
         setDate(item.date.includes("T") ? item.date.split("T")[0] : item.date);
       } else {
         setDate(new Date().toISOString().split("T")[0]);
@@ -42,26 +80,86 @@ export function EditEventModal({
 
   if (!isOpen || !item) return null;
 
+  const applyNextAvailable = () => {
+    if (conflict?.nextAvailableTime) {
+      setStartTime(conflict.nextAvailableTime);
+      setTimeError(null);
+      if (conflict.nextAvailableDate) {
+        setDate(conflict.nextAvailableDate);
+        setDateError(null);
+      }
+      setConflict(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
+    // Validate date (must not be empty, 0/0/0000, 0000-00-00, or invalid year)
+    if (!isValidDateString(date)) {
+      setDateError("Please enter a valid date (cannot be 0/0/0000).");
+      return;
+    }
+    setDateError(null);
+    const cleanDate = normalizeDateString(date);
+    setDate(cleanDate);
+
+    // Validate and auto-normalize start time (e.g. "10:0 AM" -> "10:00 AM")
+    const normalizedTime = normalizeTimeFormat(startTime);
+    if (!normalizedTime) {
+      setTimeError("Use format HH:MM AM/PM (e.g. 10:00 AM, 02:30 PM)");
+      return;
+    }
+    setTimeError(null);
+    setStartTime(normalizedTime);
+
+    if (existingItems?.length && item) {
+      const localConflict = findScheduleConflict(cleanDate, normalizedTime, duration, existingItems, item.id);
+      if (localConflict) {
+        setConflict(localConflict);
+        return;
+      }
+    }
+
+    // Auto-compute status based on event time:
+    // - upcoming: current time < start time
+    // - now (In Progress): start time <= current time <= start time + duration
+    // - finished: current time > start time + duration
+    const dynamic = getDynamicStatus(cleanDate, normalizedTime, duration);
+
     setIsSubmitting(true);
     setSubmitError(null);
+    setConflict(null);
     try {
       await onUpdate(item.id, {
         title,
         name: title,
         description,
-        start_time: startTime,
-        startTime,
+        start_time: normalizedTime,
+        startTime: normalizedTime,
         duration,
         tag,
-        status,
-        date,
+        status: dynamic.status,
+        date: cleanDate,
       });
       onClose();
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        const raw = (err as { responseBody?: unknown }).responseBody;
+        if (raw && typeof raw === "object") {
+          const body = raw as { message?: string; nextAvailableTime?: string; nextAvailableDate?: string; conflictsWith?: string };
+          if (body.nextAvailableTime) {
+            setConflict({
+              message: body.message || "Time slot is already taken.",
+              nextAvailableTime: body.nextAvailableTime,
+              nextAvailableDate: body.nextAvailableDate,
+              conflictsWith: body.conflictsWith || "another task",
+            });
+            return;
+          }
+        }
+      }
       setSubmitError(err instanceof Error ? err.message : "Could not update this task.");
     } finally {
       setIsSubmitting(false);
@@ -116,14 +214,36 @@ export function EditEventModal({
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Date
+                Date *
               </label>
               <input
+                required
                 type="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setDateError(null);
+                  setConflict(null);
+                }}
+                onBlur={() => {
+                  if (!isValidDateString(date)) {
+                    setDateError("Invalid date (cannot be 0/0/0000)");
+                  } else {
+                    setDateError(null);
+                    setDate(normalizeDateString(date));
+                  }
+                }}
+                className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
+                  dateError
+                    ? "border-error/60 focus:border-error focus:ring-error/30"
+                    : "border-white/10 focus:border-primary"
+                }`}
               />
+              {dateError && (
+                <p role="alert" className="text-error text-xs mt-1 font-medium animate-fadeIn">
+                  {dateError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
@@ -132,10 +252,33 @@ export function EditEventModal({
               <input
                 type="text"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  setTimeError(null);
+                  setConflict(null);
+                }}
+                onBlur={() => {
+                  if (!startTime.trim()) return;
+                  const normalized = normalizeTimeFormat(startTime);
+                  if (normalized) {
+                    setStartTime(normalized);
+                    setTimeError(null);
+                  } else {
+                    setTimeError("Format: HH:MM AM/PM (e.g. 10:00 AM)");
+                  }
+                }}
                 placeholder="10:00 AM"
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+                className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
+                  timeError || conflict
+                    ? "border-error/60 focus:border-error focus:ring-error/30"
+                    : "border-white/10 focus:border-primary"
+                }`}
               />
+              {timeError && (
+                <p role="alert" className="text-error text-xs mt-1 font-medium animate-fadeIn">
+                  {timeError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
@@ -144,12 +287,43 @@ export function EditEventModal({
               <input
                 type="text"
                 value={duration}
-                onChange={(e) => setDuration(e.target.value)}
+                onChange={(e) => { setDuration(e.target.value); setConflict(null); }}
                 placeholder="60 Mins"
                 className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
               />
             </div>
           </div>
+
+          {/* Conflict warning banner */}
+          {conflict && (
+            <div className="rounded-xl border border-error/40 bg-error/10 p-3 flex flex-col gap-2 animate-fadeIn">
+              <div className="flex items-start gap-2">
+                <span className="material-symbols-outlined text-error text-base mt-0.5">schedule</span>
+                <div>
+                  <p className="font-label-md text-label-md text-error font-semibold">
+                    Time slot already taken
+                  </p>
+                  <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                    Conflicts with <span className="text-text-main font-semibold">"{conflict.conflictsWith}"</span>.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 border border-white/10">
+                <span className="font-code-sm text-code-sm text-text-muted">
+                  Next available:&nbsp;
+                  <span className="text-secondary font-bold">{conflict.nextAvailableTime}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={applyNextAvailable}
+                  className="flex items-center gap-1 px-3 py-1 rounded-lg bg-secondary/20 text-secondary hover:bg-secondary/30 font-label-sm text-label-sm transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm">auto_fix_high</span>
+                  Use this time
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -193,12 +367,26 @@ export function EditEventModal({
               Cancel
             </button>
             <button
-              disabled={isSubmitting}
+              disabled={isSubmitting || !!conflict || !!timeError || !!dateError}
               type="submit"
-              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-secondary/90 font-semibold transition-all shadow-md active:scale-95 disabled:opacity-50"
+              className={`flex items-center gap-2 px-5 py-2 rounded-lg font-semibold transition-all shadow-md active:scale-95 disabled:opacity-50 ${
+                conflict || timeError || dateError
+                  ? "bg-surface-container text-text-muted cursor-not-allowed"
+                  : "bg-secondary text-on-secondary hover:bg-secondary/90 cursor-pointer"
+              }`}
             >
-              <span className="material-symbols-outlined text-sm">save</span>
-              <span>{isSubmitting ? "Updating..." : "Update Task"}</span>
+              <span className="material-symbols-outlined text-sm">{conflict || timeError || dateError ? "block" : "save"}</span>
+              <span>
+                {isSubmitting
+                  ? "Updating..."
+                  : conflict
+                    ? "Slot Taken"
+                    : timeError
+                      ? "Invalid Time"
+                      : dateError
+                        ? "Invalid Date"
+                        : "Update Task"}
+              </span>
             </button>
           </div>
         </form>

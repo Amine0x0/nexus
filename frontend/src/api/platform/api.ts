@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:3002/api';
+// const API_BASE = 'http://localhost:3002/api';
 const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 export interface PlatformUser {
@@ -323,16 +323,171 @@ export const DashboardAPI = {
 
 // Schedule API (powered by hassan-service)
 export const ScheduleAPI = {
+  // Get all schedule tasks for the user (sends x-user-tag header)
+  getAll: async (
+    userTagId?: string,
+    tag?: string,
+    _userId?: string,
+    legacyUserTagId?: string,
+  ): Promise<ScheduleItem[]> => {
+    const activeTagId = legacyUserTagId || userTagId || '';
+    let url = SCHEDULE_API_URL;
+    if (tag && tag !== 'all') {
+      url += `?tag=${encodeURIComponent(tag)}`;
+    }
+
+    const res = await fetch(url, {
+      headers: {
+        'x-user-tag': activeTagId,
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Could not load schedule (${res.status})`);
+    }
+
+    return await res.json();
+  },
+
+  // Create a new task (sends x-user-tag header)
+  create: async (
+    item: Partial<ScheduleItem> & { userTagId?: string },
+    userTagIdParam?: string,
+  ): Promise<ScheduleItem> => {
+    const userTagId = userTagIdParam || item.userTagId || '';
+
+    // Guard & normalize start time format (e.g. "10:0 AM" -> "10:00 AM")
+    const rawTime = item.start_time || item.startTime || '10:00 AM';
+    const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
+    const cleanStartTime = timeMatch
+      ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
+      : rawTime;
+
+    // Guard & normalize date format (prevent 0/0/0000 or 0000-00-00)
+    const rawDate = item.date?.trim();
+    let cleanDate = new Date().toISOString().split('T')[0];
+    if (rawDate && !/^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+      const parsed = new Date(rawDate);
+      if (Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1970 && parsed.getFullYear() <= 2100) {
+        cleanDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
+      }
+    }
+
+    const res = await fetch(SCHEDULE_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-tag': userTagId,
+      },
+      body: JSON.stringify({
+        title: item.title || item.name || 'New Task',
+        description: item.description || '',
+        date: cleanDate,
+        startTime: cleanStartTime,
+        duration: item.duration || '60 Mins',
+        tag: item.tag || 'all',
+        status: item.status || 'upcoming',
+      }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(body.message || `Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
+      err.responseBody = body;
+      throw err;
+    }
+
+    return await res.json();
+  },
+
+  // Update a task (sends x-user-tag header)
+  update: async (
+    id: string | number,
+    item: Partial<ScheduleItem>,
+    userTagId?: string,
+  ): Promise<ScheduleItem> => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (userTagId) {
+      headers['x-user-tag'] = userTagId;
+    }
+
+    const rawTime = item.start_time || item.startTime;
+    let cleanStartTime = rawTime;
+    if (rawTime) {
+      const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
+      cleanStartTime = timeMatch
+        ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
+        : rawTime;
+    }
+
+    let cleanDate = item.date;
+    if (item.date !== undefined) {
+      const rawDate = item.date.trim();
+      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+        cleanDate = new Date().toISOString().split('T')[0];
+      } else {
+        const parsed = new Date(rawDate);
+        if (Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1970 && parsed.getFullYear() <= 2100) {
+          cleanDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
+        } else {
+          cleanDate = new Date().toISOString().split('T')[0];
+        }
+      }
+    }
+
+    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({
+        title: item.title || item.name,
+        description: item.description,
+        date: cleanDate,
+        startTime: cleanStartTime,
+        duration: item.duration,
+        tag: item.tag,
+        status: item.status,
+      }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(body.message || `Failed to update task: ${res.statusText}`) as Error & { responseBody?: unknown };
+      err.responseBody = body;
+      throw err;
+    }
+
+    return await res.json();
+  },
+
+  // Delete a task (sends x-user-tag header)
+  delete: async (
+    id: string | number,
+    userTagId?: string,
+  ): Promise<{ success: boolean }> => {
+    const headers: Record<string, string> = {};
+    if (userTagId) {
+      headers['x-user-tag'] = userTagId;
+    }
+
+    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
+      method: 'DELETE',
+      headers,
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to delete task: ${res.statusText}`);
+    }
+
+    return await res.json();
+  },
+
   verifyUserTagId: async (userTagId: string): Promise<PlatformUser> => {
     const clean = userTagId.trim();
-    if (!clean) throw new Error('User Tag ID cannot be empty');
-
-    const res = await fetch(`${SCHEDULE_API_URL}/user/by-tag/${encodeURIComponent(clean)}`, {
-      credentials: 'include',
-    });
+    const res = await fetch(`${SCHEDULE_API_URL}/user/by-tag/${encodeURIComponent(clean)}`);
     if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      throw new Error(errBody?.message || `User Tag ID "${clean}" was not found in the database.`);
+      throw new Error(`User Tag ID "${clean}" was not found.`);
     }
     const data = await res.json();
     return {
@@ -344,108 +499,8 @@ export const ScheduleAPI = {
       avatarUrl: data.avatarUrl || null,
     };
   },
-  getAll: async (tag?: string, status?: string, userId?: string, userTagId?: string): Promise<ScheduleItem[]> => {
-    const query = new URLSearchParams();
-    if (tag && tag !== 'all') query.append('tag', tag);
-    if (status && status !== 'all') query.append('status', status);
-    if (userId) query.append('userId', String(userId));
-    if (userTagId) query.append('userTagId', userTagId);
-    const qs = query.toString() ? `?${query.toString()}` : '';
-
-    try {
-      const res = await fetch(`${SCHEDULE_API_URL}${qs}`, { credentials: 'include' });
-      if (!res.ok) throw new Error(`Could not load schedule (${res.status}).`);
-      const data = (await res.json()) as ScheduleItem[];
-      if (!Array.isArray(data)) throw new Error('The schedule service returned an invalid response.');
-      return data.filter((item) => {
-        if (tag && tag !== 'all' && item.tag !== tag) return false;
-        if (status && status !== 'all' && item.status !== status) return false;
-        return true;
-      });
-    } catch (err) {
-      console.error('Failed to fetch schedule from hassan-service:', err);
-      throw err instanceof Error ? err : new Error('Could not reach the schedule service.');
-    }
-  },
-
-  create: async (item: Partial<ScheduleItem> & { userTagId?: string }): Promise<ScheduleItem> => {
-    const resolvedUserId = item.userId || (item.user_id ? String(item.user_id) : undefined);
-    const resolvedUserTagId = item.userTagId;
-
-    if (!resolvedUserId && !resolvedUserTagId) {
-      throw new Error('A valid user is required. Cannot create a schedule task without an active user.');
-    }
-
-    const itemDate = item.date
-      ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`)
-      : new Date().toISOString();
-
-    const res = await fetch(`${SCHEDULE_API_URL}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        name: item.title || item.name || 'New Task',
-        title: item.title || item.name || 'New Task',
-        description: item.description || '',
-        startTime: item.start_time || item.startTime || '10:00 AM',
-        duration: item.duration || '60 Mins',
-        status: item.status || 'upcoming',
-        tag: item.tag || 'all',
-        date: itemDate,
-        badgeLabel: item.badge_label || item.badgeLabel || 'Upcoming',
-        userId: resolvedUserId,
-        userTagId: resolvedUserTagId,
-      }),
-    });
-    if (!res.ok) {
-      // Attach response body to the error so the UI can read conflict details
-      const body = await res.json().catch(() => ({}));
-      const err = new Error(`Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
-    }
-    return await res.json();
-  },
-
-  update: async (id: string | number, item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
-      const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        name: item.title || item.name,
-        title: item.title || item.name,
-        description: item.description,
-        startTime: item.start_time || item.startTime,
-        duration: item.duration,
-        status: item.status,
-        tag: item.tag,
-        date: item.date ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`) : undefined,
-        badgeLabel: item.badge_label || item.badgeLabel,
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to update task: ${res.statusText}`);
-    }
-    return await res.json();
-  },
-
-  delete: async (id: string | number): Promise<{ success: boolean }> => {
-    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, { method: 'DELETE', credentials: 'include' });
-    if (!res.ok) {
-      throw new Error(`Failed to delete task: ${res.statusText}`);
-    }
-    return await res.json();
-  },
 
   syncCalendar: async () => {
-    try {
-      const res = await fetch(`${API_BASE}/schedule/sync`, { method: 'POST' });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback
-    }
     return {
       synced: true,
       provider: 'CalDAV / Google Calendar',
