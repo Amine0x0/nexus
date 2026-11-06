@@ -1,5 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import {
+  findScheduleConflict,
+  normalizeTimeFormat,
+  isValidDateString,
+  normalizeDateString,
+  getDynamicStatus,
+  type ScheduleConflictResult,
+} from "./scheduleUtils";
 
 interface ConflictInfo {
   message: string;
@@ -12,9 +20,10 @@ interface NewEventModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreate: (item: Partial<ScheduleItem>) => Promise<void>;
+  existingItems?: ScheduleItem[];
 }
 
-export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps) {
+export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }: NewEventModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [startTime, setStartTime] = useState("10:00 AM");
@@ -24,13 +33,35 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  // Proactive real-time conflict check when date, time, duration or items change
+  useEffect(() => {
+    if (!isOpen || !existingItems?.length) {
+      setConflict(null);
+      return;
+    }
+    if (!isValidDateString(date)) {
+      setConflict(null);
+      return;
+    }
+    const normalized = normalizeTimeFormat(startTime);
+    if (!normalized) return;
+    const detected = findScheduleConflict(date, normalized, duration, existingItems);
+    setConflict(detected);
+  }, [isOpen, date, startTime, duration, existingItems]);
 
   if (!isOpen) return null;
 
   const applyNextAvailable = () => {
     if (conflict?.nextAvailableTime) {
       setStartTime(conflict.nextAvailableTime);
-      if (conflict.nextAvailableDate) setDate(conflict.nextAvailableDate);
+      setTimeError(null);
+      if (conflict.nextAvailableDate) {
+        setDate(conflict.nextAvailableDate);
+        setDateError(null);
+      }
       setConflict(null);
     }
   };
@@ -39,17 +70,51 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
     e.preventDefault();
     if (!title.trim()) return;
 
+    // Validate date (must not be empty, 0/0/0000, 0000-00-00, or invalid year)
+    if (!isValidDateString(date)) {
+      setDateError("Please enter a valid date (cannot be 0/0/0000).");
+      return;
+    }
+    setDateError(null);
+    const cleanDate = normalizeDateString(date);
+    setDate(cleanDate);
+
+    // Validate and auto-normalize start time (e.g. "10:0 AM" -> "10:00 AM")
+    const normalizedTime = normalizeTimeFormat(startTime);
+    if (!normalizedTime) {
+      setTimeError("Use format HH:MM AM/PM (e.g. 10:00 AM, 02:30 PM)");
+      return;
+    }
+    setTimeError(null);
+    setStartTime(normalizedTime);
+
+    // Front-end proactive check: block submission if there is an overlap
+    if (existingItems?.length) {
+      const localConflict = findScheduleConflict(cleanDate, normalizedTime, duration, existingItems);
+      if (localConflict) {
+        setConflict(localConflict);
+        return;
+      }
+    }
+
+    // Auto-compute status based on event time:
+    // - upcoming: current time < start time
+    // - now (In Progress): start time <= current time <= start time + duration
+    // - finished: current time > start time + duration
+    const dynamic = getDynamicStatus(cleanDate, normalizedTime, duration);
+
     setIsSubmitting(true);
     setConflict(null);
     try {
       await onCreate({
         title,
         description,
-        start_time: startTime,
+        start_time: normalizedTime,
+        startTime: normalizedTime,
         duration,
         tag,
-        status,
-        date,
+        status: dynamic.status,
+        date: cleanDate,
       });
       setTitle("");
       setDescription("");
@@ -131,14 +196,36 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Date
+                Date *
               </label>
               <input
+                required
                 type="date"
                 value={date}
-                onChange={(e) => { setDate(e.target.value); setConflict(null); }}
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setDateError(null);
+                  setConflict(null);
+                }}
+                onBlur={() => {
+                  if (!isValidDateString(date)) {
+                    setDateError("Invalid date (cannot be 0/0/0000)");
+                  } else {
+                    setDateError(null);
+                    setDate(normalizeDateString(date));
+                  }
+                }}
+                className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
+                  dateError
+                    ? "border-error/60 focus:border-error focus:ring-error/30"
+                    : "border-white/10 focus:border-primary"
+                }`}
               />
+              {dateError && (
+                <p role="alert" className="text-error text-xs mt-1 font-medium animate-fadeIn">
+                  {dateError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
@@ -147,14 +234,33 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
               <input
                 type="text"
                 value={startTime}
-                onChange={(e) => { setStartTime(e.target.value); setConflict(null); }}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  setTimeError(null);
+                  setConflict(null);
+                }}
+                onBlur={() => {
+                  if (!startTime.trim()) return;
+                  const normalized = normalizeTimeFormat(startTime);
+                  if (normalized) {
+                    setStartTime(normalized);
+                    setTimeError(null);
+                  } else {
+                    setTimeError("Format: HH:MM AM/PM (e.g. 10:00 AM)");
+                  }
+                }}
                 placeholder="10:00 AM"
                 className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
-                  conflict
+                  timeError || conflict
                     ? "border-error/60 focus:border-error focus:ring-error/30"
                     : "border-white/10 focus:border-primary"
                 }`}
               />
+              {timeError && (
+                <p role="alert" className="text-error text-xs mt-1 font-medium animate-fadeIn">
+                  {timeError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
@@ -243,12 +349,26 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
               Cancel
             </button>
             <button
-              disabled={isSubmitting}
+              disabled={isSubmitting || !!conflict || !!timeError || !!dateError}
               type="submit"
-              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold transition-all shadow-md active:scale-95 disabled:opacity-50"
+              className={`flex items-center gap-2 px-5 py-2 rounded-lg font-semibold transition-all shadow-md active:scale-95 disabled:opacity-50 ${
+                conflict || timeError || dateError
+                  ? "bg-surface-container text-text-muted cursor-not-allowed"
+                  : "bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary cursor-pointer"
+              }`}
             >
-              <span className="material-symbols-outlined text-sm">check</span>
-              <span>{isSubmitting ? "Creating..." : "Save Event"}</span>
+              <span className="material-symbols-outlined text-sm">{conflict || timeError || dateError ? "block" : "check"}</span>
+              <span>
+                {isSubmitting
+                  ? "Creating..."
+                  : conflict
+                    ? "Slot Taken"
+                    : timeError
+                      ? "Invalid Time"
+                      : dateError
+                        ? "Invalid Date"
+                        : "Save Event"}
+              </span>
             </button>
           </div>
         </form>

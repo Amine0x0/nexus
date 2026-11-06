@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:3002/api';
+// const API_BASE = 'http://localhost:3002/api';
 const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 export interface PlatformUser {
@@ -356,6 +356,23 @@ export const ScheduleAPI = {
   ): Promise<ScheduleItem> => {
     const userTagId = userTagIdParam || item.userTagId || '';
 
+    // Guard & normalize start time format (e.g. "10:0 AM" -> "10:00 AM")
+    const rawTime = item.start_time || item.startTime || '10:00 AM';
+    const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
+    const cleanStartTime = timeMatch
+      ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
+      : rawTime;
+
+    // Guard & normalize date format (prevent 0/0/0000 or 0000-00-00)
+    const rawDate = item.date?.trim();
+    let cleanDate = new Date().toISOString().split('T')[0];
+    if (rawDate && !/^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+      const parsed = new Date(rawDate);
+      if (Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1970 && parsed.getFullYear() <= 2100) {
+        cleanDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
+      }
+    }
+
     const res = await fetch(SCHEDULE_API_URL, {
       method: 'POST',
       headers: {
@@ -365,8 +382,8 @@ export const ScheduleAPI = {
       body: JSON.stringify({
         title: item.title || item.name || 'New Task',
         description: item.description || '',
-        date: item.date || new Date().toISOString(),
-        startTime: item.start_time || item.startTime || '10:00 AM',
+        date: cleanDate,
+        startTime: cleanStartTime,
         duration: item.duration || '60 Mins',
         tag: item.tag || 'all',
         status: item.status || 'upcoming',
@@ -396,14 +413,38 @@ export const ScheduleAPI = {
       headers['x-user-tag'] = userTagId;
     }
 
+    const rawTime = item.start_time || item.startTime;
+    let cleanStartTime = rawTime;
+    if (rawTime) {
+      const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
+      cleanStartTime = timeMatch
+        ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
+        : rawTime;
+    }
+
+    let cleanDate = item.date;
+    if (item.date !== undefined) {
+      const rawDate = item.date.trim();
+      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+        cleanDate = new Date().toISOString().split('T')[0];
+      } else {
+        const parsed = new Date(rawDate);
+        if (Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1970 && parsed.getFullYear() <= 2100) {
+          cleanDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
+        } else {
+          cleanDate = new Date().toISOString().split('T')[0];
+        }
+      }
+    }
+
     const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
       method: 'PATCH',
       headers,
       body: JSON.stringify({
         title: item.title || item.name,
         description: item.description,
-        date: item.date,
-        startTime: item.start_time || item.startTime,
+        date: cleanDate,
+        startTime: cleanStartTime,
         duration: item.duration,
         tag: item.tag,
         status: item.status,

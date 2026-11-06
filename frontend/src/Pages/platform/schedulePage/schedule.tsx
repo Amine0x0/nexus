@@ -9,6 +9,7 @@ import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
+import { applyDynamicStatus } from "./schedule/scheduleUtils";
 
 export function MySchedule() {
   const { user, loading } = useAuth();
@@ -31,7 +32,9 @@ export function MySchedule() {
     try {
       setLoadError(null);
       const data = await ScheduleAPI.getAll(userTagId, tag);
-      if (requestId === loadRequestId.current) setItems(data);
+      if (requestId === loadRequestId.current) {
+        setItems(data.map((item) => applyDynamicStatus(item)));
+      }
     } catch (err) {
       console.error("Failed to load schedule items", err);
       if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : "Could not load your schedule.");
@@ -45,6 +48,29 @@ export function MySchedule() {
     }
   }, [activeTag, userTagId]);
 
+  // Real-time automatic status update based on the current clock:
+  // - "upcoming" if current time has not reached the start time
+  // - "now" (In Progress) if current time is within [start time, start time + duration]
+  // - "finished" if current time exceeds start time + duration
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setItems((prev) => {
+        let hasChanges = false;
+        const next = prev.map((item) => {
+          const dynamic = applyDynamicStatus(item);
+          if (dynamic.status !== item.status || dynamic.badge_label !== item.badge_label) {
+            hasChanges = true;
+            return dynamic;
+          }
+          return item;
+        });
+        return hasChanges ? next : prev;
+      });
+    }, 10000); // Check every 10 seconds
+
+    return () => clearInterval(timer);
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -57,8 +83,11 @@ export function MySchedule() {
     }
     try {
       const created = await ScheduleAPI.create(newItem, userTagId);
-      if (activeTag === 'all' || created.tag === activeTag) setItems((prev) => [created, ...prev]);
-      showToast(`Added event: "${created.title}"`);
+      const withDynamic = applyDynamicStatus(created);
+      if (activeTag === 'all' || withDynamic.tag === activeTag) {
+        setItems((prev) => [withDynamic, ...prev]);
+      }
+      showToast(`Added event: "${withDynamic.title}"`);
     } catch (err) {
       console.error(err);
       // If the error carries conflict info (409), re-throw so the modal can show it
@@ -70,8 +99,13 @@ export function MySchedule() {
     if (!userTagId) return;
     try {
       const res = await ScheduleAPI.update(id, updated, userTagId);
-      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...res } : i)).filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag)));
-      showToast(`Updated event: "${res.title || updated.title}"`);
+      const withDynamic = applyDynamicStatus(res);
+      setItems((prev) =>
+        prev
+          .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
+          .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
+      );
+      showToast(`Updated event: "${withDynamic.title || updated.title}"`);
     } catch (err) {
       console.error("Failed to update item", err);
       throw err;
@@ -282,6 +316,7 @@ export function MySchedule() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateItem}
+        existingItems={items}
       />
 
       {/* Edit Event Modal */}
@@ -290,6 +325,7 @@ export function MySchedule() {
         item={editingItem}
         onClose={() => setEditingItem(null)}
         onUpdate={handleUpdateItem}
+        existingItems={items}
       />
 
       {/* show event Module */}

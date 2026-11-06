@@ -3,6 +3,7 @@ import { ScheduleAPI, type ScheduleItem as ScheduleItemType, type PlatformUser }
 import type { AuthUser } from "../../../../../types/auth/auth";
 import { useAuth } from "../../../../../context/auth/AuthContext";
 import { startOfWeek, addWeeks } from 'date-fns'
+import { applyDynamicStatus } from "../../../schedulePage/schedule/scheduleUtils";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";
@@ -108,7 +109,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId }: Schedule
         ScheduleAPI.getAll(userTagId)
             .then((data) => {
                 if (isMounted) {
-                    setScheduleList(data);
+                    setScheduleList(data.map((item) => applyDynamicStatus(item)));
                 }
             })
             .catch((err: unknown) => {
@@ -118,6 +119,25 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId }: Schedule
             isMounted = false;
         };
     }, [userTagId]);
+
+    // Periodically update task statuses based on clock
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setScheduleList((prev) => {
+                let changed = false;
+                const next = prev.map((item) => {
+                    const dynamic = applyDynamicStatus(item);
+                    if (dynamic.status !== item.status || dynamic.badge_label !== item.badge_label) {
+                        changed = true;
+                        return dynamic;
+                    }
+                    return item;
+                });
+                return changed ? next : prev;
+            });
+        }, 15000);
+        return () => clearInterval(timer);
+    }, []);
 
     const [todayFormatted] = useState(() => {
         return new Date().toLocaleDateString('en-US', {

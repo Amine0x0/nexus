@@ -54,6 +54,68 @@ function minutesToTimeStr(mins: number): string {
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+/**
+ * Dynamically computes status based on date, start time, and duration:
+ * - 'upcoming': current time has not reached the start time
+ * - 'now': current time is between start time and start time + duration (In Progress)
+ * - 'finished': current time has passed start time + duration
+ */
+function calculateDynamicStatus(
+  dateInput: Date | string,
+  startTimeStr?: string | null,
+  durationStr?: string | null,
+  now: Date = new Date()
+): { status: 'upcoming' | 'now' | 'finished'; badge_label: string } {
+  if (!startTimeStr) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+  const startMins = parseTimeToMinutes(startTimeStr);
+  const durMins = parseDurationToMinutes(durationStr || '') || 60;
+  if (startMins === null) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+
+  let year: number;
+  let monthIndex: number;
+  let day: number;
+
+  if (dateInput instanceof Date) {
+    year = dateInput.getUTCFullYear();
+    monthIndex = dateInput.getUTCMonth();
+    day = dateInput.getUTCDate();
+  } else if (typeof dateInput === 'string') {
+    const cleanDate = dateInput.includes('T') ? dateInput.split('T')[0] : dateInput;
+    const parts = cleanDate.split('-').map(Number);
+    if (parts.length === 3 && !parts.some(isNaN)) {
+      year = parts[0];
+      monthIndex = parts[1] - 1;
+      day = parts[2];
+    } else {
+      const d = new Date(dateInput);
+      year = d.getUTCFullYear();
+      monthIndex = d.getUTCMonth();
+      day = d.getUTCDate();
+    }
+  } else {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+
+  const startHours = Math.floor(startMins / 60);
+  const startMinutes = startMins % 60;
+  const eventStart = new Date(year, monthIndex, day, startHours, startMinutes, 0, 0);
+  const startMs = eventStart.getTime();
+  const endMs = startMs + durMins * 60 * 1000;
+  const nowMs = now.getTime();
+
+  if (nowMs < startMs) {
+    return { status: 'upcoming', badge_label: 'Upcoming' };
+  }
+  if (nowMs <= endMs) {
+    return { status: 'now', badge_label: 'In Progress' };
+  }
+  return { status: 'finished', badge_label: 'Finished' };
+}
+
 @Injectable()
 export class ScheduleService {
   constructor(private readonly prisma: PrismaService) {}
@@ -180,8 +242,16 @@ export class ScheduleService {
   async create(userId: string, createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
 
+    const rawDate = typeof createScheduleDto.date === 'string' ? createScheduleDto.date.trim() : '';
+    if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+      throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+    }
+
     const taskDate = new Date(createScheduleDto.date);
-    if (!Number.isFinite(taskDate.getTime())) throw new BadRequestException('A valid date is required.');
+    const taskYear = taskDate.getFullYear();
+    if (!Number.isFinite(taskDate.getTime()) || taskYear < 1970 || taskYear > 2100) {
+      throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
+    }
 
     // ── Time-conflict detection (scoped to this specific user) ────────────────
     const newStart = parseTimeToMinutes(createScheduleDto.startTime);
@@ -250,6 +320,13 @@ export class ScheduleService {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Compute dynamic status ────────────────────────────────────────────────
+    const dynamic = calculateDynamicStatus(
+      createScheduleDto.date,
+      createScheduleDto.startTime,
+      createScheduleDto.duration,
+    );
+
     const schedule = await this.prisma.schedule.create({
       data: {
         name: taskName,
@@ -257,7 +334,7 @@ export class ScheduleService {
         date: taskDate,
         startTime: createScheduleDto.startTime,
         duration: createScheduleDto.duration,
-        status: (createScheduleDto.status ?? 'upcoming') as 'upcoming' | 'now' | 'finished',
+        status: dynamic.status,
         tag: createScheduleDto.tag ?? 'all',
         userId: userId,
       },
@@ -267,13 +344,8 @@ export class ScheduleService {
       ...schedule,
       title: schedule.name,
       start_time: schedule.startTime,
-      status: schedule.status,
-      badge_label:
-        createScheduleDto.status === 'finished'
-          ? 'Finished'
-          : createScheduleDto.status === 'now'
-            ? 'In Progress'
-            : 'Upcoming',
+      status: dynamic.status,
+      badge_label: dynamic.badge_label,
     };
   }
 
@@ -282,22 +354,28 @@ export class ScheduleService {
     if (tag && tag !== 'all') {
       where.tag = tag;
     }
-    if (status && status !== 'all') {
-      where.status = status;
-    }
 
     const items = await this.prisma.schedule.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
 
-    return items.map((item) => ({
-      ...item,
-      title: item.name,
-      start_time: item.startTime,
-      status: item.status,
-      badge_label: item.status === 'finished' ? 'Finished' : item.status === 'now' ? 'In Progress' : 'Upcoming',
-    }));
+    const mapped = items.map((item) => {
+      const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
+      return {
+        ...item,
+        title: item.name,
+        start_time: item.startTime,
+        status: dynamic.status,
+        badge_label: dynamic.badge_label,
+      };
+    });
+
+    if (status && status !== 'all') {
+      return mapped.filter((item) => item.status === status);
+    }
+
+    return mapped;
   }
 
   async findOne(id: string, userId?: string) {
@@ -311,12 +389,13 @@ export class ScheduleService {
     if (!item) {
       throw new NotFoundException(`Schedule item with id "${id}" not found`);
     }
+    const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
     return {
       ...item,
       title: item.name,
       start_time: item.startTime,
-      status: item.status,
-      badge_label: item.status === 'finished' ? 'Finished' : item.status === 'now' ? 'In Progress' : 'Upcoming',
+      status: dynamic.status,
+      badge_label: dynamic.badge_label,
     };
   }
 
@@ -331,8 +410,15 @@ export class ScheduleService {
     if (name) data.name = name;
     if (updateScheduleDto.description !== undefined) data.description = updateScheduleDto.description;
     if (updateScheduleDto.date !== undefined) {
+      const rawDate = typeof updateScheduleDto.date === 'string' ? updateScheduleDto.date.trim() : '';
+      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
+        throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+      }
       const parsedDate = new Date(updateScheduleDto.date);
-      if (!Number.isFinite(parsedDate.getTime())) throw new BadRequestException('A valid date is required.');
+      const parsedYear = parsedDate.getFullYear();
+      if (!Number.isFinite(parsedDate.getTime()) || parsedYear < 1970 || parsedYear > 2100) {
+        throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
+      }
       data.date = parsedDate;
     }
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
@@ -375,23 +461,24 @@ export class ScheduleService {
       });
     }
 
+    const dynamic = calculateDynamicStatus(nextDate, nextStart, nextDuration);
+    if (updateScheduleDto.status === undefined) {
+      data.status = dynamic.status;
+    }
+
     try {
       const item = await this.prisma.schedule.update({
         where: { id },
         data,
       });
 
+      const updatedDynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
       return {
         ...item,
         title: item.name,
         start_time: item.startTime,
         status: item.status,
-        badge_label:
-          item.status === 'finished'
-            ? 'Finished'
-            : item.status === 'now'
-              ? 'In Progress'
-              : 'Upcoming',
+        badge_label: updatedDynamic.badge_label,
       };
     } catch (e: any) {
       if (e?.code === 'P2025') {
