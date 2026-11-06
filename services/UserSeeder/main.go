@@ -376,6 +376,13 @@ func main() {
 	app := fiber.New()
 
 	app.Post("/seed", func(c *fiber.Ctx) error {
+		/*
+			request ==> header ==? hash
+			value = dec(had);
+			check value ? valid ==> pass : not valid refuse
+			this should make sure that the caller for creation is the auth service.
+			pay attention to the DELETE we will need it 
+		*/
 		var payload UserPayload
 		if err := c.BodyParser(&payload); err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{

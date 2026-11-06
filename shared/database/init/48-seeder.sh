@@ -1,7 +1,7 @@
 #!/bin/sh
 # seeder_user: the platform role the UserSeeder connects as. It is NOT a
 # per-schema runtime role -- it needs USAGE on the schemas that hold a user
-# projection (chat, study) so it can write those tables, and nothing else.
+# projection (chat, study, schedule) so it can write those tables, and nothing else.
 #
 # Table and sequence grants are NOT here on purpose: on a fresh volume the init
 # scripts run before migrations, so chat."user" / study.users do not exist yet.
@@ -19,5 +19,6 @@ GRANT CONNECT ON DATABASE :"dbname" TO seeder_user;
 GRANT USAGE ON SCHEMA public TO seeder_user;   -- resolve extension operators
 GRANT USAGE ON SCHEMA chat TO seeder_user;
 GRANT USAGE ON SCHEMA study TO seeder_user;
+GRANT USAGE ON SCHEMA schedule TO seeder_user;
 
 EOSQL
