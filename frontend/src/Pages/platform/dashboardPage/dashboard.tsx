@@ -1,46 +1,33 @@
-import { useState, useEffect } from "react";
-import { UserTagGate } from "../components/UserTagGate";
+import { useAuth } from "../../../context/auth/AuthContext";
 import { MyWelcome } from "./dashboard/welcome";
 import { Scheduler } from "./dashboard/mainsplit_components/listsheduler";
-import type { PlatformUser } from "../../../api/platform/api";
 
 export function MyDashboard() {
-  const [platformUser, setPlatformUser] = useState<PlatformUser | null>(() => {
-    try {
-      const saved = localStorage.getItem("hassan_platform_user");
-      return saved ? (JSON.parse(saved) as PlatformUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const { user, loading } = useAuth();
+  const userTagId = user?.userTagId;
 
-  useEffect(() => {
-    const handleUserChange = () => {
-      try {
-        const saved = localStorage.getItem("hassan_platform_user");
-        setPlatformUser(saved ? (JSON.parse(saved) as PlatformUser) : null);
-      } catch {
-        setPlatformUser(null);
-      }
-    };
-    window.addEventListener("hassan_user_changed", handleUserChange);
-    return () => window.removeEventListener("hassan_user_changed", handleUserChange);
-  }, []);
-
-  if (!platformUser) {
+  if (loading) {
     return (
-      <UserTagGate
-        title="Dashboard Access"
-        description="Enter your User Tag ID to enter your personal study dashboard. It will be verified in the database via hassan-service."
-        onAuthenticated={(user) => setPlatformUser(user)}
-      />
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <p className="font-body-md text-body-md text-text-muted">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!userTagId || !user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-space-lg">
+        <p className="font-headline-md text-headline-md text-text-muted">
+          Please sign in to view your dashboard.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-space-lg">
-      <MyWelcome user={platformUser as any} />
-      <Scheduler user={platformUser} />
+    <div className="space-y-space-lg animate-fadeIn">
+      <MyWelcome user={user} />
+      <Scheduler user={user} userTagId={userTagId} />
     </div>
   );
 }

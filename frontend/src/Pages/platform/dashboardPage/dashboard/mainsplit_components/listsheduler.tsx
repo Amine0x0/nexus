@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { ScheduleAPI, type ScheduleItem as ScheduleItemType, type PlatformUser } from "../../../../../api/platform/api";
+import type { AuthUser } from "../../../../../types/auth/auth";
+import { useAuth } from "../../../../../context/auth/AuthContext";
 import { startOfWeek, addWeeks } from 'date-fns'
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
@@ -86,23 +88,24 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     );
 }
 
-export function Scheduler({ user: propUser }: { user?: PlatformUser | null } = {}) {
+interface SchedulerProps {
+    user?: AuthUser | PlatformUser | null;
+    userTagId?: string;
+}
+
+export function Scheduler({ user: propUser, userTagId: propUserTagId }: SchedulerProps = {}) {
+    const { user: authUser } = useAuth();
     const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'all' | 'day' | 'week'>('all');
 
-    const effectiveUser = propUser || (() => {
-        try {
-            const saved = localStorage.getItem('hassan_platform_user');
-            return saved ? (JSON.parse(saved) as PlatformUser) : null;
-        } catch {
-            return null;
-        }
-    })();
+    const effectiveUser = propUser || authUser;
+    const userTagId = propUserTagId || effectiveUser?.userTagId;
 
     useEffect(() => {
+        if (!userTagId) return;
         let isMounted = true;
-        ScheduleAPI.getAll(undefined, undefined, effectiveUser?.id, effectiveUser?.userTagId)
+        ScheduleAPI.getAll(userTagId)
             .then((data) => {
                 if (isMounted) {
                     setScheduleList(data);
@@ -114,7 +117,7 @@ export function Scheduler({ user: propUser }: { user?: PlatformUser | null } = {
         return () => {
             isMounted = false;
         };
-    }, [effectiveUser?.id, effectiveUser?.userTagId]);
+    }, [userTagId]);
 
     const [todayFormatted] = useState(() => {
         return new Date().toLocaleDateString('en-US', {
