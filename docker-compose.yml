@@ -158,13 +158,11 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3002
-      FRONTEND_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
-      DATABASE_URL: postgresql://schedule_user:${SCHEDULE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=schedule
-      USER_SEEDER_URL: http://user-seeder:6969
+      DATABASE_URL: postgresql://schedule_user:${SCHEDULE_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=schedule&pgbouncer=true&connection_limit=5
     ports:
       - "3002:3002"
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
     networks:
       - nexus-net
@@ -207,7 +205,7 @@ services:
       # `auth.users` qualifies too; today seeder_user simply cannot see it
       # (no grants in shared/database/grants/10-seeder.sql), which is exactly
       # the kind of accident that stops being safe after one GRANT. Pin it.
-      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study}
+      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
     depends_on:
       postgres:
@@ -274,10 +272,12 @@ services:
       - VITE_SCHEDULE_API_URL=http://localhost:3002/schedule
     depends_on:
       auth-service:
-        condition: service_started
+        condition: service_healthy
       study-service:
         condition: service_started
       chat-system:
+        condition: service_started
+      hassan-service:
         condition: service_started
     networks:
       - nexus-net

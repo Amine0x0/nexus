@@ -9,7 +9,7 @@ set -euo pipefail
 
 SEEDER_URL="${SEEDER_URL:-http://localhost:6969}"
 SEEDER_URL="${SEEDER_URL%/}"
-SCHEMAS="${SEEDER_SCHEMAS:-chat,study}"
+SCHEMAS="${SEEDER_SCHEMAS:-chat,study,schedule}"
 NUM_USERS=100
 
 echo "[+] Launching ${NUM_USERS} concurrent requests to ${SEEDER_URL}..."

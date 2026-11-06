@@ -13,3 +13,7 @@ GRANT USAGE, SELECT ON SEQUENCE chat."user_user_id_seq" TO seeder_user;
 
 -- study.users.id is a cuid (TEXT), so there is no sequence to grant.
 GRANT SELECT, INSERT, UPDATE ON study.users TO seeder_user;
+
+
+-- schedule
+GRANT SELECT, INSERT, UPDATE ON schedule.users TO seeder_user;

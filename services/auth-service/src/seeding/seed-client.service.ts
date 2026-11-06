@@ -23,7 +23,7 @@ type SeedResponseBody = {
   tables?: { total?: number; created?: number; updated?: number };
 };
 
-const DEFAULT_SCHEMAS = 'chat,study';
+const DEFAULT_SCHEMAS = 'chat,study,schedule';
 
 const parseBody = (text: string): SeedResponseBody | undefined => {
   try {

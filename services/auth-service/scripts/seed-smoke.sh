@@ -18,7 +18,7 @@ set -euo pipefail
 
 SEEDER_URL="${SEEDER_URL:-http://localhost:6969}"
 SEEDER_URL="${SEEDER_URL%/}"
-SCHEMAS="${SEEDER_SCHEMAS:-chat,study}"
+SCHEMAS="${SEEDER_SCHEMAS:-chat,study,schedule}"
 
 # 16-128 chars of [A-Za-z0-9_-]: the same shape auth-service generates with
 # nanoid() and the chat service validates.
