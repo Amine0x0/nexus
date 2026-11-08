@@ -34,9 +34,43 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
     setUploadError(null);
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChange({ avatarUrl: reader.result });
-      }
+      const rawDataUrl = reader.result;
+      if (typeof rawDataUrl !== "string") return;
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_DIM = 512;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.85);
+          onChange({ avatarUrl: compressed });
+        } else {
+          onChange({ avatarUrl: rawDataUrl });
+        }
+      };
+      img.onerror = () => {
+        onChange({ avatarUrl: rawDataUrl });
+      };
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -71,11 +105,25 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
         <div className="flex flex-col sm:flex-row items-center gap-4">
           {/* Avatar Preview */}
           <div className="relative group shrink-0">
-            <img
-              src={profile.avatarUrl || "https://i.pravatar.cc/150?u=nexus"}
-              alt={profile.username}
-              className="w-20 h-20 rounded-full object-cover ring-2 ring-primary/40 bg-surface-container shadow-md"
-            />
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={profile.username || "Profile"}
+                className="w-20 h-20 rounded-full object-cover ring-2 ring-primary/40 bg-surface-container shadow-md"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-full ring-2 ring-white/10 bg-surface-container-highest flex items-center justify-center text-text-muted shadow-md">
+                {profile.username ? (
+                  <span className="font-headline-md text-headline-md font-bold uppercase text-primary">
+                    {profile.username.charAt(0)}
+                  </span>
+                ) : (
+                  <span className="material-symbols-outlined text-4xl text-text-muted">
+                    person
+                  </span>
+                )}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -147,19 +195,6 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
 
         <div>
           <label className="block font-label-md text-label-md text-text-muted mb-1">
-            User Tag ID
-          </label>
-          <input
-            type="text"
-            value={profile.userTag}
-            onChange={(e) => onChange({ userTag: e.target.value })}
-            placeholder="@tag or ID"
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-sm text-code-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
             Role Title
           </label>
           <input
@@ -167,38 +202,10 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             value={profile.roleTitle}
             onChange={(e) => onChange({ roleTitle: e.target.value })}
             placeholder="Role title"
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
-          />
-        </div>
-
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
-            Email Address
-          </label>
-          <input
-            type="email"
-            value={profile.email}
-            onChange={(e) => onChange({ email: e.target.value })}
-            placeholder="user@nexuscampus.io"
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
+            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-sm text-code-sm"
           />
         </div>
       </div>
-
-      {/* Bio / Focus Objective */}
-      <div>
-        <label className="block font-label-md text-label-md text-text-muted mb-1">
-          Bio / Objective
-        </label>
-        <textarea
-          rows={3}
-          value={profile.bio}
-          onChange={(e) => onChange({ bio: e.target.value })}
-          placeholder="What are you currently studying or working towards?"
-          className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
-        />
-      </div>
-
       {/* Presence Status */}
       <div>
         <label className="block font-label-md text-label-md text-text-muted mb-2">
@@ -212,11 +219,10 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
                 key={st.id}
                 type="button"
                 onClick={() => onChange({ status: st.id })}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-code-sm text-code-sm transition-all cursor-pointer ${
-                  isSelected
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-code-sm text-code-sm transition-all cursor-pointer ${isSelected
                     ? "bg-primary-container text-on-primary-container border-primary font-bold shadow-sm"
                     : "bg-surface-container border-white/5 text-text-muted hover:text-on-surface"
-                }`}
+                  }`}
               >
                 <span className={`h-2 w-2 rounded-full ${st.color}`} />
                 <span>{st.label}</span>
@@ -228,4 +234,3 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
     </div>
   );
 }
-

@@ -20,5 +20,6 @@ GRANT USAGE ON SCHEMA public TO seeder_user;   -- resolve extension operators
 GRANT USAGE ON SCHEMA chat TO seeder_user;
 GRANT USAGE ON SCHEMA study TO seeder_user;
 GRANT USAGE ON SCHEMA schedule TO seeder_user;
+GRANT USAGE ON SCHEMA settings TO seeder_user;
 
 EOSQL

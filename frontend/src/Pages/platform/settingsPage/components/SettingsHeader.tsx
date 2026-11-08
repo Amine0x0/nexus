@@ -1,10 +1,9 @@
 interface SettingsHeaderProps {
   saving: boolean;
   onSave: () => void;
-  onReset: () => void;
 }
 
-export function SettingsHeader({ saving, onSave, onReset }: SettingsHeaderProps) {
+export function SettingsHeader({ saving, onSave }: SettingsHeaderProps) {
   return (
     <div className="relative overflow-hidden rounded-xl bg-surface-container-low p-space-lg shadow-xl">
       <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary-container/15 blur-3xl pointer-events-none" />
@@ -27,13 +26,6 @@ export function SettingsHeader({ saving, onSave, onReset }: SettingsHeaderProps)
 
         <div className="flex items-center gap-3">
           <button
-            onClick={onReset}
-            type="button"
-            className="px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-text-muted hover:text-text-main font-label-md text-label-md transition-colors cursor-pointer"
-          >
-            Reset Defaults
-          </button>
-          <button
             onClick={onSave}
             disabled={saving}
             type="button"
@@ -49,4 +41,3 @@ export function SettingsHeader({ saving, onSave, onReset }: SettingsHeaderProps)
     </div>
   );
 }
-

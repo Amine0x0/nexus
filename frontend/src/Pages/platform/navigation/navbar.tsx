@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
+import { SettingsAPI, SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 
 const SearchBar = () => (
@@ -24,8 +24,13 @@ const SearchBar = () => (
 const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl?: string | null; roleTitle?: string; role?: string } }) => (
     <div className="flex items-center gap-space-sm pl-space-xs">
         <div className="relative">
-            {userProf.avatarUrl ? <img alt="Profile" className="w-8 h-8 rounded-full object-cover" src={userProf.avatarUrl} /> :
-                <span aria-label={userProf.username} className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-semibold">{userProf.username.slice(0,1).toUpperCase()}</span>}
+            {userProf.avatarUrl ? (
+                <img alt="Profile" className="w-8 h-8 rounded-full object-cover ring-1 ring-white/10" src={userProf.avatarUrl} />
+            ) : (
+                <span aria-label={userProf.username} className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-semibold text-sm">
+                    {userProf.username ? userProf.username.slice(0, 1).toUpperCase() : 'U'}
+                </span>
+            )}
         </div>
         <div className="hidden md:flex flex-col">
             <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
@@ -36,17 +41,66 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
 
 export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } = {}) {
     const { user, logout } = useAuth();
-    const userProf: SeedUser = user
-        ? {
-            id: 0,
-            username: user.username,
-            userTag: user.userTagId,
-            roleTitle: user.role,
-            email: user.email,
-            status: 'online',
-            avatarUrl: user.avatarUrl ?? undefined,
-        }
-        : SEED_CURRENT_USER;
+    const [profile, setProfile] = useState<{
+        username: string;
+        email: string;
+        avatarUrl?: string | null;
+        roleTitle?: string;
+    }>({
+        username: user?.username || SEED_CURRENT_USER.username,
+        email: user?.email || SEED_CURRENT_USER.email,
+        avatarUrl: user?.avatarUrl || null,
+        roleTitle: user?.role || SEED_CURRENT_USER.roleTitle,
+    });
+
+    // 1. Fetch live profile/settings from Settings API
+    useEffect(() => {
+        let isMounted = true;
+        const activeTag = user?.userTagId;
+        SettingsAPI.get(activeTag)
+            .then((res) => {
+                if (!isMounted || !res?.profile) return;
+                setProfile({
+                    username: res.profile.username || user?.username || SEED_CURRENT_USER.username,
+                    email: res.profile.email || user?.email || SEED_CURRENT_USER.email,
+                    avatarUrl: res.profile.avatarUrl || user?.avatarUrl || null,
+                    roleTitle: res.profile.roleTitle || user?.role || '',
+                });
+            })
+            .catch(() => {});
+
+        return () => {
+            isMounted = false;
+        };
+    }, [user]);
+
+    // 2. Listen for live profile updates from Settings page
+    useEffect(() => {
+        const handleProfileUpdate = (event: Event) => {
+            const customEvent = event as CustomEvent;
+            if (customEvent.detail) {
+                setProfile((prev) => ({
+                    ...prev,
+                    username: customEvent.detail.username || prev.username,
+                    email: customEvent.detail.email !== undefined ? customEvent.detail.email : prev.email,
+                    avatarUrl: customEvent.detail.avatarUrl !== undefined ? (customEvent.detail.avatarUrl || null) : prev.avatarUrl,
+                    roleTitle: customEvent.detail.roleTitle !== undefined ? customEvent.detail.roleTitle : prev.roleTitle,
+                }));
+            }
+        };
+
+        window.addEventListener('nexus:profile-updated', handleProfileUpdate);
+        return () => {
+            window.removeEventListener('nexus:profile-updated', handleProfileUpdate);
+        };
+    }, []);
+
+    const userProf = {
+        username: profile.username,
+        email: profile.email,
+        avatarUrl: profile.avatarUrl,
+        roleTitle: profile.roleTitle,
+    };
 
     return (
         <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-40 px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">

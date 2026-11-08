@@ -5,14 +5,11 @@ export interface ProfileFormState {
   email: string;
   status: string;
   avatarUrl: string;
-  bio: string;
 }
 
 export interface SettingsFormState {
   theme: string;
-  compactMode: boolean;
   twoFactorAuth: boolean;
   language: string;
-  emailNotifications: boolean;
-  pushNotifications: boolean;
+  appNotifications: boolean;
 }

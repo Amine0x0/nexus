@@ -3,6 +3,7 @@ import { useAuth } from "../../../context/auth/AuthContext";
 import { SettingsAPI, type UserSettingsPayload } from "../../../api/platform/api";
 import { SettingsHeader } from "./components/SettingsHeader";
 import { ProfileSection } from "./components/ProfileSection";
+import { EmailSection } from "./components/EmailSection";
 import { AppearanceSection } from "./components/AppearanceSection";
 import { SecuritySection } from "./components/SecuritySection";
 import { NotificationsSection } from "./components/NotificationsSection";
@@ -10,22 +11,19 @@ import { LanguageSection } from "./components/LanguageSection";
 import type { ProfileFormState, SettingsFormState } from "./components/types";
 
 const DEFAULT_PROFILE: ProfileFormState = {
-  username: "hassan_dev",
-  userTag: "@hassan_d",
-  roleTitle: "Fullstack Dev",
-  email: "hassan@nexuscampus.io",
+  username: "",
+  userTag: "",
+  roleTitle: "",
+  email: "",
   status: "online",
-  avatarUrl: "https://i.pravatar.cc/150?u=hassan",
-  bio: "Fullstack developer passionate about distributed architectures and modern cloud platforms.",
+  avatarUrl: "",
 };
 
 const DEFAULT_SETTINGS: SettingsFormState = {
   theme: "dark",
-  compactMode: false,
   twoFactorAuth: false,
   language: "en",
-  emailNotifications: true,
-  pushNotifications: true,
+  appNotifications: true,
 };
 
 export function MySettings() {
@@ -34,14 +32,24 @@ export function MySettings() {
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const [profile, setProfile] = useState<ProfileFormState>(() => ({
-    ...DEFAULT_PROFILE,
-    username: user?.username || DEFAULT_PROFILE.username,
-    userTag: user?.userTagId || DEFAULT_PROFILE.userTag,
-    roleTitle: user?.role || DEFAULT_PROFILE.roleTitle,
-    email: user?.email || DEFAULT_PROFILE.email,
-    avatarUrl: user?.avatarUrl || DEFAULT_PROFILE.avatarUrl,
-  }));
+  const [profile, setProfile] = useState<ProfileFormState>(() => {
+    let storedUser: any = null;
+    try {
+      const raw = localStorage.getItem("hassan_platform_user");
+      if (raw) storedUser = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+
+    return {
+      username: user?.username || storedUser?.username || "",
+      userTag: user?.userTagId || storedUser?.userTagId || storedUser?.user_tag || "",
+      roleTitle: "",
+      email: user?.email || storedUser?.email || "",
+      status: "online",
+      avatarUrl: user?.avatarUrl || storedUser?.avatarUrl || storedUser?.avatar_url || "",
+    };
+  });
 
   const [settings, setSettings] = useState<SettingsFormState>(DEFAULT_SETTINGS);
 
@@ -52,9 +60,8 @@ export function MySettings() {
         ...prev,
         username: user.username || prev.username,
         userTag: user.userTagId || prev.userTag,
-        roleTitle: user.role || prev.roleTitle,
         email: user.email || prev.email,
-        avatarUrl: user.avatarUrl || prev.avatarUrl,
+        avatarUrl: user.avatarUrl ?? prev.avatarUrl,
       }));
     }
   }, [user]);
@@ -65,19 +72,36 @@ export function MySettings() {
     async function fetchSettings() {
       setLoading(true);
       try {
-        const data: UserSettingsPayload = await SettingsAPI.get();
+        const activeUserTag = user?.userTagId || profile.userTag;
+        const data: UserSettingsPayload = await SettingsAPI.get(activeUserTag);
         if (!isMounted) return;
 
         if (data.profile) {
+          const freshUsername = data.profile.username || user?.username || prev.username;
+          const freshEmail = data.profile.email || user?.email || prev.email;
+          const freshAvatar = data.profile.avatarUrl ?? "";
+          const freshRole = data.profile.roleTitle ?? "";
+
+          // Sync with Navbar
+          window.dispatchEvent(
+            new CustomEvent("nexus:profile-updated", {
+              detail: {
+                username: freshUsername,
+                email: freshEmail,
+                avatarUrl: freshAvatar,
+                roleTitle: freshRole,
+              },
+            })
+          );
+
           setProfile((prev) => ({
             ...prev,
-            username: data.profile.username || prev.username,
-            userTag: data.profile.userTag || prev.userTag,
-            roleTitle: data.profile.roleTitle || prev.roleTitle,
-            email: data.profile.email || prev.email,
-            status: data.profile.status || prev.status,
-            avatarUrl: data.profile.avatarUrl || prev.avatarUrl,
-            bio: data.profile.bio ?? prev.bio,
+            username: freshUsername,
+            userTag: data.profile.userTag || user?.userTagId || prev.userTag,
+            roleTitle: freshRole,
+            email: freshEmail,
+            status: data.profile.status || prev.status || "online",
+            avatarUrl: freshAvatar,
           }));
         }
 
@@ -85,11 +109,12 @@ export function MySettings() {
           setSettings((prev) => ({
             ...prev,
             theme: data.settings.theme || prev.theme,
-            compactMode: data.settings.compactMode ?? prev.compactMode,
             twoFactorAuth: data.settings.twoFactorAuth ?? prev.twoFactorAuth,
             language: data.settings.language || prev.language,
-            emailNotifications: data.settings.emailNotifications ?? prev.emailNotifications,
-            pushNotifications: data.settings.pushNotifications ?? prev.pushNotifications,
+            appNotifications:
+              (data.settings as any).appNotifications ??
+              (data.settings as any).notifications ??
+              prev.appNotifications,
           }));
         }
       } catch (err) {
@@ -102,7 +127,7 @@ export function MySettings() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -113,27 +138,33 @@ export function MySettings() {
     if (e) e.preventDefault();
     setSaving(true);
     try {
-      await SettingsAPI.update({
-        ...settings,
-        ...profile,
-      });
+      const activeUserTag = user?.userTagId || profile.userTag;
+      await SettingsAPI.update(
+        {
+          ...settings,
+          ...profile,
+        },
+        activeUserTag,
+      );
+
+      // Instantly notify Navbar of the updated profile (avatar, username, email)
+      window.dispatchEvent(
+        new CustomEvent("nexus:profile-updated", {
+          detail: {
+            username: profile.username,
+            email: profile.email,
+            avatarUrl: profile.avatarUrl,
+            roleTitle: profile.roleTitle,
+            status: profile.status,
+          },
+        })
+      );
+
       showToast("Settings and profile successfully saved!");
     } catch {
       showToast("Settings saved locally.");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleReset = async () => {
-    if (window.confirm("Reset all settings to default values?")) {
-      try {
-        await SettingsAPI.reset();
-        setSettings(DEFAULT_SETTINGS);
-        showToast("Settings restored to defaults.");
-      } catch (err) {
-        console.error(err);
-      }
     }
   };
 
@@ -148,7 +179,7 @@ export function MySettings() {
       )}
 
       {/* Header Banner */}
-      <SettingsHeader saving={saving} onSave={handleSave} onReset={handleReset} />
+      <SettingsHeader saving={saving} onSave={handleSave} />
 
       {loading ? (
         <div className="py-20 text-center text-text-muted">Loading settings...</div>
@@ -169,18 +200,31 @@ export function MySettings() {
                 setSettings((prev) => ({ ...prev, language }))
               }
             />
+
+            {/* Notifications */}
+            <NotificationsSection
+              appNotifications={settings.appNotifications}
+              onChangeNotifications={(appNotifications) =>
+                setSettings((prev) => ({ ...prev, appNotifications }))
+              }
+            />
           </div>
 
-          {/* Right Column: Appearance, 2FA Security & Notifications */}
+          {/* Right Column: Appearance, Email, 2FA Security & Notifications */}
           <div className="lg:col-span-6 flex flex-col gap-space-lg">
             {/* Appearance & Theme */}
             <AppearanceSection
               theme={settings.theme}
-              compactMode={settings.compactMode}
               onChangeTheme={(theme) => setSettings((prev) => ({ ...prev, theme }))}
-              onChangeCompactMode={(compactMode) =>
-                setSettings((prev) => ({ ...prev, compactMode }))
-              }
+            />
+
+            {/* Email Address Modification & Verification */}
+            <EmailSection
+              currentEmail={profile.email}
+              onEmailUpdated={(newEmail) => {
+                setProfile((prev) => ({ ...prev, email: newEmail }));
+                showToast("Email address updated successfully!");
+              }}
             />
 
             {/* 2FA Security */}
@@ -188,18 +232,6 @@ export function MySettings() {
               twoFactorAuth={settings.twoFactorAuth}
               onChangeTwoFactor={(twoFactorAuth) =>
                 setSettings((prev) => ({ ...prev, twoFactorAuth }))
-              }
-            />
-
-            {/* Notifications */}
-            <NotificationsSection
-              emailNotifications={settings.emailNotifications}
-              pushNotifications={settings.pushNotifications}
-              onChangeEmail={(emailNotifications) =>
-                setSettings((prev) => ({ ...prev, emailNotifications }))
-              }
-              onChangePush={(pushNotifications) =>
-                setSettings((prev) => ({ ...prev, pushNotifications }))
               }
             />
           </div>

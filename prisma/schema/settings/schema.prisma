@@ -1,0 +1,41 @@
+datasource db {
+  provider = "postgresql"
+  schemas  = ["settings"]
+}
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../../services/dashboard-settings/src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+model User {
+  id        String    @id @default(cuid())
+  userTagId String    @unique @map("user_tag_id")
+  username  String    @unique
+  email     String?
+  avatarUrl String?   @map("avatar_url")
+  settings  Settings?
+
+  @@map("users")
+  @@schema("settings")
+}
+
+model Settings {
+  id               String   @id @default(cuid())
+  roleTitle        String   @default("") @map("role_title")
+  status           String?  @default("online")
+  theme            String   @default("dark") @map("theme")
+  language         String   @default("en")
+  twoFactorAuth    Boolean  @default(false) @map("two_factor_auth")
+  appNotifications Boolean  @default(true) @map("app_notifications")
+  userId           String   @unique @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("settings")
+  @@schema("settings")
+}
