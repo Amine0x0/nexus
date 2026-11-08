@@ -181,7 +181,7 @@ services:
       PORT: 3005
       DATABASE_URL: postgresql://settings_user:${SETTINGS_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=settings&pgbouncer=true&connection_limit=5
       USER_SEEDER_URL: http://user-seeder:6969
-      USER_SEEDER_KEY: ${SEEDER_KEY:-dev-key}
+      USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
     ports:
       - "3005:3005"
     depends_on:

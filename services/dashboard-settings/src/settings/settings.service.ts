@@ -13,7 +13,12 @@ export class SettingsService {
   }
 
   private get userSeederKey(): string {
-    return process.env.USER_SEEDER_KEY || 'dev-key';
+    return (
+      process.env.USER_SEEDER_KEY ||
+      process.env.SEEDER_SHARED_SECRET ||
+      process.env.SEEDER_KEY ||
+      'change_me_seeder_secret'
+    );
   }
 
   // Ensure user exists in settings.users using real data from UserSeeder
@@ -147,12 +152,15 @@ export class SettingsService {
           this.logger.warn(`Failed to update local user: ${(err as Error).message}`);
         }
 
-        // Sync to UserSeeder using POST /seed
-        await this.patchUserSeeder(user.userTagId.replace(/^@/, ''), {
-          username: body.username || user.username,
-          email: body.email !== undefined ? body.email : (user.email || ''),
-          avatarUrl: body.avatarUrl !== undefined ? (body.avatarUrl || null) : user.avatarUrl,
-        });
+        // Sync to UserSeeder across all schemas via PATCH /user
+        const seederFields: Record<string, string | null> = {};
+        if (body.username) seederFields.username = body.username;
+        if (body.email !== undefined) seederFields.email = body.email;
+        if (body.avatarUrl !== undefined) seederFields.avatar_url = body.avatarUrl || null;
+
+        if (Object.keys(seederFields).length > 0) {
+          await this.patchUserSeeder(user.userTagId.replace(/^@/, ''), seederFields);
+        }
       }
 
       // 2b. Upsert settings by userId (FK to User.id)
@@ -225,12 +233,12 @@ export class SettingsService {
     }
   }
 
-  // Helper: Read user from UserSeeder (using camelCase fields)
+  // Helper: Read user from UserSeeder (using database column names)
   private async fetchFromUserSeeder(userTag: string): Promise<{ username?: string; email?: string; avatarUrl?: string } | null> {
     try {
       const cleanTag = userTag.trim().replace(/^@/, '');
       const res = await fetch(
-        `${this.userSeederUrl}/user?userTagId=${encodeURIComponent(cleanTag)}&fields=avatarUrl,username,email`,
+        `${this.userSeederUrl}/user?userTagId=${encodeURIComponent(cleanTag)}&fields=avatar_url,username,email`,
         {
           headers: {
             'X-Seeder-Key': this.userSeederKey,
@@ -273,15 +281,12 @@ export class SettingsService {
     return null;
   }
 
-  // Helper: Sync profile updates to UserSeeder via POST /seed
-  private async patchUserSeeder(
-    userTagId: string,
-    payload: { username: string; email?: string; avatarUrl?: string | null },
-  ) {
+  // Helper: Sync profile updates to UserSeeder across all schemas via PATCH /user
+  private async patchUserSeeder(userTagId: string, fields: Record<string, string | null>) {
     try {
       const cleanTag = userTagId.trim().replace(/^@/, '');
-      const res = await fetch(`${this.userSeederUrl}/seed`, {
-        method: 'POST',
+      const res = await fetch(`${this.userSeederUrl}/user`, {
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'X-Seeder-Key': this.userSeederKey,
@@ -289,16 +294,16 @@ export class SettingsService {
         },
         body: JSON.stringify({
           userTagId: cleanTag,
-          username: payload.username,
-          email: payload.email || '',
-          avatarUrl: payload.avatarUrl || null,
+          fields,
         }),
-        signal: AbortSignal.timeout(2000),
+        signal: AbortSignal.timeout(3000),
       });
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
-        this.logger.warn(`UserSeeder POST /seed returned ${res.status}: ${errText}`);
+        this.logger.warn(`UserSeeder PATCH /user returned ${res.status}: ${errText}`);
+      } else {
+        this.logger.log(`UserSeeder PATCH /user succeeded for userTagId=${cleanTag}`);
       }
     } catch (err) {
       this.logger.warn(`Failed to sync to UserSeeder: ${(err as Error).message}`);
