@@ -245,8 +245,9 @@ services:
         - "fetch('http://127.0.0.1:3333/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 40s
+      retries: 18
+      start_period: 90s
+
 
   user-seeder:
     build:
@@ -256,9 +257,11 @@ services:
     restart: unless-stopped
     environment:
       # [fahd] the seeder connects as seeder_user never the migrator,
-      SEEDER_DATABASE_URL: postgresql://seeder_user:${SEEDER_DB_PASSWORD}@pgbouncer:6432/app
+      SEEDER_DATABASE_URL: postgresql://seeder_user:${SEEDER_DB_PASSWORD}@pgbouncer:6432/app?default_query_exec_mode=simple_protocol
+      SEEDER_BOOTSTRAP_AUDIT: "false"
       SEEDER_PORT: "6969"
-      SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      SEEDER_ADMIN_KEY: dev-admin
     depends_on:
       postgres:
         condition: service_healthy
