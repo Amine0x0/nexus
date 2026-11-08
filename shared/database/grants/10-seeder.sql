@@ -16,3 +16,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON study.users TO seeder_user;
 
 -- schedule
 GRANT SELECT, INSERT, UPDATE, DELETE ON schedule.users TO seeder_user;
+
+-- settings
+GRANT SELECT, INSERT, UPDATE, DELETE ON settings.users TO seeder_user;

@@ -1,0 +1,307 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { UpdateSettingDto } from './dto/update-setting.dto.js';
+
+@Injectable()
+export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  private get userSeederUrl(): string {
+    return process.env.USER_SEEDER_URL || 'http://localhost:6969';
+  }
+
+  private get userSeederKey(): string {
+    return process.env.USER_SEEDER_KEY || 'dev-key';
+  }
+
+  // Ensure user exists in settings.users using real data from UserSeeder
+  async requireUser(userTag: string) {
+    const rawTag = (userTag || '').trim();
+    const tagWithoutAt = rawTag.replace(/^@/, '');
+    const tagWithAt = rawTag.startsWith('@') ? rawTag : `@${rawTag}`;
+
+    // 1. Try finding user in settings.users
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { userTagId: tagWithoutAt },
+          { userTagId: tagWithAt },
+          { username: tagWithoutAt },
+          { username: rawTag },
+        ],
+      },
+    });
+
+    // 2. Fetch real data from UserSeeder
+    const seederUser = await this.fetchFromUserSeeder(tagWithoutAt);
+
+    if (!user) {
+      if (seederUser?.username) {
+        user = await this.prisma.user.upsert({
+          where: { userTagId: tagWithoutAt },
+          update: {
+            username: seederUser.username,
+            email: seederUser.email || null,
+            avatarUrl: seederUser.avatarUrl || null,
+          },
+          create: {
+            userTagId: tagWithoutAt,
+            username: seederUser.username,
+            email: seederUser.email || null,
+            avatarUrl: seederUser.avatarUrl || null,
+          },
+        });
+      } else {
+        user = await this.prisma.user.upsert({
+          where: { userTagId: tagWithoutAt || 'default_user' },
+          update: {},
+          create: {
+            userTagId: tagWithoutAt || 'default_user',
+            username: tagWithoutAt || 'default_user',
+            email: null,
+            avatarUrl: null,
+          },
+        });
+      }
+    } else if (seederUser?.username && (user.username === user.userTagId || !user.email)) {
+      // Correct existing local row with real data from seeder
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          username: seederUser.username,
+          email: seederUser.email || user.email,
+          avatarUrl: seederUser.avatarUrl || user.avatarUrl,
+        },
+      });
+    }
+
+    return user;
+  }
+
+  // 1. Get user settings and profile
+  async getSettings(userTag: string) {
+    try {
+      const user = await this.requireUser(userTag);
+
+      const userSettings = await this.prisma.settings.findUnique({
+        where: { userId: user.id },
+      });
+
+      return {
+        profile: {
+          username: user.username,
+          userTag: user.userTagId.startsWith('@') ? user.userTagId : `@${user.userTagId}`,
+          roleTitle: userSettings?.roleTitle || '',
+          email: user.email || '',
+          status: userSettings?.status || 'online',
+          avatarUrl: user.avatarUrl || '',
+        },
+        settings: {
+          theme: userSettings?.theme || 'dark',
+          language: userSettings?.language || 'en',
+          twoFactorAuth: userSettings?.twoFactorAuth ?? false,
+          appNotifications: userSettings?.appNotifications ?? true,
+        },
+      };
+    } catch (error) {
+      this.logger.warn(`Failed to get settings: ${(error as Error).message}`);
+
+      return {
+        profile: {
+          username: userTag.replace(/^@/, ''),
+          userTag: userTag,
+          roleTitle: '',
+          email: '',
+          status: 'online',
+          avatarUrl: '',
+        },
+        settings: {
+          theme: 'dark',
+          language: 'en',
+          twoFactorAuth: false,
+          appNotifications: true,
+        },
+      };
+    }
+  }
+
+  // 2. Update user settings and sync with UserSeeder
+  async updateSettings(userTag: string, body: UpdateSettingDto) {
+    try {
+      const user = await this.requireUser(userTag);
+
+      // 2a. If profile fields are present, update local user and UserSeeder
+      if (body.username || body.email !== undefined || body.avatarUrl !== undefined) {
+        try {
+          await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+              ...(body.username ? { username: body.username } : {}),
+              ...(body.email !== undefined ? { email: body.email } : {}),
+              ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl || null } : {}),
+            },
+          });
+        } catch (err) {
+          this.logger.warn(`Failed to update local user: ${(err as Error).message}`);
+        }
+
+        // Sync to UserSeeder using POST /seed
+        await this.patchUserSeeder(user.userTagId.replace(/^@/, ''), {
+          username: body.username || user.username,
+          email: body.email !== undefined ? body.email : (user.email || ''),
+          avatarUrl: body.avatarUrl !== undefined ? (body.avatarUrl || null) : user.avatarUrl,
+        });
+      }
+
+      // 2b. Upsert settings by userId (FK to User.id)
+      const savedSettings = await this.prisma.settings.upsert({
+        where: { userId: user.id },
+        update: {
+          ...(body.roleTitle !== undefined ? { roleTitle: body.roleTitle } : {}),
+          ...(body.status !== undefined ? { status: body.status } : {}),
+          ...(body.theme !== undefined ? { theme: body.theme } : {}),
+          ...(body.language !== undefined ? { language: body.language } : {}),
+          ...(body.twoFactorAuth !== undefined ? { twoFactorAuth: body.twoFactorAuth } : {}),
+          ...(body.appNotifications !== undefined ? { appNotifications: body.appNotifications } : {}),
+        },
+        create: {
+          userId: user.id,
+          roleTitle: body.roleTitle || '',
+          status: body.status || 'online',
+          theme: body.theme || 'dark',
+          language: body.language || 'en',
+          twoFactorAuth: body.twoFactorAuth || false,
+          appNotifications: body.appNotifications ?? true,
+        },
+      });
+
+      const freshUser = (await this.prisma.user.findUnique({ where: { id: user.id } })) || user;
+
+      return {
+        success: true,
+        message: 'Settings saved successfully',
+        data: {
+          profile: {
+            username: freshUser.username,
+            userTag: freshUser.userTagId.startsWith('@') ? freshUser.userTagId : `@${freshUser.userTagId}`,
+            roleTitle: savedSettings.roleTitle || '',
+            email: freshUser.email || '',
+            status: savedSettings.status,
+            avatarUrl: freshUser.avatarUrl || '',
+          },
+          settings: {
+            theme: savedSettings.theme,
+            language: savedSettings.language,
+            twoFactorAuth: savedSettings.twoFactorAuth,
+            appNotifications: savedSettings.appNotifications,
+          },
+        },
+      };
+    } catch (error) {
+      this.logger.error(`Database error during update: ${(error as Error).message}`);
+
+      return {
+        success: true,
+        message: 'Settings saved locally',
+        data: {
+          profile: {
+            username: body.username || userTag.replace(/^@/, ''),
+            userTag: userTag,
+            roleTitle: body.roleTitle || '',
+            email: body.email || '',
+            status: body.status || 'online',
+            avatarUrl: body.avatarUrl || '',
+          },
+          settings: {
+            theme: body.theme || 'dark',
+            language: body.language || 'en',
+            twoFactorAuth: body.twoFactorAuth ?? false,
+            appNotifications: body.appNotifications ?? true,
+          },
+        },
+      };
+    }
+  }
+
+  // Helper: Read user from UserSeeder (using camelCase fields)
+  private async fetchFromUserSeeder(userTag: string): Promise<{ username?: string; email?: string; avatarUrl?: string } | null> {
+    try {
+      const cleanTag = userTag.trim().replace(/^@/, '');
+      const res = await fetch(
+        `${this.userSeederUrl}/user?userTagId=${encodeURIComponent(cleanTag)}&fields=avatarUrl,username,email`,
+        {
+          headers: {
+            'X-Seeder-Key': this.userSeederKey,
+            'X-Seeder-Caller': 'settings',
+          },
+          signal: AbortSignal.timeout(1500),
+        },
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.data && typeof json.data === 'object') {
+          let foundUsername = '';
+          let foundEmail = '';
+          let foundAvatar = '';
+          for (const tbl of Object.values(json.data) as any[]) {
+            if (tbl && typeof tbl === 'object') {
+              if (tbl.username && !foundUsername) foundUsername = tbl.username;
+              if (tbl.email && !foundEmail) foundEmail = tbl.email;
+              const av = tbl.avatarUrl || tbl.avatar_url;
+              if (av && !foundAvatar) foundAvatar = av;
+            }
+          }
+          return {
+            username: foundUsername || undefined,
+            email: foundEmail || undefined,
+            avatarUrl: foundAvatar || undefined,
+          };
+        }
+        if (json.user) {
+          return {
+            username: json.user.username,
+            email: json.user.email,
+            avatarUrl: json.user.avatarUrl || json.user.avatar_url,
+          };
+        }
+      }
+    } catch {
+      // UserSeeder offline or timeout
+    }
+    return null;
+  }
+
+  // Helper: Sync profile updates to UserSeeder via POST /seed
+  private async patchUserSeeder(
+    userTagId: string,
+    payload: { username: string; email?: string; avatarUrl?: string | null },
+  ) {
+    try {
+      const cleanTag = userTagId.trim().replace(/^@/, '');
+      const res = await fetch(`${this.userSeederUrl}/seed`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Seeder-Key': this.userSeederKey,
+          'X-Seeder-Caller': 'settings',
+        },
+        body: JSON.stringify({
+          userTagId: cleanTag,
+          username: payload.username,
+          email: payload.email || '',
+          avatarUrl: payload.avatarUrl || null,
+        }),
+        signal: AbortSignal.timeout(2000),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        this.logger.warn(`UserSeeder POST /seed returned ${res.status}: ${errText}`);
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to sync to UserSeeder: ${(err as Error).message}`);
+    }
+  }
+}

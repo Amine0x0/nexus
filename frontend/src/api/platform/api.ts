@@ -1,4 +1,6 @@
-// const API_BASE = 'http://localhost:3002/api';
+const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+// In browser, never use internal docker hostnames; always use relative URLs via Vite proxy
+const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
 const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 export interface PlatformUser {
@@ -116,145 +118,71 @@ export interface UserSettingsPayload {
   settings: SettingsData;
 }
 
-// Initial fake data mirroring backend seed (seed.ts & seed-data.ts)
+// Base initial empty data structures
 export const SEED_CURRENT_USER: SeedUser = {
-  id: 2,
-  username: 'hassan_dev',
-  user_tag: '@hassan_d',
-  userTag: '@hassan_d',
-  role_title: 'Fullstack Dev',
-  roleTitle: 'Fullstack Dev',
-  email: 'hassan@nexuscampus.io',
+  id: 0,
+  username: '',
+  user_tag: '',
+  userTag: '',
+  role_title: '',
+  roleTitle: '',
+  email: '',
   status: 'online',
-  avatar_url: 'https://i.pravatar.cc/150?u=hassan',
-  avatarUrl: 'https://i.pravatar.cc/150?u=hassan',
+  avatar_url: '',
+  avatarUrl: '',
   provider: 'local',
-  bio: 'Fullstack developer passionate about distributed architectures and cloud platforms.',
-  created_at: '2026-09-20T09:00:00Z',
+  bio: '',
+  created_at: '',
 };
 
 export const SEED_USER_STATS: SeedUserStat = {
-  id: 1,
-  user_id: 2,
-  userId: 2,
-  level: 16,
-  xp: 4120,
-  sprint_progress_pct: 75,
-  sprintProgressPct: 75,
-  study_hours_this_week: 31.0,
-  studyHoursThisWeek: 31.0,
-  completed_tasks_count: 19,
-  completedTasks: 19,
+  id: 0,
+  user_id: 0,
+  userId: 0,
+  level: 1,
+  xp: 0,
+  sprint_progress_pct: 0,
+  sprintProgressPct: 0,
+  study_hours_this_week: 0,
+  studyHoursThisWeek: 0,
+  completed_tasks_count: 0,
+  completedTasks: 0,
 };
 
 export const SEED_ACTIVE_TRACK: SeedActiveTrack = {
-  title: 'Cloud Architecture & WebAssembly',
-  category: 'Distributed Systems & Wasm',
-  totalModules: 12,
-  completedModules: 9,
-  progressPct: 75,
+  title: '',
+  category: '',
+  totalModules: 0,
+  completedModules: 0,
+  progressPct: 0,
 };
 
 export const SEED_SCHEDULE_ITEMS: ScheduleItem[] = [];
 
-export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [
-  {
-    id: 1,
-    user_id: 2,
-    username: 'hassan_dev',
-    user_tag: '@hassan_d',
-    avatar_url: 'https://i.pravatar.cc/150?u=hassan',
-    action_text: 'Pushed commit to nexus_backend: feat(dashboard-metrics)',
-    time_ago: '10m ago',
-  },
-  {
-    id: 2,
-    user_id: 1,
-    username: 'fahd_Falco',
-    user_tag: '@fahd',
-    avatar_url: 'https://i.pravatar.cc/150?u=fahd',
-    action_text: 'Reviewed PR #12: Docker Compose & Nginx setup',
-    time_ago: '25m ago',
-  },
-  {
-    id: 3,
-    user_id: 3,
-    username: 'amine_m',
-    user_tag: '@amine',
-    avatar_url: 'https://i.pravatar.cc/150?u=amine',
-    action_text: 'Completed module: WebAssembly Runtimes in Edge Pods',
-    time_ago: '1h ago',
-  },
-  {
-    id: 4,
-    user_id: 4,
-    username: 'sarah_k',
-    user_tag: '@sarah',
-    avatar_url: 'https://i.pravatar.cc/150?u=sarah',
-    action_text: 'Joined room: Rust & Wasm Study Pod #2',
-    time_ago: '2h ago',
-  },
-];
+export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [];
 
-export const SEED_ONLINE_PEERS: SeedUser[] = [
-  {
-    id: 1,
-    username: 'fahd_Falco',
-    user_tag: '@fahd',
-    userTag: '@fahd',
-    role_title: 'Tech Lead',
-    roleTitle: 'Tech Lead',
-    email: 'fahd@nexuscampus.io',
-    status: 'online',
-    avatar_url: 'https://i.pravatar.cc/150?u=fahd',
-    avatarUrl: 'https://i.pravatar.cc/150?u=fahd',
-  },
-  {
-    id: 3,
-    username: 'amine_m',
-    user_tag: '@amine',
-    userTag: '@amine',
-    role_title: 'AI Engineer',
-    roleTitle: 'AI Engineer',
-    email: 'amine@nexuscampus.io',
-    status: 'online',
-    avatar_url: 'https://i.pravatar.cc/150?u=amine',
-    avatarUrl: 'https://i.pravatar.cc/150?u=amine',
-  },
-  {
-    id: 4,
-    username: 'sarah_k',
-    user_tag: '@sarah',
-    userTag: '@sarah',
-    role_title: 'Systems Dev',
-    roleTitle: 'Systems Dev',
-    email: 'sarah@nexuscampus.io',
-    status: 'online',
-    avatar_url: 'https://i.pravatar.cc/150?u=sarah',
-    avatarUrl: 'https://i.pravatar.cc/150?u=sarah',
-  },
-];
+export const SEED_ONLINE_PEERS: SeedUser[] = [];
 
 const defaultSettingsPayload: UserSettingsPayload = {
   profile: {
-    id: 2,
-    username: SEED_CURRENT_USER.username,
-    userTag: SEED_CURRENT_USER.user_tag || '@hassan_d',
-    roleTitle: SEED_CURRENT_USER.role_title || 'Fullstack Dev',
-    email: SEED_CURRENT_USER.email,
-    status: SEED_CURRENT_USER.status || 'online',
-    avatarUrl: SEED_CURRENT_USER.avatar_url || 'https://i.pravatar.cc/150?u=hassan',
-    bio: SEED_CURRENT_USER.bio,
+    id: 0,
+    username: '',
+    userTag: '',
+    roleTitle: '',
+    email: '',
+    status: 'online',
+    avatarUrl: '',
+    bio: '',
   },
   settings: {
     theme: 'dark',
-    caldavSync: true,
+    caldavSync: false,
     googleSync: false,
     emailNotifications: true,
     pushNotifications: true,
     soundEffects: false,
     focusTimerDuration: 25,
-    dailyGoalHours: 4.5,
+    dailyGoalHours: 4,
     twoFactorAuth: false,
     publicProfile: true,
     compactMode: false,
@@ -265,30 +193,38 @@ const defaultSettingsPayload: UserSettingsPayload = {
 
 // Helper to safely fetch from backend or fall back to seed data
 async function fetchWithFallback<T>(url: string, options?: RequestInit, fallbackData?: T): Promise<T> {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
-
-    const res = await fetch(`${API_BASE}${url}`, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options?.headers || {}),
-      },
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      throw new Error(`HTTP error ${res.status}`);
-    }
-    return (await res.json()) as T;
-  } catch {
-    if (fallbackData !== undefined) {
-      return fallbackData;
-    }
-    throw new Error(`Failed to fetch from ${url} and no fallback provided`);
+  const urlsToTry = [url];
+  if (API_BASE) {
+    urlsToTry.push(`${API_BASE}${url}`);
   }
+
+  for (const target of urlsToTry) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2000);
+
+      const res = await fetch(target, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options?.headers || {}),
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        return (await res.json()) as T;
+      }
+    } catch {
+      // try next target
+    }
+  }
+
+  if (fallbackData !== undefined) {
+    return fallbackData;
+  }
+  throw new Error(`Failed to fetch from ${url} and no fallback provided`);
 }
 
 // Dashboard API
@@ -494,7 +430,7 @@ export const ScheduleAPI = {
       id: data.id,
       userTagId: data.userTagId || clean,
       username: data.username,
-      email: data.email || `${data.username}@nexuscampus.io`,
+      email: data.email || '',
       role: data.role || 'USER',
       avatarUrl: data.avatarUrl || null,
     };
@@ -510,37 +446,63 @@ export const ScheduleAPI = {
   },
 };
 
+// Helper to resolve currently active user tag from localStorage
+function getActiveSettingsUserTag(): string {
+  try {
+    const raw = localStorage.getItem('hassan_platform_user');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed.userTagId || parsed.user_tag || parsed.userTag || '';
+    }
+  } catch {
+    // fallback
+  }
+  return '';
+}
+
 // Settings API
 export const SettingsAPI = {
-  get: async (): Promise<UserSettingsPayload> => {
+  get: async (userTagId?: string): Promise<UserSettingsPayload> => {
+    const activeTag = userTagId || getActiveSettingsUserTag();
     return fetchWithFallback<UserSettingsPayload>(
-      '/settings',
-      undefined,
+      '/api/settings',
+      {
+        headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      },
       defaultSettingsPayload,
     );
   },
 
-  update: async (data: Partial<UserSettingsPayload['settings'] & UserSettingsPayload['profile']>) => {
-    try {
-      const res = await fetch(`${API_BASE}/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback
+  update: async (
+    data: Partial<UserSettingsPayload['settings'] & UserSettingsPayload['profile']>,
+    userTagId?: string,
+  ) => {
+    const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || getActiveSettingsUserTag();
+    
+    // Prefer relative URL via Vite proxy (/api/settings)
+    const targets = ['/api/settings'];
+    if (API_BASE) {
+      targets.push(`${API_BASE}/api/settings`);
+    }
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (activeTag) {
+      headers['x-user-tag'] = activeTag;
+    }
+
+    for (const url of targets) {
+      try {
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(data),
+        });
+        if (res.ok) return await res.json();
+      } catch {
+        // try next target
+      }
     }
     return { success: true, message: 'Settings saved locally', data };
-  },
-
-  reset: async () => {
-    try {
-      const res = await fetch(`${API_BASE}/settings/reset`, { method: 'POST' });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback
-    }
-    return { success: true, settings: defaultSettingsPayload.settings };
   },
 };

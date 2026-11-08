@@ -15,6 +15,7 @@ services:
       STUDY_DB_PASSWORD: ${STUDY_DB_PASSWORD}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
       SCHEDULE_DB_PASSWORD: ${SCHEDULE_DB_PASSWORD}
+      SETTINGS_DB_PASSWORD: ${SETTINGS_DB_PASSWORD}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
       PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
     ports:
@@ -167,6 +168,28 @@ services:
     networks:
       - nexus-net
 
+  dashboard-settings:
+    build:
+      context: .
+      dockerfile: services/dashboard-settings/Dockerfile
+      args:
+        - SERVICE_NAME=dashboard-settings
+        - SCHEMA_NAME=settings
+    container_name: nexus_dashboard_settings
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      DATABASE_URL: postgresql://settings_user:${SETTINGS_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=settings&pgbouncer=true&connection_limit=5
+      USER_SEEDER_URL: http://user-seeder:6969
+      USER_SEEDER_KEY: ${SEEDER_KEY:-dev-key}
+    ports:
+      - "3005:3005"
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    networks:
+      - nexus-net
+
   auth-service:
     build:
       context: .
@@ -205,7 +228,7 @@ services:
       # `auth.users` qualifies too; today seeder_user simply cannot see it
       # (no grants in shared/database/grants/10-seeder.sql), which is exactly
       # the kind of accident that stops being safe after one GRANT. Pin it.
-      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule}
+      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
     depends_on:
       postgres:
@@ -273,6 +296,7 @@ services:
       - VITE_CHAT_URL=http://chat-system:3000
       - VITE_GATEWAY_URL=ws://localhost:3011/gateway
       - VITE_SCHEDULE_API_URL=http://localhost:3002/schedule
+      - VITE_SETTINGS_API_URL=http://dashboard-settings:3005
     depends_on:
       auth-service:
         condition: service_healthy
@@ -281,6 +305,8 @@ services:
       chat-system:
         condition: service_started
       hassan-service:
+        condition: service_started
+      dashboard-settings:
         condition: service_started
     networks:
       - nexus-net
