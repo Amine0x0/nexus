@@ -3,7 +3,7 @@
 # is the *published* HTTPS port and stays correct if it is remapped in compose.
 
 server {
-    listen 80;
+    listen 0.0.0.0:80;
     server_name _;
 
     location = /healthz {
@@ -21,7 +21,7 @@ server {
 }
 
 server {
-    listen 443 ssl;
+    listen 0.0.0.0:443 ssl;
     http2 on;
     server_name _;
 
