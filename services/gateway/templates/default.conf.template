@@ -1,0 +1,45 @@
+
+server {
+    listen 80;
+    server_name _;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok';
+    }
+
+    location / {
+        return 301 https://$host:${GATEWAY_HTTPS_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1h;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok';
+    }
+
+    include /etc/nginx/snippets/api-locations.conf;
+    include /etc/nginx/snippets/ws-locations.conf;
+
+    # SPA served by the Vite dev server; its HMR websocket rides the same
+    # Upgrade handshake, hence the ws-headers include here too.
+    location / {
+        proxy_pass http://frontend_upstream;
+        include /etc/nginx/snippets/ws-headers.conf;
+        proxy_read_timeout 3600s;
+        proxy_buffering off;
+    }
+}
