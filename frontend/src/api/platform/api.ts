@@ -478,7 +478,7 @@ export const SettingsAPI = {
     userTagId?: string,
   ) => {
     const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || getActiveSettingsUserTag();
-    
+    console.log(activeTag);
     // Prefer relative URL via Vite proxy (/api/settings)
     const targets = ['/api/settings'];
     if (API_BASE) {

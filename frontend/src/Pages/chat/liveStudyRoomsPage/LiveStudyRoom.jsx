@@ -1508,9 +1508,7 @@ function ChatPage({ me, onSignOut }) {
 
 
     return <div className={cx('react-app h-full', collapsed && 'sidebar-collapsed')}>
-        <button type="button" onClick={onSignOut} className="fixed top-3 right-3 z-40 rounded-lg bg-high px-3 py-2 text-xs font-semibold text-muted shadow-lg hover:bg-highest hover:text-text">
-            Switch user
-        </button>
+
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
         <main className="h-dvh bg-app sm:p-3 lg:px-6">
