@@ -79,9 +79,6 @@ export function MySidebare({ isCollapsed: controlledCollapsed, onToggleCollapse 
                     <NavItem icon="edit_note" label="Notes & AI Studio" path="/notes" isCollapsed={isCollapsed} />
                     <NavItem icon="groups" label="Live Study Rooms" path="/Live-Study-Rooms" isCollapsed={isCollapsed} />
                     <NavItem icon="calendar_today" label="Schedule" path="/schedule" isCollapsed={isCollapsed} />
-                    <NavItem icon="shield" label="SOC & Fail2ban" path="/SOC-Fail2ban" isCollapsed={isCollapsed} />
-                    <NavItem icon="block" label="IP Blacklist & Access" path="/Access" isCollapsed={isCollapsed} />
-                    <NavItem icon="person" label="Profile & Friends" path="/Profile-Friends" isCollapsed={isCollapsed} />
                 </nav>
             </div>
 

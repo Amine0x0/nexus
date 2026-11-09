@@ -52,6 +52,7 @@ services:
         condition: service_healthy
     networks:
       - db-net
+
   pgbouncer:
     build: services/pgbouncer
     container_name: nexus_pgbouncer
@@ -82,8 +83,8 @@ services:
     image: redis:7-alpine
     container_name: nexus_redis
     restart: unless-stopped
-    ports:
-      - "6380:6379"
+    # ports:
+    #   - "6380:6379"
     networks:
       - nexus-net
     healthcheck:
@@ -110,8 +111,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
-    ports:
-      - "9092:9092"
+    # ports:
+    #   - "9092:9092"
     networks:
       - nexus-net
     healthcheck:
@@ -137,8 +138,10 @@ services:
       KAFKA_BROKERS: kafka:29092
       CHAT_PORT: 3000
       GATEWAY_PORT: 3001
-      FRONTEND_ORIGIN: http://localhost:5173
-      GATEWAY_PUBLIC_URL: ws://localhost:3011/gateway
+      # FRONTEND_ORIGIN: http://localhost:5173
+      # GATEWAY_PUBLIC_URL: ws://localhost:3011/gateway
+      FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-wss://localhost:8443/gateway}
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -146,9 +149,9 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    ports:
-      - "3010:3000"
-      - "3011:3001"
+    # ports:
+    #   - "3010:3000"
+    #   - "3011:3001"
     networks:
       - nexus-net
 
@@ -159,15 +162,18 @@ services:
       args:
         - SERVICE_NAME=study-service
     env_file:
-      - ./services/study-service/.env
+      # this file is gitignored, so a fresh clone has none and a
+      # required env_file makes `docker compose up` abort. DATABASE_URL is
+      # set under `environment` below regardless.
+      - path: ./services/study-service/.env
+        required: false
     # [fahd] the .env inside the study-service hadcode the study_user:789, but the shared contract sets STUDY_DB_PASSWORD. compose environment wins over the env_file without this every /api/study call return 500.
     environment:
       DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
+      FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
     depends_on:
       pgbouncer:
         condition: service_healthy
-    ports:
-      - "3000:3000"
     networks:
       - nexus-net
 
@@ -180,8 +186,8 @@ services:
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://schedule_user:${SCHEDULE_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=schedule&pgbouncer=true&connection_limit=5
-    ports:
-      - "3002:3002"
+    # ports:
+    #   - "3002:3002"
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -202,8 +208,8 @@ services:
       DATABASE_URL: postgresql://settings_user:${SETTINGS_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=settings&pgbouncer=true&connection_limit=5
       USER_SEEDER_URL: http://user-seeder:6969
       USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-    ports:
-      - "3005:3005"
+    # ports:
+    #   - "3005:3005"
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -223,8 +229,8 @@ services:
       NODE_ENV: production
       AUTH_PORT: "3333"
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=auth&pgbouncer=true&connection_limit=10
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
-      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-http://localhost:5173/}
+      FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
+      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
       ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
       JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
@@ -233,13 +239,13 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123!}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-placeholder}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-placeholder}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:3333/api/auth/github/callback}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://localhost:8443/api/auth/github/callback}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-placeholder}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-placeholder}
-      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:3333/api/auth/google/callback}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-https://localhost:8443/api/auth/google/callback}
       INTR42_CLIENT_ID: ${INTR42_CLIENT_ID:-placeholder}
       INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET:-placeholder}
-      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-http://localhost:3333/api/auth/intra42/callback}
+      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-https://localhost:8443/api/auth/intra42/callback}
       # CHANGED BY FAHD: where the seed worker drains auth.seed_outbox to. The
       # seeder is internal-only, so this is the in-network name.
       SEEDER_URL: http://user-seeder:6969
@@ -255,8 +261,10 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    ports:
-      - "3333:3333"
+      pgbouncer:
+        condition: service_healthy
+    # ports:
+    #   - "3333:3333"
     networks:
       - nexus-net
     healthcheck:
@@ -289,8 +297,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    ports:
-      - "6969:6969"
+    # ports:
+    #   - "6969:6969"
     networks:
       - nexus-net
     healthcheck:
@@ -310,17 +318,13 @@ services:
       dockerfile: Dockerfile
     container_name: nexus_frontend
     restart: unless-stopped
-    ports:
-      - "5173:5173"
+    # No host port: the browser reaches this container only through nginx.
     environment:
       - VITE_API_URL=${VITE_API_URL:-}
-      # In-network proxy targets used by vite.config.ts (server-side).
-      - VITE_AUTH_URL=http://auth-service:3333
-      - VITE_STUDY_URL=http://study-service:3000
-      - VITE_CHAT_URL=http://chat-system:3000
-      - VITE_GATEWAY_URL=ws://localhost:3011/gateway
-      - VITE_SCHEDULE_API_URL=http://localhost:3002/schedule
-      - VITE_SETTINGS_API_URL=http://dashboard-settings:3005
+      - VITE_GATEWAY_URL=/gateway
+      # HMR websocket must be dialed on the gateway's TLS port, not :5173.
+      - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
+      - VITE_HMR_PROTOCOL=wss
     depends_on:
       auth-service:
         condition: service_healthy
@@ -334,6 +338,42 @@ services:
         condition: service_started
     networks:
       - nexus-net
+
+  nginx:
+    build:
+      context: ./services/gateway
+      dockerfile: Dockerfile
+    container_name: nexus_nginx
+    restart: unless-stopped
+    environment:
+      # Public HTTPS port, used by the HTTP->HTTPS redirect so the Location
+      # header points at the port the browser can actually reach.
+      GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
+    ports:
+      - "${GATEWAY_HTTPS_PORT:-8443}:443"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      study-service:
+        condition: service_started
+      chat-system:
+        condition: service_started
+      hassan-service:
+        condition: service_started
+      dashboard-settings:
+        condition: service_started
+      frontend:
+        condition: service_started
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+
 
 volumes:
   shared_pgdata:

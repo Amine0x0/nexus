@@ -2,12 +2,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
-const authTarget = process.env.VITE_AUTH_URL || "http://localhost:3333";
-const studyTarget = process.env.VITE_STUDY_URL || "http://localhost:3000";
-// [fahd]: chat res APIs lives under /api based on the controller inside the chat_system service, so it need a proxy entry too
-const chatTarget = process.env.VITE_CHAT_URL || "http://localhost:3010";
-const scheduleTarget = process.env.VITE_SCHEDULE_API_URL || "http://localhost:3002";
-const settingsTarget = process.env.VITE_SETTINGS_API_URL || "http://localhost:3005";
+// Behind the gateway the browser reaches the dev server on the gateway's TLS
+// port, so the HMR websocket must target that port too. Without this the client
+// dials :5173 (not published) and every page logs a failed WebSocket. jassim see this
+const hmrPort = process.env.VITE_HMR_PORT ? Number(process.env.VITE_HMR_PORT) : undefined;
+const hmr = hmrPort
+  ? { clientPort: hmrPort, protocol: process.env.VITE_HMR_PROTOCOL || "wss" }
+  : undefined;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -17,43 +18,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: true,
-
-    proxy: {
-      "/api/auth": {
-        target: authTarget,
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-      },
-      "/api/study": {
-        target: studyTarget,
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-      },
-      "/api/schedule": {
-        target: scheduleTarget,
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-      },
-      "/api/health": {
-        target: authTarget,
-        changeOrigin: true,
-        secure: false,
-      },
-      "/api/settings": {
-        target: settingsTarget,
-        changeOrigin: true,
-        secure: false,
-      },
-      // [fahd] Vite matches proxy keys in insertion order sp the rout of chat should be at last
-      "/api": {
-        target: chatTarget,
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-      },
-    },
+    hmr,
   },
 });

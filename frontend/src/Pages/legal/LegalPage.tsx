@@ -1,0 +1,218 @@
+import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
+
+function LegalLayout({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-app text-on-surface">
+      <header className="border-b border-outline-variant/30 bg-bg-surface/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
+          <Link className="flex items-center gap-3" to="/">
+            <img alt="NexusCampus" className="h-8 w-auto" src="/logoNexus.png" />
+            <span className="font-headline-sm text-headline-sm font-semibold">NexusCampus</span>
+          </Link>
+          <Link className="text-primary hover:text-primary-fixed text-label-md" to="/auth">
+            Back to sign in
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-6 py-12">
+        <h1 className="font-headline-lg text-headline-lg font-bold">{title}</h1>
+        <p className="mt-2 text-body-sm text-text-muted">Last updated: 9 November 2026</p>
+        <div className="mt-8 space-y-7 text-body-md leading-7 text-on-surface-variant">
+          {children}
+        </div>
+        <p className="mt-10 border-t border-outline-variant/30 pt-6 text-body-sm text-text-muted">
+          NexusCampus is a student project built for the 42 transcendence curriculum. Questions
+          about this document can be raised with the project maintainers through the repository.
+        </p>
+      </main>
+    </div>
+  );
+}
+
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">{heading}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function MyPrivacyPolicy() {
+  return (
+    <LegalLayout title="Privacy Policy">
+      <p>
+        This policy explains what NexusCampus collects, why it is collected, and how it is
+        protected. NexusCampus is a study workspace: accounts, notes, schedules, settings and chat
+        messages are stored so that the service can work across devices.
+      </p>
+
+      <Section heading="Data we collect">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Account data: username, email address, hashed password, role, avatar and user tag.</li>
+          <li>
+            Sign-in data: OAuth provider identifiers when you choose GitHub, Google or 42, plus
+            session metadata such as IP address and browser user agent.
+          </li>
+          <li>
+            Two-factor authentication data: an encrypted TOTP secret, backup-code hashes and failed
+            verification counters.
+          </li>
+          <li>
+            Workspace content: notes, schedule events, settings, chat messages, reactions, files you
+            upload and friendship records.
+          </li>
+          <li>Technical data: server logs containing request paths, timestamps and error details.</li>
+        </ul>
+      </Section>
+
+      <Section heading="Why we use it">
+        <p>
+          We use this data to authenticate you, keep your workspace available, deliver chat and
+          real-time presence, protect accounts from abuse, diagnose failures and meet the
+          requirements of the school project. We do not sell personal data or use it for
+          advertising.
+        </p>
+      </Section>
+
+      <Section heading="Cookies and local storage">
+        <p>
+          NexusCampus sets an HttpOnly session cookie after sign-in and, during two-factor
+          verification, a short-lived challenge cookie. The browser may also keep interface
+          preferences and the active chat identity in local storage. These values are required for
+          the service to function; there is no advertising or cross-site tracking cookie.
+        </p>
+      </Section>
+
+      <Section heading="Sharing">
+        <p>
+          Data stays inside the NexusCampus deployment except when an OAuth provider is used to
+          sign you in, or when an administrator of the deployment operates infrastructure that
+          processes it. We do not share personal data with third parties for their own marketing.
+        </p>
+      </Section>
+
+      <Section heading="Retention">
+        <p>
+          Account and workspace data is kept while the account exists. Sessions expire after the
+          configured lifetime and are deleted on sign-out. Uploaded chat files remain available to
+          room members until the message or file is deleted. Server logs are kept only as long as
+          needed for debugging and security review.
+        </p>
+      </Section>
+
+      <Section heading="Security">
+        <p>
+          Passwords are hashed with scrypt, session tokens are stored only as hashes, session
+          cookies are HttpOnly and Secure in production, and TOTP secrets are encrypted at rest.
+          Access to service APIs is enforced at the gateway. No system is perfectly secure, so
+          please use a unique password and enable two-factor authentication.
+        </p>
+      </Section>
+
+      <Section heading="Your choices">
+        <p>
+          You can review and update your profile and preferences in Settings, remove friends and
+          delete messages or files you own. To request a copy or deletion of your account data,
+          contact the project maintainers. Some records may be retained where required for security
+          or to resolve abuse reports.
+        </p>
+      </Section>
+
+      <Section heading="Changes">
+        <p>
+          If this policy changes materially, the updated version will be published on this page
+          with a new date. Continued use of NexusCampus after an update means you accept the revised
+          policy.
+        </p>
+      </Section>
+    </LegalLayout>
+  );
+}
+
+export function MyTermsOfService() {
+  return (
+    <LegalLayout title="Terms of Service">
+      <p>
+        These terms govern your use of NexusCampus. By creating an account or signing in, you agree
+        to them. If you do not agree, do not use the service.
+      </p>
+
+      <Section heading="The service">
+        <p>
+          NexusCampus is an educational study workspace that combines notes, schedules, study rooms,
+          chat and account settings. It is operated as a student project, is provided free of
+          charge, and may change or be unavailable while it is being developed.
+        </p>
+      </Section>
+
+      <Section heading="Accounts">
+        <p>
+          You must provide accurate account information, keep your credentials confidential and use
+          only your own account. You are responsible for activity performed through your session.
+          Notify the maintainers promptly if you believe your account has been compromised. Accounts
+          may be suspended when they are used to attack the service, harass other people or break
+          these terms.
+        </p>
+      </Section>
+
+      <Section heading="Acceptable use">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Do not upload malware, attempt to gain unauthorized access, or probe the service without permission.</li>
+          <li>Do not impersonate another person or misrepresent your identity.</li>
+          <li>Do not use chat or file uploads to harass, threaten or publish unlawful content.</li>
+          <li>Do not scrape, overload or automate the service in a way that degrades it for others.</li>
+        </ul>
+      </Section>
+
+      <Section heading="Your content">
+        <p>
+          You keep ownership of the notes, messages, files and other content you create. You grant
+          the deployment the limited permission needed to store, process and display that content
+          to the people you share it with. You are responsible for having the right to upload
+          everything you submit.
+        </p>
+      </Section>
+
+      <Section heading="AI features">
+        <p>
+          AI-assisted features can be wrong, incomplete or out of date. Output is a study aid, not
+          professional advice, and should be checked before you rely on it. Do not submit secrets,
+          another person&apos;s private data or material you are not allowed to share.
+        </p>
+      </Section>
+
+      <Section heading="Availability and termination">
+        <p>
+          The service is provided on an &quot;as is&quot; and &quot;as available&quot; basis without
+          a guarantee of uptime or data durability. You may stop using it at any time and ask for
+          your account to be removed. We may restrict or end access when these terms are violated or
+          when the project is retired.
+        </p>
+      </Section>
+
+      <Section heading="Liability">
+        <p>
+          To the extent permitted by law, the maintainers are not liable for indirect or
+          consequential loss, lost data or loss arising from use of the service. Nothing in these
+          terms excludes liability that cannot lawfully be excluded.
+        </p>
+      </Section>
+
+      <Section heading="Changes">
+        <p>
+          These terms may be updated as the project evolves. The current version is always published
+          on this page. Material changes will be reflected by the date above.
+        </p>
+      </Section>
+    </LegalLayout>
+  );
+}

@@ -1,8 +1,14 @@
-const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+// const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
 // In browser, never use internal docker hostnames; always use relative URLs via Vite proxy
-const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
-const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
+// const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
+// const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
+// Same-origin behind the gateway (and the Vite dev proxy): use absolute
+// public paths so the constants do not depend on the current route. Without
+// the leading slash, "api/settings" resolves against the page path and becomes
+// "/settings/api/settings" on the settings page.
+const SCHEDULE_API_URL = '/api/schedule';
+const API_BASE = '/api/settings';
 export interface PlatformUser {
   id: string;
   userTagId: string;
@@ -162,34 +168,6 @@ export const SEED_SCHEDULE_ITEMS: ScheduleItem[] = [];
 export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [];
 
 export const SEED_ONLINE_PEERS: SeedUser[] = [];
-
-const defaultSettingsPayload: UserSettingsPayload = {
-  profile: {
-    id: 0,
-    username: '',
-    userTag: '',
-    roleTitle: '',
-    email: '',
-    status: 'online',
-    avatarUrl: '',
-    bio: '',
-  },
-  settings: {
-    theme: 'dark',
-    caldavSync: false,
-    googleSync: false,
-    emailNotifications: true,
-    pushNotifications: true,
-    soundEffects: false,
-    focusTimerDuration: 25,
-    dailyGoalHours: 4,
-    twoFactorAuth: false,
-    publicProfile: true,
-    compactMode: false,
-    language: 'en',
-    timezone: 'UTC',
-  },
-};
 
 // Helper to safely fetch from backend or fall back to seed data
 async function fetchWithFallback<T>(url: string, options?: RequestInit, fallbackData?: T): Promise<T> {
@@ -419,23 +397,6 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
-  verifyUserTagId: async (userTagId: string): Promise<PlatformUser> => {
-    const clean = userTagId.trim();
-    const res = await fetch(`${SCHEDULE_API_URL}/user/by-tag/${encodeURIComponent(clean)}`);
-    if (!res.ok) {
-      throw new Error(`User Tag ID "${clean}" was not found.`);
-    }
-    const data = await res.json();
-    return {
-      id: data.id,
-      userTagId: data.userTagId || clean,
-      username: data.username,
-      email: data.email || '',
-      role: data.role || 'USER',
-      avatarUrl: data.avatarUrl || null,
-    };
-  },
-
   syncCalendar: async () => {
     return {
       synced: true,
@@ -464,13 +425,13 @@ function getActiveSettingsUserTag(): string {
 export const SettingsAPI = {
   get: async (userTagId?: string): Promise<UserSettingsPayload> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
-    return fetchWithFallback<UserSettingsPayload>(
-      '/api/settings',
-      {
-        headers: activeTag ? { 'x-user-tag': activeTag } : {},
-      },
-      defaultSettingsPayload,
-    );
+    const res = await fetch('/api/settings', {
+      headers: activeTag ? { 'x-user-tag': activeTag } : {},
+    });
+    if (!res.ok) {
+      throw new Error(`Could not load settings (${res.status})`);
+    }
+    return (await res.json()) as UserSettingsPayload;
   },
 
   update: async (
@@ -478,12 +439,7 @@ export const SettingsAPI = {
     userTagId?: string,
   ) => {
     const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || getActiveSettingsUserTag();
-    console.log(activeTag);
     // Prefer relative URL via Vite proxy (/api/settings)
-    const targets = ['/api/settings'];
-    if (API_BASE) {
-      targets.push(`${API_BASE}/api/settings`);
-    }
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -491,18 +447,21 @@ export const SettingsAPI = {
       headers['x-user-tag'] = activeTag;
     }
 
-    for (const url of targets) {
-      try {
-        const res = await fetch(url, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(data),
-        });
-        if (res.ok) return await res.json();
-      } catch {
-        // try next target
-      }
+    const res = await fetch('/api/settings', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string | string[];
+      };
+      const message =
+        typeof body.message === 'string'
+          ? body.message
+          : `Could not save settings (${res.status})`;
+      throw new Error(message);
     }
-    return { success: true, message: 'Settings saved locally', data };
+    return await res.json();
   },
 };

@@ -8,4 +8,3 @@ services/*/src/generated
 node_modules
 .env
 prisma/studio
-/todo

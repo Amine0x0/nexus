@@ -64,7 +64,7 @@ export function Online_peers({ onlinePeers = SEED_ONLINE_PEERS }: OnlinePeersPro
             </div>
             <div className="pt-space-xs">
                 <button
-                    onClick={() => navigate('/profile-friends')}
+                    onClick={() => navigate('/Live-Study-Rooms')}
                     className="w-full flex items-center justify-center gap-1 py-1.5 rounded-lg bg-surface-container-lowest text-text-muted hover:text-text-main font-label-sm text-label-sm transition-colors cursor-pointer"
                     type="button">
                     <span>View All Study Buddies</span>

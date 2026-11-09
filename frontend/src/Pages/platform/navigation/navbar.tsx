@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { SettingsAPI, SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
+import { SettingsAPI, SEED_CURRENT_USER } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 
 const SearchBar = () => (

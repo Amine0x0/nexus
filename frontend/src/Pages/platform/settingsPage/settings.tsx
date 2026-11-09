@@ -10,15 +10,6 @@ import { NotificationsSection } from "./components/NotificationsSection";
 import { LanguageSection } from "./components/LanguageSection";
 import type { ProfileFormState, SettingsFormState } from "./components/types";
 
-const DEFAULT_PROFILE: ProfileFormState = {
-  username: "",
-  userTag: "",
-  roleTitle: "",
-  email: "",
-  status: "online",
-  avatarUrl: "",
-};
-
 const DEFAULT_SETTINGS: SettingsFormState = {
   theme: "dark",
   twoFactorAuth: false,
@@ -27,9 +18,10 @@ const DEFAULT_SETTINGS: SettingsFormState = {
 };
 
 export function MySettings() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<ProfileFormState>(() => {
@@ -75,10 +67,11 @@ export function MySettings() {
         const activeUserTag = user?.userTagId || profile.userTag;
         const data: UserSettingsPayload = await SettingsAPI.get(activeUserTag);
         if (!isMounted) return;
+        setLoadError(null);
 
         if (data.profile) {
-          const freshUsername = data.profile.username || user?.username || prev.username;
-          const freshEmail = data.profile.email || user?.email || prev.email;
+          const freshUsername = data.profile.username || user?.username || "";
+          const freshEmail = data.profile.email || user?.email || "";
           const freshAvatar = data.profile.avatarUrl ?? "";
           const freshRole = data.profile.roleTitle ?? "";
 
@@ -119,6 +112,11 @@ export function MySettings() {
         }
       } catch (err) {
         console.error("Error loading settings:", err);
+        if (isMounted) {
+          setLoadError(
+            err instanceof Error ? err.message : "Could not load your saved settings."
+          );
+        }
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -146,7 +144,7 @@ export function MySettings() {
         },
         activeUserTag,
       );
-
+      await refresh();
       // Instantly notify Navbar of the updated profile (avatar, username, email)
       window.dispatchEvent(
         new CustomEvent("nexus:profile-updated", {
@@ -161,8 +159,11 @@ export function MySettings() {
       );
 
       showToast("Settings and profile successfully saved!");
-    } catch {
-      showToast("Settings saved locally.");
+    } catch (err) {
+      console.error("Error saving settings:", err);
+      showToast(
+        err instanceof Error ? `Could not save settings: ${err.message}` : "Could not save settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -180,6 +181,15 @@ export function MySettings() {
 
       {/* Header Banner */}
       <SettingsHeader saving={saving} onSave={handleSave} />
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-body-sm text-error"
+        >
+          {loadError} Changes will not be saved until the backend is reachable.
+        </div>
+      )}
 
       {loading ? (
         <div className="py-20 text-center text-text-muted">Loading settings...</div>
