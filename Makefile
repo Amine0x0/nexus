@@ -1,4 +1,4 @@
-all: build db migrate up
+all: build up verify
 
 build:
 	docker compose build
@@ -7,10 +7,13 @@ db:
 	docker compose up postgres -d --wait
 
 migrate:
-	shared/database/auto_migration.sh
+	docker compose run --rm migrate
+
+migrate-force:
+	FORCE_MIGRATE=1 docker compose run --rm migrate
 
 up:
-	docker compose up -d
+	docker compose up -d --wait
 
 down:
 	docker compose down
@@ -24,6 +27,8 @@ ps:
 clean:
 	docker compose down -v --rmi local
 
-re: clean build db migrate up
+re: clean build up
+verify:
+	bash tools/verify_db.sh
 
-.PHONY: all build db migrate up down logs ps clean re
+.PHONY: all build db migrate migrate-force up down logs ps clean re verify

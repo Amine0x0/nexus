@@ -18,21 +18,40 @@ services:
       SETTINGS_DB_PASSWORD: ${SETTINGS_DB_PASSWORD}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
       PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
+
     ports:
-      # host-only: direct access for Prisma Migrate from the host
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" #this is dev only for prisma studio take care and know that i am gonna remove it when we are done
     volumes:
       - shared_pgdata:/var/lib/postgresql/data
       - ./shared/database/init:/docker-entrypoint-initdb.d:ro
     networks:
       - db-net
-      - nexus-net # remove once every service uses pgbouncer
+      - dev-host
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 10
 
+
+  migrate:
+    build:
+      context: .
+      dockerfile: services/migrator/Dockerfile
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      FORCE_MIGRATE: ${FORCE_MIGRATE:-0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - db-net
   pgbouncer:
     build: services/pgbouncer
     container_name: nexus_pgbouncer
@@ -44,6 +63,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - db-net
       - nexus-net
@@ -111,7 +132,6 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      # via pgbouncer. Prisma <=6: pgbouncer=true. Prisma 7 adapter: drop the flag.
       DATABASE_URL: postgresql://chat_user:${CHAT_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=chat&pgbouncer=true&connection_limit=10
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:29092
@@ -233,6 +253,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "3333:3333"
     networks:
@@ -265,6 +287,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "6969:6969"
     networks:
@@ -318,4 +342,6 @@ networks:
   db-net:
     internal: true
   nexus-net:
+    driver: bridge
+  dev-host:            # dev only: lets the loopback port publish. remove with the ports line
     driver: bridge

@@ -609,7 +609,7 @@ function StageHeader({ room, partner, status, channelsOpen, membersOpen, searchO
         <div className="min-w-0 flex-1 leading-tight">
             <div className="flex min-w-0 items-center gap-2">
                 <h1 className="truncate text-[15px] font-bold text-text">{room ? room.name : 'Select a room'}</h1>
-                <Pill tone={live.tone}><i className={cx('size-1.5 rounded-full bg-current', status === 'ready' && 'animate-pulse-dot')} />{live.label}</Pill>
+                {/* <Pill tone={live.tone}><i className={cx('size-1.5 rounded-full bg-current', status === 'ready' && 'animate-pulse-dot')} />{live.label}</Pill> */}
             </div>
             <p className="truncate text-xs text-muted">
                 {partner ? `${statusLabels[partner.status] ?? 'Offline'} · ${partner.roleTitle || 'Direct message'}` : room ? room.topic : 'Pick a room to start chatting'}
@@ -619,7 +619,7 @@ function StageHeader({ room, partner, status, channelsOpen, membersOpen, searchO
             <IconButton icon="search" title="Search messages" active={searchOpen} onClick={onSearch} />
             {room && room.type !== 'DM' && <IconButton icon="headset_mic" title="Start huddle" soon />}
             <IconButton icon="group" title="Members" active={membersOpen} onClick={onMembers} />
-            <span className="hidden sm:inline-grid"><IconButton icon="more_vert" title="More" soon /></span>
+            {/* <span className="hidden sm:inline-grid"><IconButton icon="more_vert" title="More" soon /></span> */}
         </div>
     </header>;
 }
