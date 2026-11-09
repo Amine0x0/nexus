@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Verifies that a freshly signed-up user is seeded into chat and can reach every
-# service through the Vite origin (the same path the browser takes).
+# service through the nginx gateway (the same path the browser takes).
 # Usage: tools/verify-route-access.sh   (run from the repo root, stack already up)
 set -uo pipefail
 
-ORIGIN="${ORIGIN:-http://localhost:5173}"
+ORIGIN="${ORIGIN:-https://localhost:8443}"
 # Override when the caller needs privilege escalation, e.g. DOCKER="sudo docker".
 DOCKER="${DOCKER:-docker}"
 STAMP="$(date +%s)"
@@ -23,10 +23,10 @@ check() { # check <label> <expected-status> <actual-status> [extra]
   fi
 }
 
-status() { curl -s -o /tmp/verify-body -w '%{http_code}' "$@"; }
+status() { curl -sk -o /tmp/verify-body -w '%{http_code}' "$@"; }
 
-echo "== signup through the Vite origin =="
-SIGNUP_BODY="$(curl -s -c "$COOKIES" -X POST "$ORIGIN/api/auth/signup" \
+echo "== signup through the nginx gateway =="
+SIGNUP_BODY="$(curl -sk -c "$COOKIES" -X POST "$ORIGIN/api/auth/signup" \
   -H 'Content-Type: application/json' \
   -d "{\"username\":\"$USERNAME\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")"
 echo "  body: $SIGNUP_BODY"
@@ -40,20 +40,19 @@ CHAT_ROWS="$($DOCKER exec db_container psql -U postgres -d app -tAc \
   "select count(*) from chat.\"user\" where user_tag_id = '$TAG';" 2>/dev/null | tr -d '[:space:]')"
 check "chat.user row for tag" 1 "${CHAT_ROWS:-0}"
 
-echo "== route reachability through the Vite origin =="
+echo "== route reachability through the nginx gateway =="
 check "auth  GET  /api/auth/profile"  200 "$(status -b "$COOKIES" "$ORIGIN/api/auth/profile")"
 check "auth  GET  /api/health"        200 "$(status "$ORIGIN/api/health")"
-# CHANGED BY FAHD (merge): the team's study-service reads the tag from the
-# `x-user-tag` header (like chat), not a `?user=` query param. The frontend
-# already sends the header, so the old query-param form got a 401 here.
-check "study GET  /api/study/notes"   200 "$(status -H "x-user-tag: $TAG" "$ORIGIN/api/study/notes")"
-check "chat  GET  /api/me"            200 "$(status -H "x-user-tag: $TAG" "$ORIGIN/api/me")"
-check "chat  GET  /api/collectives"   200 "$(status -H "x-user-tag: $TAG" "$ORIGIN/api/collectives")"
-check "chat  GET  /api/dms"           200 "$(status -H "x-user-tag: $TAG" "$ORIGIN/api/dms")"
+# Identity comes only from the session cookie; the gateway verifies it and
+# injects x-user-tag upstream, so the script no longer sends the tag itself.
+check "study GET  /api/study/notes"   200 "$(status -b "$COOKIES" "$ORIGIN/api/study/notes")"
+check "chat  GET  /api/me"            200 "$(status -b "$COOKIES" "$ORIGIN/api/me")"
+check "chat  GET  /api/collectives"   200 "$(status -b "$COOKIES" "$ORIGIN/api/collectives")"
+check "chat  GET  /api/dms"           200 "$(status -b "$COOKIES" "$ORIGIN/api/dms")"
 
-echo "== unknown tag is rejected, not served the SPA =="
-UNKNOWN_STATUS="$(status -H 'x-user-tag: aaaaaaaaaaaaaaaaaaaa' "$ORIGIN/api/me")"
-check "chat  GET  /api/me (bad tag)"  401 "$UNKNOWN_STATUS"
+echo "== unauthenticated request is rejected, not served the SPA =="
+UNKNOWN_STATUS="$(status "$ORIGIN/api/me")"
+check "chat  GET  /api/me (no session)"  401 "$UNKNOWN_STATUS"
 
 rm -f "$COOKIES"
 echo "== $PASS passed, $FAIL failed =="

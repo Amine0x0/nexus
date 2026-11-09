@@ -61,7 +61,7 @@ export class AuthService implements OnModuleInit {
     private readonly config: ConfigService,
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
-  ) { }
+  ) {}
 
   async onModuleInit() {
     const email = this.config.get<string>('ADMIN_EMAIL')?.trim().toLowerCase();
@@ -73,7 +73,9 @@ export class AuthService implements OnModuleInit {
       return;
     }
     if (process.env.NODE_ENV === 'production' && password.length < 12) {
-      throw new Error('ADMIN_PASSWORD must be at least 12 characters in production');
+      throw new Error(
+        'ADMIN_PASSWORD must be at least 12 characters in production',
+      );
     }
 
     const existing = await this.prisma.user.findFirst({
@@ -103,7 +105,12 @@ export class AuthService implements OnModuleInit {
             role: Role.ADMIN,
           },
         });
-        await this.seedEvents.enqueue(tx, admin.userId, admin.userTagId, 'created');
+        await this.seedEvents.enqueue(
+          tx,
+          admin.userId,
+          admin.userTagId,
+          'created',
+        );
       });
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -166,13 +173,15 @@ export class AuthService implements OnModuleInit {
     return token;
   }
 
-  
   // Global cleanup of expired challenges is expensive, so it runs at most once
   // an hour per instance instead of on every sign-in. Expired rows are already
   // unusable (completeTwoFactorLogin rejects them); this only reclaims space.
 
   private async sweepExpiredChallenges(now: Date) {
-    if (now.getTime() - this.lastExpiredChallengeSweep < EXPIRED_CHALLENGE_SWEEP_MS) {
+    if (
+      now.getTime() - this.lastExpiredChallengeSweep <
+      EXPIRED_CHALLENGE_SWEEP_MS
+    ) {
       return;
     }
     this.lastExpiredChallengeSweep = now.getTime();
@@ -317,7 +326,9 @@ export class AuthService implements OnModuleInit {
     if (!challenge) throw expired();
 
     if (challenge.expiresAt < new Date()) {
-      await this.prisma.twoFactorChallenge.deleteMany({ where: { id: challenge.id } });
+      await this.prisma.twoFactorChallenge.deleteMany({
+        where: { id: challenge.id },
+      });
       throw expired();
     }
 
@@ -412,7 +423,6 @@ export class AuthService implements OnModuleInit {
       });
     }
 
-
     if (user.twoFactor?.isEnabled) {
       return {
         isTwoFactorRequired: true as const,
@@ -452,6 +462,7 @@ export class AuthService implements OnModuleInit {
             },
             include: { twoFactor: true },
           });
+          // First OAuth login creates the user: same fan-out as signup (E8).
           await this.seedEvents.enqueue(
             tx,
             created.userId,
