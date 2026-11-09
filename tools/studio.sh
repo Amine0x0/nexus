@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 set -a; . "$ROOT/.env"; set +a
-export STUDIO_URL="postgresql://migrator:${MIGRATOR_PASSWORD}@localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}"
+export STUDIO_URL="postgresql://migrator:${MIGRATOR_PASSWORD}@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB}"
 
 python3 - <<'PY'
 import re, pathlib
@@ -22,4 +22,9 @@ d = pathlib.Path('prisma/studio'); d.mkdir(exist_ok=True)
 print('schemas:', svcs)
 PY
 
-npx --no-install prisma studio --config prisma/studio.config.ts
+(exec 3<>/dev/tcp/127.0.0.1/"${POSTGRES_PORT:-5432}") 2>/dev/null || {
+  echo "postgres not reachable on 127.0.0.1:${POSTGRES_PORT:-5432}"
+  echo "enable dev override: COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml, then: docker compose up -d --force-recreate postgres"
+  exit 1
+}
+npx --no-install prisma studio --config prisma/studio.config.ts --port 5555

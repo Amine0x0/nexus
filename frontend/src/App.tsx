@@ -25,7 +25,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/auth', element: <AuthPage /> },
       {
-        element: <ProtectedRoute />, //[fahd] enabling the protected route
+        // element: <ProtectedRoute />, //[fahd] enabling the protected route
         children: [
           {
             element: <DashboardLayout />,

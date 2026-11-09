@@ -26,4 +26,4 @@ COPY --from=builder ${ROOT}/${SERVICE_DIR}/dist ./dist
 COPY --from=builder ${ROOT}/${SERVICE_DIR}/package.json ./package.json
 
 EXPOSE 3000 3001
-CMD ["sh", "-c", "node dist/apps/chatsystem/main.js & node dist/apps/gateway/main.js & wait"]
+CMD ["bash", "-c", "trap 'kill 0' TERM INT; node dist/apps/chatsystem/main.js & node dist/apps/gateway/main.js & wait -n; code=$?; kill 0; exit $code"]
