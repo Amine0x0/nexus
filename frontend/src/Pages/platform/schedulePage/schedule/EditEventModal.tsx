@@ -6,7 +6,6 @@ import {
   isValidDateString,
   normalizeDateString,
   getDynamicStatus,
-  type ScheduleConflictResult,
 } from "./scheduleUtils";
 
 interface ConflictInfo {
