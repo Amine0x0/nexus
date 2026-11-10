@@ -92,31 +92,47 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
 interface SchedulerProps {
     user?: AuthUser | PlatformUser | null;
     userTagId?: string;
+    initialSchedules?: ScheduleItemType[];
 }
 
-export function Scheduler({ user: propUser, userTagId: propUserTagId }: SchedulerProps = {}) {
+export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSchedules = [] }: SchedulerProps = {}) {
     const { user: authUser } = useAuth();
-    const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>([]);
+    const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>(() =>
+        initialSchedules.map((item) => applyDynamicStatus(item))
+    );
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'all' | 'day' | 'week'>('all');
 
     const effectiveUser = propUser || authUser;
     const userTagId = propUserTagId || effectiveUser?.userTagId;
 
-    useEffect(() => {
+    const fetchSchedules = () => {
         if (!userTagId) return;
-        let isMounted = true;
         ScheduleAPI.getAll(userTagId)
             .then((data) => {
-                if (isMounted) {
-                    setScheduleList(data.map((item) => applyDynamicStatus(item)));
-                }
+                setScheduleList(data.map((item) => applyDynamicStatus(item)));
+                setError(null);
             })
             .catch((err: unknown) => {
-                if (isMounted) setError(err instanceof Error ? err.message : "Could not load your schedule.");
+                setError(err instanceof Error ? err.message : "Could not load your schedule.");
             });
+    };
+
+    useEffect(() => {
+        if (initialSchedules && initialSchedules.length > 0) {
+            setScheduleList(initialSchedules.map((item) => applyDynamicStatus(item)));
+        }
+    }, [initialSchedules]);
+
+    useEffect(() => {
+        fetchSchedules();
+
+        window.addEventListener('nexus:schedule-updated', fetchSchedules);
+        window.addEventListener('focus', fetchSchedules);
+
         return () => {
-            isMounted = false;
+            window.removeEventListener('nexus:schedule-updated', fetchSchedules);
+            window.removeEventListener('focus', fetchSchedules);
         };
     }, [userTagId]);
 
@@ -166,6 +182,15 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId }: Schedule
         }
         return true;
     });
+
+    // Sort by createdAt descending (most recent first) and keep strictly the latest 5 tasks
+    const sortedList = [...filteredList].sort((a: any, b: any) => {
+        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        if (timeA && timeB) return timeB - timeA;
+        return 0;
+    });
+    const displayedList = sortedList.slice(0, 5);
 
     return (
         <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl flex flex-col gap-space-md">
@@ -221,8 +246,8 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId }: Schedule
 
             <div className="flex flex-col gap-space-sm">
                 {error && <p role="alert" className="text-error">{error}</p>}
-                {!error && filteredList.length === 0 && <p className="text-text-muted">No scheduled tasks yet.</p>}
-                {filteredList.map((item) => (
+                {!error && displayedList.length === 0 && <p className="text-text-muted">No scheduled tasks yet.</p>}
+                {displayedList.map((item) => (
                     <ScheduleItemRow key={item.id} item={item} />
                 ))}
             </div>

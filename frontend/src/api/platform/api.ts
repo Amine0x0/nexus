@@ -169,69 +169,56 @@ export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [];
 
 export const SEED_ONLINE_PEERS: SeedUser[] = [];
 
-// Helper to safely fetch from backend or fall back to seed data
-async function fetchWithFallback<T>(url: string, options?: RequestInit, fallbackData?: T): Promise<T> {
-  const urlsToTry = [url];
-  if (API_BASE) {
-    urlsToTry.push(`${API_BASE}${url}`);
-  }
-
-  for (const target of urlsToTry) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-
-      const res = await fetch(target, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(options?.headers || {}),
-        },
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      if (res.ok) {
-        return (await res.json()) as T;
-      }
-    } catch {
-      // try next target
-    }
-  }
-
-  if (fallbackData !== undefined) {
-    return fallbackData;
-  }
-  throw new Error(`Failed to fetch from ${url} and no fallback provided`);
-}
-
 // Dashboard API
-export interface DashboardOverview {
-  currentUser: SeedUser;
-  userStats: SeedUserStat;
-  activeTrack: SeedActiveTrack;
-  activityFeed: ActivityFeedItem[];
-  onlinePeers: SeedUser[];
+export interface DashboardPayload {
+  profile: {
+    username: string;
+    userTag: string;
+    email: string;
+    avatarUrl: string;
+    roleTitle: string;
+    currentActivity: string;
+    status: string;
+  };
+  schedules: ScheduleItem[];
+  notes: any[];
+  peers: any[];
+  metrics: {
+    totalTasks: number;
+    completedTasks: number;
+    upcomingTasks: number;
+    totalNotes: number;
+    peersCount: number;
+    roomsCount?: number;
+  };
+  cached?: boolean;
 }
 
 export const DashboardAPI = {
-  getOverview: async (): Promise<DashboardOverview> => {
-    return fetchWithFallback<DashboardOverview>('/dashboard/overview', undefined, {
-      currentUser: SEED_CURRENT_USER,
-      userStats: SEED_USER_STATS,
-      activeTrack: SEED_ACTIVE_TRACK,
-      activityFeed: SEED_ACTIVITY_FEED,
-      onlinePeers: SEED_ONLINE_PEERS,
+  get: async (userTagId?: string, fresh = false): Promise<DashboardPayload> => {
+    const activeTag = userTagId || getActiveSettingsUserTag();
+    const url = fresh ? '/api/dashboard?fresh=true' : '/api/dashboard';
+    const res = await fetch(url, {
+      headers: activeTag ? { 'x-user-tag': activeTag } : {},
     });
+    if (!res.ok) {
+      throw new Error(`Dashboard API error: ${res.status}`);
+    }
+    return res.json();
   },
-  getMetrics: async (): Promise<SeedUserStat> => {
-    return fetchWithFallback('/dashboard/metrics', undefined, SEED_USER_STATS);
+  invalidate: async (userTagId?: string): Promise<void> => {
+    const activeTag = userTagId || getActiveSettingsUserTag();
+    try {
+      await fetch('/api/dashboard/cache/invalidate', {
+        method: 'POST',
+        headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      });
+    } catch {
+      // ignore
+    }
   },
-  getActivity: async (): Promise<ActivityFeedItem[]> => {
-    return fetchWithFallback('/dashboard/activity', undefined, SEED_ACTIVITY_FEED);
-  },
-  getPeers: async (): Promise<SeedUser[]> => {
-    return fetchWithFallback('/dashboard/peers', undefined, SEED_ONLINE_PEERS);
+  getOverview: async (userTagId?: string): Promise<DashboardPayload> => {
+    return DashboardAPI.get(userTagId);
   },
 };
 
@@ -425,7 +412,7 @@ function getActiveSettingsUserTag(): string {
 export const SettingsAPI = {
   get: async (userTagId?: string): Promise<UserSettingsPayload> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
-    const res = await fetch('/api/settings', {
+    const res = await fetch(API_BASE, {
       headers: activeTag ? { 'x-user-tag': activeTag } : {},
     });
     if (!res.ok) {
@@ -447,7 +434,7 @@ export const SettingsAPI = {
       headers['x-user-tag'] = activeTag;
     }
 
-    const res = await fetch('/api/settings', {
+    const res = await fetch(API_BASE, {
       method: 'PUT',
       headers,
       body: JSON.stringify(data),

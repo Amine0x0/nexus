@@ -13,9 +13,8 @@ export function DashboardLayout() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
-      <main className="relative pt-topbar-height min-h-screen w-full px-gutter-desktop pb-space-2xl bg-bg-main">
+      <main className="relative pt-topbar-height min-h-screen w-full px-gutter-desktop bg-bg-main">
         <div className="flex flex-col w-full">
-          <div className="flex flex-col gap-space-xl"></div>
           <div
             className={`transition-all duration-300 ease-in-out ${isSidebarCollapsed ? 'pl-[72px]' : 'pl-sidebar-width'
               }`}

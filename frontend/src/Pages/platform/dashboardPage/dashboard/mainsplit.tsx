@@ -2,29 +2,33 @@ import { Active_study } from './mainsplit_components/activestudy';
 import { Scheduler } from './mainsplit_components/listsheduler';
 import { Live_activity } from './mainsplit_components/liveactivity';
 import { Online_peers } from "./mainsplit_components/onlinepeers";
-import type { SeedUserStat, SeedActiveTrack, ActivityFeedItem, SeedUser } from '../../../../api/platform/api';
+import type { ActivityFeedItem, ScheduleItem } from '../../../../api/platform/api';
 
 interface MainsplitProps {
-    userStats?: SeedUserStat;
-    activeTrack?: SeedActiveTrack;
+    userTagId?: string;
+    notes?: any[];
+    schedules?: ScheduleItem[];
+    onlinePeers?: any[];
+    metrics?: any;
     activityFeed?: ActivityFeedItem[];
-    onlinePeers?: SeedUser[];
 }
 
 export function Mainsplit({
-    userStats,
-    activeTrack,
+    userTagId,
+    notes = [],
+    schedules = [],
+    onlinePeers = [],
+    metrics,
     activityFeed,
-    onlinePeers,
 }: MainsplitProps) {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-space-lg items-start">
             <div className="lg:col-span-2 flex flex-col gap-space-lg">
-                <Active_study userStats={userStats} activeTrack={activeTrack} />
-                <Scheduler />
+                <Active_study notes={notes} metrics={metrics} />
+                <Scheduler userTagId={userTagId} initialSchedules={schedules} />
             </div>
             <div className="flex flex-col gap-space-lg">
-                <Live_activity activityFeed={activityFeed} />
+                <Live_activity activityFeed={activityFeed} schedules={schedules} notes={notes} />
                 <Online_peers onlinePeers={onlinePeers} />
             </div>
         </div>
