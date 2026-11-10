@@ -1,34 +1,28 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Headers, Post, Query } from '@nestjs/common';
 import { DashboardService } from './dashboard.service.js';
-import { CreateDashboardDto } from './dto/create-dashboard.dto.js';
-import { UpdateDashboardDto } from './dto/update-dashboard.dto.js';
 
-@Controller('dashboard')
+@Controller(['dashboard', 'api/dashboard'])
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
-  @Post()
-  create(@Body() createDashboardDto: CreateDashboardDto) {
-    return this.dashboardService.create(createDashboardDto);
-  }
-
   @Get()
-  findAll() {
-    return this.dashboardService.findAll();
+  async getDashboard(
+    @Headers('x-user-tag') userTagHeader?: string,
+    @Query('userTagId') queryTag?: string,
+    @Query('fresh') fresh?: string,
+  ) {
+    const activeTag = userTagHeader?.trim() || queryTag?.trim() || 'hassan';
+    const isFresh = fresh === 'true' || fresh === '1';
+    return this.dashboardService.getDashboard(activeTag, isFresh);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.dashboardService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateDashboardDto: UpdateDashboardDto) {
-    return this.dashboardService.update(+id, updateDashboardDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.dashboardService.remove(+id);
+  @Post('cache/invalidate')
+  async invalidateCache(
+    @Headers('x-user-tag') userTagHeader?: string,
+    @Query('userTagId') queryTag?: string,
+  ) {
+    const activeTag = userTagHeader?.trim() || queryTag?.trim() || 'hassan';
+    await this.dashboardService.invalidateCache(activeTag);
+    return { success: true, message: `Cache invalidated for ${activeTag}` };
   }
 }

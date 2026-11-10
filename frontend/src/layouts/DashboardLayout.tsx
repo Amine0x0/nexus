@@ -69,7 +69,7 @@ export function DashboardLayout() {
       <main className={`relative w-full bg-bg-main ${
         isFixedCanvas
           ? 'h-screen overflow-hidden pt-topbar-height'
-          : 'min-h-screen px-gutter-desktop pb-space-2xl pt-topbar-height'
+          : 'min-h-screen px-gutter-desktop pt-topbar-height'
       }`}>
         <div className={`flex w-full flex-col ${isFixedCanvas ? 'h-full min-h-0' : ''}`}>
           <div className="flex flex-col gap-space-xl"></div>

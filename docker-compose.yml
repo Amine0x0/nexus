@@ -208,10 +208,16 @@ services:
       DATABASE_URL: postgresql://settings_user:${SETTINGS_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=settings&pgbouncer=true&connection_limit=5
       USER_SEEDER_URL: http://user-seeder:6969
       USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      REDIS_URL: redis://redis:6379
+      SCHEDULE_SERVICE_URL: http://hassan-service:3002
+      STUDY_SERVICE_URL: http://study-service:3000
+      CHAT_SERVICE_URL: http://chat-system:3000
     # ports:
     #   - "3005:3005"
     depends_on:
       pgbouncer:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - nexus-net

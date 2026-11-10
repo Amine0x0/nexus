@@ -1,15 +1,73 @@
+import { useEffect, useState } from "react";
 import { useAuth } from "../../../context/auth/AuthContext";
 import { MyWelcome } from "./dashboard/welcome";
-import { Scheduler } from "./dashboard/mainsplit_components/listsheduler";
+import { Datametric } from "./dashboard/datametric";
+import { Mainsplit } from "./dashboard/mainsplit";
+import { DashboardAPI, type DashboardPayload } from "../../../api/platform/api";
 
 export function MyDashboard() {
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const [dashboardData, setDashboardData] = useState<DashboardPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const userTagId = user?.userTagId;
 
-  if (loading) {
+  const loadDashboard = async (silent = false, fresh = false) => {
+    if (!userTagId) return;
+    if (!silent) setLoading(true);
+    try {
+      const data = await DashboardAPI.get(userTagId, fresh);
+      setDashboardData(data);
+      setError(null);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load dashboard data");
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!userTagId) return;
+
+    // Load fresh data on mount
+    loadDashboard(false, true);
+
+    // Real-time synchronization: poll every 3 seconds silently
+    const interval = setInterval(() => {
+      loadDashboard(true, true);
+    }, 3000);
+
+    // Instant sync on schedule updates, activities, window focus or tab visibility
+    const handleInstantSync = () => {
+      loadDashboard(true, true);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        handleInstantSync();
+      }
+    };
+
+    window.addEventListener('nexus:schedule-updated', handleInstantSync);
+    window.addEventListener('nexus:activity-updated', handleInstantSync);
+    window.addEventListener('focus', handleInstantSync);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('nexus:schedule-updated', handleInstantSync);
+      window.removeEventListener('nexus:activity-updated', handleInstantSync);
+      window.removeEventListener('focus', handleInstantSync);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [userTagId]);
+
+  if (authLoading || (loading && !dashboardData)) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <p className="font-body-md text-body-md text-text-muted">Loading dashboard...</p>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <p className="font-body-md text-body-md text-text-muted">Loading live dashboard metrics...</p>
       </div>
     );
   }
@@ -24,10 +82,48 @@ export function MyDashboard() {
     );
   }
 
+  // Construct welcome user object using real aggregated data
+  const welcomeUser = {
+    ...user,
+    username: dashboardData?.profile.username || user.username,
+    email: dashboardData?.profile.email || user.email,
+    role: user.role,
+  };
+
   return (
-    <div className="space-y-space-lg animate-fadeIn">
-      <MyWelcome user={user} />
-      <Scheduler user={user} userTagId={userTagId} />
+    <div className="space-y-space-lg animate-fadeIn pb-12">
+      {error && (
+        <div className="p-space-md rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-body-lg">warning</span>
+            <span className="font-body-md text-body-md">{error}</span>
+          </div>
+          <button
+            onClick={() => loadDashboard()}
+            className="font-label-sm text-label-sm underline hover:no-underline cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Top Banner */}
+      <MyWelcome user={welcomeUser} />
+
+      {/* Real Statistics / Metrics */}
+      <Datametric
+        metrics={dashboardData?.metrics}
+        onlinePeers={dashboardData?.peers}
+      />
+
+      {/* Main Split (Study notes + Tasks + Live activity + Online peers) */}
+      <Mainsplit
+        userTagId={userTagId}
+        notes={dashboardData?.notes || []}
+        schedules={dashboardData?.schedules || []}
+        onlinePeers={dashboardData?.peers || []}
+        metrics={dashboardData?.metrics}
+      />
     </div>
   );
 }

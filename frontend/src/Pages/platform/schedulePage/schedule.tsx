@@ -8,7 +8,7 @@ import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
-import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
+import { ScheduleAPI, DashboardAPI, type ScheduleItem } from "../../../api/platform/api";
 import { applyDynamicStatus } from "./schedule/scheduleUtils";
 
 export function MySchedule() {
@@ -88,6 +88,8 @@ export function MySchedule() {
         setItems((prev) => [withDynamic, ...prev]);
       }
       showToast(`Added event: "${withDynamic.title}"`);
+      void DashboardAPI.invalidate(userTagId);
+      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error(err);
       // If the error carries conflict info (409), re-throw so the modal can show it
@@ -106,6 +108,8 @@ export function MySchedule() {
           .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
       );
       showToast(`Updated event: "${withDynamic.title || updated.title}"`);
+      void DashboardAPI.invalidate(userTagId);
+      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error("Failed to update item", err);
       throw err;
@@ -135,6 +139,8 @@ export function MySchedule() {
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(`Updated status to ${nextBadge}`);
+      void DashboardAPI.invalidate(userTagId);
+      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error(err);
       showToast("Failed to update task status");
@@ -149,6 +155,8 @@ export function MySchedule() {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast("Event removed from schedule");
+        void DashboardAPI.invalidate(userTagId);
+        window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
       } catch (err) {
         console.error(err);
         showToast("Failed to remove task");
