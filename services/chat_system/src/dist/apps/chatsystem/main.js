@@ -1,17 +1,18 @@
 (() => {
 "use strict";
 var __webpack_modules__ = ({
-5(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/app.controller.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppController: () => (AppController)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _nestjs_platform_express__rspack_import_1 = __webpack_require__(6);
-/* import */ var _nestjs_platform_express__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_platform_express__rspack_import_1);
-/* import */ var _chat_service__rspack_import_2 = __webpack_require__(7);
-/* import */ var _user_tag_decorator__rspack_import_3 = __webpack_require__(23);
+/* import */ var _social_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
+/* import */ var _nestjs_platform_express__rspack_import_2 = __webpack_require__("@nestjs/platform-express");
+/* import */ var _nestjs_platform_express__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_platform_express__rspack_import_2);
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+/* import */ var _user_tag_decorator__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/user-tag.decorator.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -46,6 +47,7 @@ function _ts_param(paramIndex, decorator) {
         decorator(target, key, paramIndex);
     };
 }
+
 
 
 
@@ -92,6 +94,12 @@ class AppController {
     }
     invite(id, tag) {
         return this.chat.createInvite(id, tag);
+    }
+    DirectaddMember(id, userId, tag) {
+        return this.chat.Direct_addMember(id, userId, tag);
+    }
+    DirectremoveMember(id, userId, tag) {
+        return this.chat.Direct_removeMember(id, userId, tag);
     }
     joinInvite(code, tag) {
         return this.chat.joinByInvite(code, tag);
@@ -145,20 +153,58 @@ class AppController {
     readDm(tag, partnerId) {
         return this.chat.markDmRead(tag, partnerId);
     }
-    addFriend(tag, userId) {
-        return this.chat.addFriend(tag, userId);
+    // @Post('friends/:userId')
+    // addFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.addFriend(tag, userId); }
+    // @Delete('friends/:userId')
+    // removeFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.removeFriend(tag, userId); }
+    friendRequests(tag) {
+        return this.social.getFriendRequests(tag);
     }
-    removeFriend(tag, userId) {
-        return this.chat.removeFriend(tag, userId);
+    // optional: @Throttle({ default: { limit: 20, ttl: 60_000 } })   (@nestjs/throttler)
+    sendFriendRequest(tag, body) {
+        return this.social.sendFriendRequest(tag, body.userId);
     }
-    constructor(chat){
+    cancelFriendRequest(id, tag) {
+        return this.social.cancelFriendRequest(tag, id);
+    }
+    acceptFriendRequest(id, tag) {
+        return this.social.acceptFriendRequest(tag, id);
+    }
+    declineFriendRequest(id, tag) {
+        return this.social.declineFriendRequest(tag, id);
+    }
+    // ---- friends ----
+    // the old direct `POST friends/:userId` is gone: friendship now only starts from an accepted request
+    removeFriend(userId, tag) {
+        return this.social.removeFriend(tag, userId);
+    }
+    // ---- blocks ----
+    blocked(tag) {
+        return this.social.getBlocked(tag);
+    }
+    block(userId, tag) {
+        return this.social.blockUser(tag, userId);
+    }
+    unblock(userId, tag) {
+        return this.social.unblockUser(tag, userId);
+    }
+    // ---- collective: update + member management ----
+    updateCollective(id, tag, body) {
+        return this.social.updateCollective(tag, id, body.name);
+    }
+    addMember(id, tag, body) {
+        return this.social.addCollectiveMember(tag, id, body.userId);
+    }
+    constructor(chat, social){
         _define_property(this, "chat", void 0);
+        _define_property(this, "social", void 0);
         this.chat = chat;
+        this.social = social;
     }
 }
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('me'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String
@@ -167,7 +213,7 @@ _ts_decorate([
 ], AppController.prototype, "me", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('users'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String
@@ -177,7 +223,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('users/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -188,7 +234,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Patch)('users/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -200,7 +246,7 @@ _ts_decorate([
 ], AppController.prototype, "updateUser", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Patch)('users/me/presence'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(1, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -211,7 +257,7 @@ _ts_decorate([
 ], AppController.prototype, "presence", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('collectives'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String
@@ -220,7 +266,7 @@ _ts_decorate([
 ], AppController.prototype, "collectives", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('collectives'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(1, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -232,7 +278,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Delete)('collectives/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -243,7 +289,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('collectives/:id/leave'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -254,7 +300,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('collectives/:id/rooms'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -265,7 +311,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('collectives/:id/rooms'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -278,7 +324,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Delete)('rooms/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -289,7 +335,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('collectives/:id/invites'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -298,9 +344,35 @@ _ts_decorate([
     _ts_metadata("design:returntype", void 0)
 ], AppController.prototype, "invite", null);
 _ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Post)('collectives/:id/members/:userId'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(2, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "DirectaddMember", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Delete)('collectives/:id/members/:userId'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(2, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "DirectremoveMember", null);
+_ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('invites/:code/join'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('code')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -311,7 +383,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('rooms/:id/members'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -322,7 +394,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('rooms/:id/messages'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Query)('limit')),
     _ts_param(3, (0,_nestjs_common__rspack_import_0.Query)('before')),
     _ts_metadata("design:type", Function),
@@ -337,7 +409,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('channels/:id/messages'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Query)('limit')),
     _ts_param(3, (0,_nestjs_common__rspack_import_0.Query)('before')),
     _ts_metadata("design:type", Function),
@@ -351,14 +423,14 @@ _ts_decorate([
 ], AppController.prototype, "channelMessages", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('rooms/:id/messages'),
-    (0,_nestjs_common__rspack_import_0.UseInterceptors)((0,_nestjs_platform_express__rspack_import_1.FileFieldsInterceptor)([
+    (0,_nestjs_common__rspack_import_0.UseInterceptors)((0,_nestjs_platform_express__rspack_import_2.FileFieldsInterceptor)([
         {
             name: 'files',
             maxCount: 5
         }
     ])),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_param(3, (0,_nestjs_common__rspack_import_0.UploadedFiles)()),
     _ts_metadata("design:type", Function),
@@ -373,7 +445,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Patch)('messages/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -386,7 +458,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Delete)('messages/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -397,7 +469,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('messages/:id/reactions'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -410,7 +482,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('files/:id'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(2, (0,_nestjs_common__rspack_import_0.Res)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -423,7 +495,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('channels/:id/join-voice'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -434,7 +506,7 @@ _ts_decorate([
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Post)('channels/:id/leave-voice'),
     _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -444,7 +516,7 @@ _ts_decorate([
 ], AppController.prototype, "leaveVoice", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('dms'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String
@@ -453,7 +525,7 @@ _ts_decorate([
 ], AppController.prototype, "dms", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('dms/:partnerId'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('partnerId')),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -464,7 +536,7 @@ _ts_decorate([
 ], AppController.prototype, "dmHistory", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Patch)('dms/:partnerId/read'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('partnerId')),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
@@ -474,20 +546,62 @@ _ts_decorate([
     _ts_metadata("design:returntype", void 0)
 ], AppController.prototype, "readDm", null);
 _ts_decorate([
-    (0,_nestjs_common__rspack_import_0.Post)('friends/:userId'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
-    _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    (0,_nestjs_common__rspack_import_0.Get)('friends/requests'),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "friendRequests", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Post)('friends/requests'),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_param(1, (0,_nestjs_common__rspack_import_0.Body)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        Object
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "sendFriendRequest", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Delete)('friends/requests/:id'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
         String
     ]),
     _ts_metadata("design:returntype", void 0)
-], AppController.prototype, "addFriend", null);
+], AppController.prototype, "cancelFriendRequest", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Post)('friends/requests/:id/accept'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "acceptFriendRequest", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Post)('friends/requests/:id/decline'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "declineFriendRequest", null);
 _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Delete)('friends/:userId'),
-    _ts_param(0, (0,_user_tag_decorator__rspack_import_3.UserTag)()),
-    _ts_param(1, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
         String,
@@ -495,32 +609,91 @@ _ts_decorate([
     ]),
     _ts_metadata("design:returntype", void 0)
 ], AppController.prototype, "removeFriend", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Get)('blocks'),
+    _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "blocked", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Put)('blocks/:userId'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "block", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Delete)('blocks/:userId'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('userId')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "unblock", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Patch)('collectives/:id'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String,
+        Object
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "updateCollective", null);
+_ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Post)('collectives/:id/members'),
+    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)('id')),
+    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
+    _ts_param(2, (0,_nestjs_common__rspack_import_0.Body)()),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        String,
+        String,
+        Object
+    ]),
+    _ts_metadata("design:returntype", void 0)
+], AppController.prototype, "addMember", null);
 AppController = _ts_decorate([
     (0,_nestjs_common__rspack_import_0.Controller)('api'),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
-        typeof _chat_service__rspack_import_2.ChatService === "undefined" ? Object : _chat_service__rspack_import_2.ChatService
+        typeof _chat_service__rspack_import_3.ChatService === "undefined" ? Object : _chat_service__rspack_import_3.ChatService,
+        typeof _social_service__rspack_import_1.SocialService === "undefined" ? Object : _social_service__rspack_import_1.SocialService
     ])
 ], AppController);
 
 
 },
-4(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/app.module.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppModule: () => (AppModule)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _app_controller__rspack_import_2 = __webpack_require__(5);
-/* import */ var _chat_service__rspack_import_3 = __webpack_require__(7);
-/* import */ var _kafka_service__rspack_import_4 = __webpack_require__(18);
-/* import */ var _prisma_service__rspack_import_5 = __webpack_require__(11);
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__(20);
-/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__(24);
-/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__(21);
+/* import */ var _app_controller__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/app.controller.ts");
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+/* import */ var _kafka_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _prisma_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/request-logging.interceptor.ts");
+/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
+/* import */ var _social_service__rspack_import_9 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -534,6 +707,7 @@ function _ts_decorate(decorators, target, key, desc) {
     }
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 }
+
 
 
 
@@ -557,6 +731,7 @@ AppModule = _ts_decorate([
             _prisma_service__rspack_import_5.PrismaService,
             _auth_check_service__rspack_import_6.UserCheckService,
             _presence_reader_service__rspack_import_8.PresenceReader,
+            _social_service__rspack_import_9.SocialService,
             {
                 provide: _nestjs_core__rspack_import_1.APP_INTERCEPTOR,
                 useClass: _request_logging_interceptor__rspack_import_7.RequestLoggingInterceptor
@@ -567,15 +742,15 @@ AppModule = _ts_decorate([
 
 
 },
-20(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/auth-check.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserCheckService: () => (UserCheckService),
   parseId: () => (parseId)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_service__rspack_import_1 = __webpack_require__(11);
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -643,23 +818,23 @@ UserCheckService = _ts_decorate([
 
 
 },
-7(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/chat.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   ChatService: () => (ChatService)
 });
-/* import */ var crypto__rspack_import_0 = __webpack_require__(8);
+/* import */ var crypto__rspack_import_0 = __webpack_require__("crypto");
 /* import */ var crypto__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_0);
-/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_1);
-/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__(9);
+/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__("node:fs/promises");
 /* import */ var node_fs_promises__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(node_fs_promises__rspack_import_2);
-/* import */ var node_path__rspack_import_3 = __webpack_require__(10);
+/* import */ var node_path__rspack_import_3 = __webpack_require__("node:path");
 /* import */ var node_path__rspack_import_3_default = /*#__PURE__*/__webpack_require__.n(node_path__rspack_import_3);
-/* import */ var _prisma_service__rspack_import_4 = __webpack_require__(11);
-/* import */ var _kafka_service__rspack_import_5 = __webpack_require__(18);
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__(20);
-/* import */ var _presence_reader_service__rspack_import_7 = __webpack_require__(21);
+/* import */ var _prisma_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _kafka_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _presence_reader_service__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -706,7 +881,7 @@ class chat_service_log {
         this.logger.log(`======== ${place}==================`);
     }
 }
-const randomCode = ()=>(0,crypto__rspack_import_0.randomBytes)(6).toString('base64url');
+const randomCode = ()=>(0,crypto__rspack_import_0.randomBytes)(24).toString('base64url');
 function shortAgo(d) {
     const mins = Math.floor((Date.now() - d.getTime()) / 60_000);
     if (mins < 1) return 'now';
@@ -1228,6 +1403,121 @@ class ChatService {
         });
         return {
             code: invite.code
+        };
+    }
+    async Direct_addMember(collectiveId, targetUserId, userTagId) {
+        const uid = await this.uid(userTagId);
+        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const target = await this.targetUser(targetUserId, 'userId');
+        const guild = await this.prisma.guild.findUnique({
+            where: {
+                guildId: gid
+            }
+        });
+        if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
+        if (guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can add members');
+        const existing = await this.prisma.member.findUnique({
+            where: {
+                guildId_userId: {
+                    guildId: gid,
+                    userId: target
+                }
+            }
+        });
+        if (!existing) {
+            await this.prisma.$transaction(async (tx)=>{
+                const updated = await tx.guild.updateMany({
+                    where: {
+                        guildId: gid,
+                        memberCount: {
+                            lt: 20
+                        }
+                    },
+                    data: {
+                        memberCount: {
+                            increment: 1
+                        }
+                    }
+                });
+                if (updated.count !== 1) throw new _nestjs_common__rspack_import_1.ConflictException(`${guild.name} is full (20/20)`);
+                await tx.member.create({
+                    data: {
+                        guildId: gid,
+                        userId: target
+                    }
+                });
+            });
+        }
+        const members = await this.prisma.member.findMany({
+            where: {
+                guildId: gid
+            },
+            select: {
+                userId: true
+            }
+        });
+        await this.publishMembership(members.map((m)=>m.userId));
+        return this.shapeCollective(await this.prisma.guild.findUniqueOrThrow({
+            where: {
+                guildId: gid
+            }
+        }));
+    }
+    async Direct_removeMember(collectiveId, targetUserId, userTagId) {
+        const uid = await this.uid(userTagId);
+        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const target = await this.targetUser(targetUserId, 'userId');
+        const guild = await this.prisma.guild.findUnique({
+            where: {
+                guildId: gid
+            }
+        });
+        if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
+        if (guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can remove members');
+        if (target === uid) throw new _nestjs_common__rspack_import_1.BadRequestException('The owner cannot be removed. Delete the collective instead.');
+        const existing = await this.prisma.member.findUnique({
+            where: {
+                guildId_userId: {
+                    guildId: gid,
+                    userId: target
+                }
+            }
+        });
+        if (!existing) throw new _nestjs_common__rspack_import_1.NotFoundException('User is not a member of this collective');
+        await this.prisma.$transaction([
+            this.prisma.member.delete({
+                where: {
+                    guildId_userId: {
+                        guildId: gid,
+                        userId: target
+                    }
+                }
+            }),
+            this.prisma.guild.update({
+                where: {
+                    guildId: gid
+                },
+                data: {
+                    memberCount: {
+                        decrement: 1
+                    }
+                }
+            })
+        ]);
+        const members = await this.prisma.member.findMany({
+            where: {
+                guildId: gid
+            },
+            select: {
+                userId: true
+            }
+        });
+        await this.publishMembership([
+            target,
+            ...members.map((m)=>m.userId)
+        ]);
+        return {
+            ok: true
         };
     }
     async joinByInvite(token, userTagId) {
@@ -2078,14 +2368,14 @@ ChatService = _ts_decorate([
 
 
 },
-18(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/kafka.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   KafkaService: () => (KafkaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var kafkajs__rspack_import_1 = __webpack_require__(19);
+/* import */ var kafkajs__rspack_import_1 = __webpack_require__("kafkajs");
 /* import */ var kafkajs__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(kafkajs__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2174,14 +2464,14 @@ KafkaService = _ts_decorate([
 
 
 },
-21(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/presence-reader.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PresenceReader: () => (PresenceReader)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var ioredis__rspack_import_1 = __webpack_require__(22);
+/* import */ var ioredis__rspack_import_1 = __webpack_require__("ioredis");
 /* import */ var ioredis__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(ioredis__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2248,16 +2538,16 @@ PresenceReader = _ts_decorate([
 
 
 },
-11(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/prisma.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PrismaService: () => (PrismaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__(12);
+/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__("@prisma/adapter-pg");
 /* import */ var _prisma_adapter_pg__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_prisma_adapter_pg__rspack_import_1);
-/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__(13);
+/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__("./generated/prisma/client.ts");
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -2303,16 +2593,16 @@ PrismaService = _ts_decorate([
 
 
 },
-24(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/request-logging.interceptor.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   RequestLoggingInterceptor: () => (RequestLoggingInterceptor)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__(25);
+/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__("rxjs/operators");
 /* import */ var rxjs_operators__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(rxjs_operators__rspack_import_1);
-/* import */ var crypto__rspack_import_2 = __webpack_require__(8);
+/* import */ var crypto__rspack_import_2 = __webpack_require__("crypto");
 /* import */ var crypto__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_2);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2399,12 +2689,612 @@ RequestLoggingInterceptor = _ts_decorate([
 
 
 },
-23(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/social.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+__webpack_require__.r(__webpack_exports__);
+__webpack_require__.d(__webpack_exports__, {
+  SocialService: () => (SocialService)
+});
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _kafka_service__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _auth_check_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _presence_reader_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
+/* import */ var _chat_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+function _define_property(obj, key, value) {
+    if (key in obj) {
+        Object.defineProperty(obj, key, {
+            value: value,
+            enumerable: true,
+            configurable: true,
+            writable: true
+        });
+    } else obj[key] = value;
+    return obj;
+}
+function _ts_decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
+        r = Reflect.decorate(decorators, target, key, desc);
+    } else {
+        for(var i = decorators.length - 1; i >= 0; i--){
+            if (d = decorators[i]) {
+                r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+            }
+        }
+    }
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function _ts_metadata(metadataKey, metadataValue) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") {
+        return Reflect.metadata(metadataKey, metadataValue);
+    }
+}
+// social.service.ts
+// Friend requests, blocks, collective rename and member management.
+// Uses your real models (User.userId, Guild, Member, Friendship both ways) and your Kafka 'membership' topic.
+// Needs the FriendRequest and Block models (see social.schema-additions.prisma).
+
+
+
+
+
+
+const OK = {
+    ok: true
+};
+const MAX_MEMBERS = 20; // same limit as ChatService
+const s = (v)=>v == null ? undefined : String(v);
+class SocialService {
+    // ---------- helpers ----------
+    async uid(tag) {
+        return (await this.userCheck.requireUser(tag)).userId;
+    }
+    async target(id, name = 'userId') {
+        const userId = (0,_auth_check_service__rspack_import_3.parseId)(id, name);
+        const user = await this.prisma.user.findUnique({
+            where: {
+                userId
+            },
+            select: {
+                userId: true
+            }
+        });
+        if (!user) throw new _nestjs_common__rspack_import_0.NotFoundException('User not found');
+        return userId;
+    }
+    // the shape of the roster / contacts users, so the frontend can reuse its components
+    async publicUsers(ids) {
+        const users = await this.prisma.user.findMany({
+            where: {
+                userId: {
+                    in: ids
+                }
+            },
+            select: {
+                userId: true,
+                username: true,
+                avatarUrl: true,
+                roleTitle: true,
+                currentActivity: true
+            }
+        });
+        const statuses = await this.presence.statuses(ids);
+        return new Map(users.map((u)=>[
+                u.userId,
+                {
+                    id: s(u.userId),
+                    username: u.username,
+                    name: u.username,
+                    avatarUrl: u.avatarUrl,
+                    roleTitle: u.roleTitle,
+                    currentActivity: u.currentActivity,
+                    status: statuses.get(String(u.userId)) ?? 'offline'
+                }
+            ]));
+    }
+    async areFriends(a, b) {
+        return !!await this.prisma.friendship.findFirst({
+            where: {
+                OR: [
+                    {
+                        userId: a,
+                        friendId: b
+                    },
+                    {
+                        userId: b,
+                        friendId: a
+                    }
+                ]
+            }
+        });
+    }
+    async blockedEitherWay(a, b) {
+        return !!await this.prisma.block.findFirst({
+            where: {
+                OR: [
+                    {
+                        blockerId: a,
+                        blockedId: b
+                    },
+                    {
+                        blockerId: b,
+                        blockedId: a
+                    }
+                ]
+            }
+        });
+    }
+    // same 'membership' event as ChatService.publishMembership: the gateway sends MEMBERSHIP_UPDATE to these users
+    // and the frontend's resync() then fetches requests, blocks, contacts and collectives again
+    async notify(userIds) {
+        const ids = [
+            ...new Set(userIds)
+        ];
+        const users = await this.prisma.user.findMany({
+            where: {
+                userId: {
+                    in: ids
+                }
+            },
+            select: {
+                userId: true,
+                userTagId: true
+            }
+        });
+        await Promise.all(users.map((u)=>this.kafka.publish('membership', `user:${u.userId}`, {
+                user_id: String(u.userId),
+                user_tag_id: u.userTagId
+            })));
+    }
+    // ---------- friend requests ----------
+    async getFriendRequests(tag) {
+        const me = await this.uid(tag);
+        const [incoming, outgoing] = await Promise.all([
+            this.prisma.friendRequest.findMany({
+                where: {
+                    toId: me,
+                    status: 'PENDING'
+                },
+                orderBy: {
+                    createdAt: 'desc'
+                }
+            }),
+            this.prisma.friendRequest.findMany({
+                where: {
+                    fromId: me,
+                    status: 'PENDING'
+                },
+                orderBy: {
+                    createdAt: 'desc'
+                }
+            })
+        ]);
+        const users = await this.publicUsers([
+            ...incoming.map((r)=>r.fromId),
+            ...outgoing.map((r)=>r.toId)
+        ]);
+        return {
+            incoming: incoming.flatMap((r)=>users.has(r.fromId) ? [
+                    {
+                        id: s(r.requestId),
+                        createdAt: r.createdAt.toISOString(),
+                        from: users.get(r.fromId)
+                    }
+                ] : []),
+            outgoing: outgoing.flatMap((r)=>users.has(r.toId) ? [
+                    {
+                        id: s(r.requestId),
+                        createdAt: r.createdAt.toISOString(),
+                        to: users.get(r.toId)
+                    }
+                ] : [])
+        };
+    }
+    async sendFriendRequest(tag, userId) {
+        const me = await this.uid(tag);
+        const other = await this.target(userId);
+        if (other === me) throw new _nestjs_common__rspack_import_0.BadRequestException('Cannot friend self');
+        // same text for both directions: never tell who blocked whom
+        if (await this.blockedEitherWay(me, other)) throw new _nestjs_common__rspack_import_0.ForbiddenException('You cannot send a request to this user');
+        if (await this.areFriends(me, other)) throw new _nestjs_common__rspack_import_0.ConflictException('You are already friends');
+        // they already asked me: sending one back means yes
+        const reverse = await this.prisma.friendRequest.findFirst({
+            where: {
+                fromId: other,
+                toId: me,
+                status: 'PENDING'
+            }
+        });
+        if (reverse) {
+            await this.acceptFriendRequest(tag, String(reverse.requestId));
+            return {
+                id: s(reverse.requestId),
+                createdAt: reverse.createdAt.toISOString(),
+                accepted: true
+            };
+        }
+        const duplicate = await this.prisma.friendRequest.findFirst({
+            where: {
+                fromId: me,
+                toId: other,
+                status: 'PENDING'
+            }
+        });
+        if (duplicate) throw new _nestjs_common__rspack_import_0.ConflictException('Request already sent');
+        // optional: refuse for 24h after a decline (look for a DECLINED request me -> other with resolvedAt > now - 24h)
+        let created;
+        try {
+            created = await this.prisma.friendRequest.create({
+                data: {
+                    fromId: me,
+                    toId: other
+                }
+            });
+        } catch  {
+            throw new _nestjs_common__rspack_import_0.ConflictException('Request already sent'); // lost a race against the one-pending-per-pair index
+        }
+        await this.notify([
+            me,
+            other
+        ]);
+        return {
+            id: s(created.requestId),
+            createdAt: created.createdAt.toISOString(),
+            accepted: false
+        };
+    }
+    // sender only: for anyone else the request does not exist
+    async cancelFriendRequest(tag, requestId) {
+        const me = await this.uid(tag);
+        const request = await this.prisma.friendRequest.findFirst({
+            where: {
+                requestId: (0,_auth_check_service__rspack_import_3.parseId)(requestId, 'requestId'),
+                fromId: me,
+                status: 'PENDING'
+            }
+        });
+        if (!request) throw new _nestjs_common__rspack_import_0.NotFoundException('Request not found');
+        await this.prisma.friendRequest.update({
+            where: {
+                requestId: request.requestId
+            },
+            data: {
+                status: 'CANCELLED',
+                resolvedAt: new Date()
+            }
+        });
+        await this.notify([
+            request.fromId,
+            request.toId
+        ]);
+        return OK;
+    }
+    // recipient only. ChatService.addFriend already does the friendship rows (both ways) and the DM channel;
+    // it is idempotent, so a retry after a failure is safe
+    async acceptFriendRequest(tag, requestId) {
+        const me = await this.uid(tag);
+        const request = await this.prisma.friendRequest.findFirst({
+            where: {
+                requestId: (0,_auth_check_service__rspack_import_3.parseId)(requestId, 'requestId'),
+                toId: me,
+                status: 'PENDING'
+            }
+        });
+        if (!request) throw new _nestjs_common__rspack_import_0.NotFoundException('Request not found');
+        if (await this.blockedEitherWay(request.fromId, me)) throw new _nestjs_common__rspack_import_0.ForbiddenException('You cannot accept this request');
+        await this.chat.addFriend(tag, String(request.fromId));
+        await this.prisma.friendRequest.update({
+            where: {
+                requestId: request.requestId
+            },
+            data: {
+                status: 'ACCEPTED',
+                resolvedAt: new Date()
+            }
+        });
+        await this.notify([
+            request.fromId,
+            me
+        ]);
+        return OK;
+    }
+    // recipient only: the sender is notified too, and their card returns to "Add friend"
+    async declineFriendRequest(tag, requestId) {
+        const me = await this.uid(tag);
+        const request = await this.prisma.friendRequest.findFirst({
+            where: {
+                requestId: (0,_auth_check_service__rspack_import_3.parseId)(requestId, 'requestId'),
+                toId: me,
+                status: 'PENDING'
+            }
+        });
+        if (!request) throw new _nestjs_common__rspack_import_0.NotFoundException('Request not found');
+        await this.prisma.friendRequest.update({
+            where: {
+                requestId: request.requestId
+            },
+            data: {
+                status: 'DECLINED',
+                resolvedAt: new Date()
+            }
+        });
+        await this.notify([
+            request.fromId,
+            me
+        ]);
+        return OK;
+    }
+    // the DM channel and its history stay; assertFriends then refuses new DM traffic
+    removeFriend(tag, userId) {
+        return this.chat.removeFriend(tag, userId);
+    }
+    // ---------- blocks ----------
+    // blocking deletes the friendship, and every DM route in ChatService starts with assertFriends,
+    // so a blocked user cannot read or send DMs without any change there.
+    async getBlocked(tag) {
+        const me = await this.uid(tag);
+        const rows = await this.prisma.block.findMany({
+            where: {
+                blockerId: me
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+        const users = await this.publicUsers(rows.map((r)=>r.blockedId));
+        return rows.flatMap((r)=>users.has(r.blockedId) ? [
+                users.get(r.blockedId)
+            ] : []);
+    }
+    async blockUser(tag, userId) {
+        const me = await this.uid(tag);
+        const other = await this.target(userId);
+        if (other === me) throw new _nestjs_common__rspack_import_0.BadRequestException('Cannot block self');
+        await this.prisma.$transaction([
+            this.prisma.block.upsert({
+                where: {
+                    blockerId_blockedId: {
+                        blockerId: me,
+                        blockedId: other
+                    }
+                },
+                update: {},
+                create: {
+                    blockerId: me,
+                    blockedId: other
+                }
+            }),
+            this.prisma.friendship.deleteMany({
+                where: {
+                    OR: [
+                        {
+                            userId: me,
+                            friendId: other
+                        },
+                        {
+                            userId: other,
+                            friendId: me
+                        }
+                    ]
+                }
+            }),
+            this.prisma.friendRequest.updateMany({
+                where: {
+                    status: 'PENDING',
+                    OR: [
+                        {
+                            fromId: me,
+                            toId: other
+                        },
+                        {
+                            fromId: other,
+                            toId: me
+                        }
+                    ]
+                },
+                data: {
+                    status: 'CANCELLED',
+                    resolvedAt: new Date()
+                }
+            })
+        ]);
+        await this.notify([
+            me,
+            other
+        ]);
+        return OK;
+    }
+    async unblockUser(tag, userId) {
+        const me = await this.uid(tag);
+        const other = (0,_auth_check_service__rspack_import_3.parseId)(userId, 'userId');
+        await this.prisma.block.deleteMany({
+            where: {
+                blockerId: me,
+                blockedId: other
+            }
+        }); // idempotent
+        await this.notify([
+            me
+        ]);
+        return OK;
+    }
+    // ---------- collective: update + members ----------
+    async ownedGuild(tag, collectiveId) {
+        const me = await this.uid(tag);
+        const guildId = (0,_auth_check_service__rspack_import_3.parseId)(collectiveId, 'collectiveId');
+        const guild = await this.prisma.guild.findUnique({
+            where: {
+                guildId
+            }
+        });
+        if (!guild) throw new _nestjs_common__rspack_import_0.NotFoundException('Collective not found');
+        const member = await this.prisma.member.findUnique({
+            where: {
+                guildId_userId: {
+                    guildId,
+                    userId: me
+                }
+            }
+        });
+        if (!member) throw new _nestjs_common__rspack_import_0.ForbiddenException('Not a member of this collective');
+        if (guild.ownerId !== me) throw new _nestjs_common__rspack_import_0.ForbiddenException('Only the owner can do this');
+        return {
+            me,
+            guild
+        };
+    }
+    async memberIds(guildId) {
+        const rows = await this.prisma.member.findMany({
+            where: {
+                guildId
+            },
+            select: {
+                userId: true
+            }
+        });
+        return rows.map((r)=>r.userId);
+    }
+    // same shape as ChatService.shapeCollective
+    shapeCollective(g) {
+        return {
+            id: s(g.guildId),
+            name: g.name,
+            iconUrl: g.iconUrl ?? null,
+            ownerId: s(g.ownerId),
+            memberCount: g.memberCount,
+            maxMembers: MAX_MEMBERS
+        };
+    }
+    async updateCollective(tag, collectiveId, name) {
+        const { guild } = await this.ownedGuild(tag, collectiveId);
+        const clean = String(name ?? '').trim();
+        if (!clean || clean.length > 50) throw new _nestjs_common__rspack_import_0.BadRequestException('Collective name must be 1-50 characters');
+        const updated = await this.prisma.guild.update({
+            where: {
+                guildId: guild.guildId
+            },
+            data: {
+                name: clean
+            }
+        });
+        await this.notify(await this.memberIds(guild.guildId));
+        return this.shapeCollective(updated);
+    }
+    // owner adds one of their friends; the capacity check and the increment are one atomic update (as in joinByInvite)
+    async addCollectiveMember(tag, collectiveId, userId) {
+        const { me, guild } = await this.ownedGuild(tag, collectiveId);
+        const other = await this.target(userId);
+        if (other === me) throw new _nestjs_common__rspack_import_0.ConflictException('Already a member');
+        if (!await this.areFriends(me, other)) throw new _nestjs_common__rspack_import_0.ForbiddenException('You can only add your friends');
+        if (await this.blockedEitherWay(me, other)) throw new _nestjs_common__rspack_import_0.ForbiddenException('You cannot add this user');
+        const existing = await this.prisma.member.findUnique({
+            where: {
+                guildId_userId: {
+                    guildId: guild.guildId,
+                    userId: other
+                }
+            }
+        });
+        if (existing) throw new _nestjs_common__rspack_import_0.ConflictException('Already a member');
+        await this.prisma.$transaction(async (tx)=>{
+            const updated = await tx.guild.updateMany({
+                where: {
+                    guildId: guild.guildId,
+                    memberCount: {
+                        lt: MAX_MEMBERS
+                    }
+                },
+                data: {
+                    memberCount: {
+                        increment: 1
+                    }
+                }
+            });
+            if (updated.count !== 1) throw new _nestjs_common__rspack_import_0.ConflictException(`${guild.name} is full (${MAX_MEMBERS}/${MAX_MEMBERS})`);
+            await tx.member.create({
+                data: {
+                    guildId: guild.guildId,
+                    userId: other
+                }
+            });
+        });
+        await this.notify(await this.memberIds(guild.guildId));
+        return OK;
+    }
+    async removeCollectiveMember(tag, collectiveId, userId) {
+        const { guild } = await this.ownedGuild(tag, collectiveId);
+        const other = (0,_auth_check_service__rspack_import_3.parseId)(userId, 'userId');
+        if (other === guild.ownerId) throw new _nestjs_common__rspack_import_0.BadRequestException('The owner cannot be removed. Delete the collective instead.');
+        const existing = await this.prisma.member.findUnique({
+            where: {
+                guildId_userId: {
+                    guildId: guild.guildId,
+                    userId: other
+                }
+            }
+        });
+        if (!existing) throw new _nestjs_common__rspack_import_0.NotFoundException('Not a member');
+        await this.prisma.$transaction([
+            this.prisma.member.delete({
+                where: {
+                    guildId_userId: {
+                        guildId: guild.guildId,
+                        userId: other
+                    }
+                }
+            }),
+            this.prisma.guild.update({
+                where: {
+                    guildId: guild.guildId
+                },
+                data: {
+                    memberCount: {
+                        decrement: 1
+                    }
+                }
+            })
+        ]);
+        // the removed user is told too: their client fetches the collectives again and drops this one
+        await this.notify([
+            other,
+            ...await this.memberIds(guild.guildId)
+        ]);
+        return OK;
+    }
+    constructor(prisma, kafka, userCheck, presence, chat){
+        _define_property(this, "prisma", void 0);
+        _define_property(this, "kafka", void 0);
+        _define_property(this, "userCheck", void 0);
+        _define_property(this, "presence", void 0);
+        _define_property(this, "chat", void 0);
+        this.prisma = prisma;
+        this.kafka = kafka;
+        this.userCheck = userCheck;
+        this.presence = presence;
+        this.chat = chat;
+    }
+}
+SocialService = _ts_decorate([
+    (0,_nestjs_common__rspack_import_0.Injectable)(),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        typeof _prisma_service__rspack_import_1.PrismaService === "undefined" ? Object : _prisma_service__rspack_import_1.PrismaService,
+        typeof _kafka_service__rspack_import_2.KafkaService === "undefined" ? Object : _kafka_service__rspack_import_2.KafkaService,
+        typeof _auth_check_service__rspack_import_3.UserCheckService === "undefined" ? Object : _auth_check_service__rspack_import_3.UserCheckService,
+        typeof _presence_reader_service__rspack_import_4.PresenceReader === "undefined" ? Object : _presence_reader_service__rspack_import_4.PresenceReader,
+        typeof _chat_service__rspack_import_5.ChatService === "undefined" ? Object : _chat_service__rspack_import_5.ChatService
+    ])
+], SocialService);
+
+
+},
+"./apps/chatsystem/src/user-tag.decorator.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserTag: () => (UserTag)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
 
 const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data, ctx)=>{
@@ -2417,17 +3307,18 @@ const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data,
 
 
 },
-13(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/client.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   $Enums: () => (/* reexport module object */ _enums__rspack_import_2),
   ChannelType: () => (/* reexport safe */ _enums__rspack_import_2.ChannelType),
+  FriendRequestStatus: () => (/* reexport safe */ _enums__rspack_import_2.FriendRequestStatus),
   Prisma: () => (/* reexport module object */ _internal_prismaNamespace__rspack_import_1),
   PrismaClient: () => (PrismaClient)
 });
-/* import */ var _internal_class__rspack_import_0 = __webpack_require__(14);
-/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__(16);
-/* import */ var _enums__rspack_import_2 = __webpack_require__(17);
+/* import */ var _internal_class__rspack_import_0 = __webpack_require__("./generated/prisma/internal/class.ts");
+/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__("./generated/prisma/internal/prismaNamespace.ts");
+/* import */ var _enums__rspack_import_2 = __webpack_require__("./generated/prisma/enums.ts");
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
 /*
@@ -2458,10 +3349,11 @@ __webpack_require__.d(__webpack_exports__, {
 
 
 },
-17(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/enums.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
-  ChannelType: () => (ChannelType)
+  ChannelType: () => (ChannelType),
+  FriendRequestStatus: () => (FriendRequestStatus)
 });
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -2474,15 +3366,21 @@ __webpack_require__.d(__webpack_exports__, {
     VOICE: 'VOICE',
     CATEGORY: 'CATEGORY'
 };
+const FriendRequestStatus = {
+    PENDING: 'PENDING',
+    ACCEPTED: 'ACCEPTED',
+    DECLINED: 'DECLINED',
+    CANCELLED: 'CANCELLED'
+};
 
 
 },
-14(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/internal/class.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   getPrismaClientClass: () => (getPrismaClientClass)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(15);
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -2498,7 +3396,7 @@ const config = {
     "clientVersion": "7.10.1",
     "engineVersion": "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
     "activeProvider": "postgresql",
-    "inlineSchema": "generator client {\n  provider            = \"prisma-client\"\n  output              = \"../../../services/chat_system/src/generated/prisma\"\n  moduleFormat        = \"cjs\"\n  importFileExtension = \"\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  schemas  = [\"chat\"]\n}\n\nenum ChannelType {\n  TEXT\n  VOICE\n  CATEGORY\n\n  @@schema(\"chat\")\n}\n\n// Minimal stub. Real user table belongs to the larger project.\nmodel User {\n  userId          BigInt                @id @default(autoincrement()) @map(\"user_id\")\n  userTagId       String?               @unique @map(\"user_tag_id\")\n  username        String                @unique\n  avatarUrl       String?               @map(\"avatar_url\")\n  roleTitle       String?               @map(\"role_title\")\n  currentActivity String?               @map(\"current_activity\")\n  lastPresence    String?               @map(\"last_presence\") // online | idle | dnd | offline\n  guilds          Guild[]               @relation(\"GuildOwner\")\n  members         Member[]\n  messages        Message[]\n  friendships     Friendship[]          @relation(\"FriendshipUser\")\n  friendOf        Friendship[]          @relation(\"FriendshipFriend\")\n  dmChannels      DirectChannelMember[]\n  invitesCreated  Invite[]\n\n  @@map(\"user\")\n  @@schema(\"chat\")\n}\n\nmodel Guild {\n  guildId     BigInt    @id @default(autoincrement()) @map(\"guild_id\")\n  name        String\n  iconUrl     String?   @map(\"icon_url\")\n  ownerId     BigInt    @map(\"owner_id\")\n  memberCount Int       @default(0) @map(\"member_count\")\n  owner       User      @relation(\"GuildOwner\", fields: [ownerId], references: [userId])\n  channels    Channel[]\n  members     Member[]\n  roles       Role[]\n  invites     Invite[]\n\n  @@index([ownerId])\n  @@map(\"guild\")\n  @@schema(\"chat\")\n}\n\nmodel Channel {\n  // Shared BIGSERIAL sequence with DirectChannel: both tables hand out ids\n  // from the same generator so Message.channel_id can reference either one.\n  channelId  BigInt      @id @default(autoincrement()) @map(\"channel_id\")\n  guildId    BigInt      @map(\"guild_id\")\n  name       String\n  topic      String?\n  icon       String?\n  capacity   Int         @default(100)\n  type       ChannelType @default(TEXT)\n  categoryId BigInt?     @map(\"category_id\")\n  position   Int         @default(0)\n  guild      Guild       @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  category   Channel?    @relation(\"Category\", fields: [categoryId], references: [channelId], onDelete: SetNull)\n  children   Channel[]   @relation(\"Category\")\n  messages   Message[]   @relation(\"ChannelMessages\")\n\n  @@index([guildId, position])\n  @@map(\"channel\")\n  @@schema(\"chat\")\n}\n\nmodel Member {\n  guildId        BigInt   @map(\"guild_id\")\n  userId         BigInt   @map(\"user_id\")\n  nickname       String?\n  roleIds        Json     @default(\"[]\") @map(\"role_ids\")\n  joinedAt       DateTime @default(now()) @map(\"joined_at\")\n  voiceChannelId BigInt?  @map(\"voice_channel_id\")\n  guild          Guild    @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  user           User     @relation(fields: [userId], references: [userId], onDelete: Cascade)\n\n  @@id([guildId, userId])\n  @@index([userId])\n  @@map(\"member\")\n  @@schema(\"chat\")\n}\n\nmodel Role {\n  roleId      BigInt @id @default(autoincrement()) @map(\"role_id\")\n  guildId     BigInt @map(\"guild_id\")\n  name        String\n  permissions BigInt @default(0)\n  position    Int    @default(0)\n  guild       Guild  @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n\n  @@index([guildId])\n  @@map(\"role\")\n  @@schema(\"chat\")\n}\n\nmodel Message {\n  messageId   BigInt    @id @default(autoincrement()) @map(\"message_id\")\n  channelId   BigInt?   @map(\"channel_id\")\n  dmChannelId BigInt?   @map(\"dm_channel_id\")\n  authorId    BigInt    @map(\"author_id\")\n  content     String\n  embeds      Json?\n  attachments Json?\n  createdAt   DateTime  @default(now()) @map(\"created_at\")\n  editedAt    DateTime? @map(\"edited_at\")\n\n  channel   Channel?       @relation(\"ChannelMessages\", fields: [channelId], references: [channelId], onDelete: Cascade, map: \"message_channel_id_fkey\")\n  dmChannel DirectChannel? @relation(\"DmChannelMessages\", fields: [dmChannelId], references: [channelId], onDelete: Cascade, map: \"message_dm_channel_id_fkey\")\n  author    User           @relation(fields: [authorId], references: [userId])\n\n  @@index([channelId, messageId])\n  @@index([dmChannelId, messageId])\n  @@map(\"message\")\n  @@schema(\"chat\")\n}\n\nmodel Friendship {\n  userId    BigInt   @map(\"user_id\")\n  friendId  BigInt   @map(\"friend_id\")\n  createdAt DateTime @default(now()) @map(\"created_at\")\n  user      User     @relation(\"FriendshipUser\", fields: [userId], references: [userId], onDelete: Cascade)\n  friend    User     @relation(\"FriendshipFriend\", fields: [friendId], references: [userId], onDelete: Cascade)\n\n  @@id([userId, friendId])\n  @@index([friendId])\n  @@map(\"friendship\")\n  @@schema(\"chat\")\n}\n\nmodel Invite {\n  inviteId    BigInt    @id @default(autoincrement()) @map(\"invite_id\")\n  guildId     BigInt    @map(\"guild_id\")\n  code        String    @unique\n  createdById BigInt    @map(\"created_by_id\")\n  createdAt   DateTime  @default(now()) @map(\"created_at\")\n  expiresAt   DateTime? @map(\"expires_at\")\n  guild       Guild     @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  createdBy   User      @relation(fields: [createdById], references: [userId])\n\n  @@index([guildId])\n  @@map(\"invite\")\n  @@schema(\"chat\")\n}\n\n// DM channels are just channels with no guild; membership is explicit.\n// Shares the \"channel_channel_id_seq\" sequence with Channel (see above).\nmodel DirectChannel {\n  channelId BigInt                @id @default(autoincrement()) @map(\"channel_id\")\n  userA     BigInt                @map(\"user_a\")\n  userB     BigInt                @map(\"user_b\")\n  createdAt DateTime              @default(now()) @map(\"created_at\")\n  members   DirectChannelMember[]\n  messages  Message[]             @relation(\"DmChannelMessages\")\n\n  @@unique([userA, userB])\n  @@map(\"direct_channel\")\n  @@schema(\"chat\")\n}\n\nmodel DirectChannelMember {\n  channelId         BigInt        @map(\"channel_id\")\n  userId            BigInt        @map(\"user_id\")\n  lastReadMessageId BigInt?       @map(\"last_read_message_id\")\n  channel           DirectChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)\n  user              User          @relation(fields: [userId], references: [userId], onDelete: Cascade)\n\n  @@id([channelId, userId])\n  @@index([userId])\n  @@index([channelId])\n  @@map(\"direct_channel_member\")\n  @@schema(\"chat\")\n}\n",
+    "inlineSchema": "generator client {\n  provider            = \"prisma-client\"\n  output              = \"../../../services/chat_system/src/generated/prisma\"\n  moduleFormat        = \"cjs\"\n  importFileExtension = \"\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  schemas  = [\"chat\"]\n}\n\nenum ChannelType {\n  TEXT\n  VOICE\n  CATEGORY\n\n  @@schema(\"chat\")\n}\n\nenum FriendRequestStatus {\n  PENDING\n  ACCEPTED\n  DECLINED\n  CANCELLED\n\n  @@schema(\"chat\")\n}\n\nmodel User {\n  userId          BigInt                @id @default(autoincrement()) @map(\"user_id\")\n  userTagId       String?               @unique @map(\"user_tag_id\")\n  username        String                @unique\n  avatarUrl       String?               @map(\"avatar_url\")\n  roleTitle       String?               @map(\"role_title\")\n  currentActivity String?               @map(\"current_activity\")\n  lastPresence    String?               @map(\"last_presence\")\n  guilds          Guild[]               @relation(\"GuildOwner\")\n  members         Member[]\n  messages        Message[]\n  reactions       Reaction[]\n  friendships     Friendship[]          @relation(\"FriendshipUser\")\n  friendOf        Friendship[]          @relation(\"FriendshipFriend\")\n  dmChannels      DirectChannelMember[]\n  invitesCreated  Invite[]\n\n  requestsSent     FriendRequest[] @relation(\"RequestFrom\")\n  requestsReceived FriendRequest[] @relation(\"RequestTo\")\n  blocksMade       Block[]         @relation(\"BlockMaker\")\n  blocksReceived   Block[]         @relation(\"BlockTarget\")\n\n  @@map(\"user\")\n  @@schema(\"chat\")\n}\n\nmodel Guild {\n  guildId     BigInt    @id @default(autoincrement()) @map(\"guild_id\")\n  name        String\n  iconUrl     String?   @map(\"icon_url\")\n  ownerId     BigInt    @map(\"owner_id\")\n  memberCount Int       @default(0) @map(\"member_count\")\n  owner       User      @relation(\"GuildOwner\", fields: [ownerId], references: [userId])\n  channels    Channel[]\n  members     Member[]\n  roles       Role[]\n  invites     Invite[]\n\n  @@index([ownerId])\n  @@map(\"guild\")\n  @@schema(\"chat\")\n}\n\n// Owns the sequence chat.channel_channel_id_seq.\n// DirectChannel reuses it: one id space for rooms and DMs.\nmodel Channel {\n  channelId  BigInt      @id @default(autoincrement()) @map(\"channel_id\")\n  guildId    BigInt      @map(\"guild_id\")\n  name       String\n  topic      String?\n  icon       String?\n  capacity   Int         @default(100)\n  type       ChannelType @default(TEXT)\n  categoryId BigInt?     @map(\"category_id\")\n  position   Int         @default(0)\n  guild      Guild       @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  category   Channel?    @relation(\"Category\", fields: [categoryId], references: [channelId], onDelete: SetNull)\n  children   Channel[]   @relation(\"Category\")\n  messages   Message[]   @relation(\"ChannelMessages\")\n\n  @@index([guildId, position])\n  @@map(\"channel\")\n  @@schema(\"chat\")\n}\n\nmodel Member {\n  guildId        BigInt   @map(\"guild_id\")\n  userId         BigInt   @map(\"user_id\")\n  nickname       String?\n  roleIds        Json     @default(\"[]\") @map(\"role_ids\")\n  joinedAt       DateTime @default(now()) @map(\"joined_at\")\n  voiceChannelId BigInt?  @map(\"voice_channel_id\")\n  guild          Guild    @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  user           User     @relation(fields: [userId], references: [userId], onDelete: Cascade)\n\n  @@id([guildId, userId])\n  @@index([userId])\n  @@map(\"member\")\n  @@schema(\"chat\")\n}\n\nmodel Role {\n  roleId      BigInt @id @default(autoincrement()) @map(\"role_id\")\n  guildId     BigInt @map(\"guild_id\")\n  name        String\n  permissions BigInt @default(0)\n  position    Int    @default(0)\n  guild       Guild  @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n\n  @@index([guildId])\n  @@map(\"role\")\n  @@schema(\"chat\")\n}\n\nmodel Message {\n  messageId   BigInt    @id @default(autoincrement()) @map(\"message_id\")\n  channelId   BigInt?   @map(\"channel_id\")\n  dmChannelId BigInt?   @map(\"dm_channel_id\")\n  authorId    BigInt    @map(\"author_id\")\n  content     String\n  embeds      Json?\n  replyToId   BigInt?   @map(\"reply_to_id\")\n  createdAt   DateTime  @default(now()) @map(\"created_at\")\n  editedAt    DateTime? @map(\"edited_at\")\n\n  channel   Channel?       @relation(\"ChannelMessages\", fields: [channelId], references: [channelId], onDelete: Cascade, map: \"message_channel_id_fkey\")\n  dmChannel DirectChannel? @relation(\"DmChannelMessages\", fields: [dmChannelId], references: [channelId], onDelete: Cascade, map: \"message_dm_channel_id_fkey\")\n  author    User           @relation(fields: [authorId], references: [userId])\n  replyTo   Message?       @relation(\"MessageReply\", fields: [replyToId], references: [messageId], onDelete: SetNull)\n  replies   Message[]      @relation(\"MessageReply\")\n  reactions Reaction[]\n  files     File[]\n\n  @@index([channelId, messageId])\n  @@index([dmChannelId, messageId])\n  @@index([replyToId])\n  @@map(\"message\")\n  @@schema(\"chat\")\n}\n\nmodel Reaction {\n  reactionId BigInt   @id @default(autoincrement()) @map(\"reaction_id\")\n  messageId  BigInt   @map(\"message_id\")\n  userId     BigInt   @map(\"user_id\")\n  emoji      String\n  createdAt  DateTime @default(now()) @map(\"created_at\")\n  message    Message  @relation(fields: [messageId], references: [messageId], onDelete: Cascade)\n  user       User     @relation(fields: [userId], references: [userId], onDelete: Cascade)\n\n  @@unique([messageId, userId, emoji])\n  @@index([messageId])\n  @@map(\"reaction\")\n  @@schema(\"chat\")\n}\n\nmodel File {\n  fileId    BigInt  @id @default(autoincrement()) @map(\"file_id\")\n  messageId BigInt  @map(\"message_id\")\n  name      String\n  size      Int\n  type      String\n  path      String\n  message   Message @relation(fields: [messageId], references: [messageId], onDelete: Cascade)\n\n  @@index([messageId])\n  @@map(\"file\")\n  @@schema(\"chat\")\n}\n\nmodel Friendship {\n  userId    BigInt   @map(\"user_id\")\n  friendId  BigInt   @map(\"friend_id\")\n  createdAt DateTime @default(now()) @map(\"created_at\")\n  user      User     @relation(\"FriendshipUser\", fields: [userId], references: [userId], onDelete: Cascade)\n  friend    User     @relation(\"FriendshipFriend\", fields: [friendId], references: [userId], onDelete: Cascade)\n\n  @@id([userId, friendId])\n  @@index([friendId])\n  @@map(\"friendship\")\n  @@schema(\"chat\")\n}\n\nmodel FriendRequest {\n  requestId  BigInt              @id @default(autoincrement()) @map(\"request_id\")\n  fromId     BigInt              @map(\"from_id\")\n  toId       BigInt              @map(\"to_id\")\n  status     FriendRequestStatus @default(PENDING)\n  createdAt  DateTime            @default(now()) @map(\"created_at\")\n  resolvedAt DateTime?           @map(\"resolved_at\")\n  from       User                @relation(\"RequestFrom\", fields: [fromId], references: [userId], onDelete: Cascade)\n  to         User                @relation(\"RequestTo\", fields: [toId], references: [userId], onDelete: Cascade)\n\n  @@index([toId, status])\n  @@index([fromId, status])\n  @@map(\"friend_request\")\n  @@schema(\"chat\")\n}\n\nmodel Block {\n  blockerId BigInt   @map(\"blocker_id\")\n  blockedId BigInt   @map(\"blocked_id\")\n  createdAt DateTime @default(now()) @map(\"created_at\")\n  blocker   User     @relation(\"BlockMaker\", fields: [blockerId], references: [userId], onDelete: Cascade)\n  blocked   User     @relation(\"BlockTarget\", fields: [blockedId], references: [userId], onDelete: Cascade)\n\n  @@id([blockerId, blockedId])\n  @@index([blockedId])\n  @@map(\"block\")\n  @@schema(\"chat\")\n}\n\nmodel Invite {\n  inviteId    BigInt    @id @default(autoincrement()) @map(\"invite_id\")\n  guildId     BigInt    @map(\"guild_id\")\n  code        String    @unique\n  createdById BigInt    @map(\"created_by_id\")\n  createdAt   DateTime  @default(now()) @map(\"created_at\")\n  expiresAt   DateTime? @map(\"expires_at\")\n  guild       Guild     @relation(fields: [guildId], references: [guildId], onDelete: Cascade)\n  createdBy   User      @relation(fields: [createdById], references: [userId])\n\n  @@index([guildId])\n  @@map(\"invite\")\n  @@schema(\"chat\")\n}\n\n// Shares chat.channel_channel_id_seq with Channel.\n// userA < userB always (pair uniqueness).\nmodel DirectChannel {\n  channelId BigInt                @id @default(dbgenerated(\"nextval('chat.channel_channel_id_seq'::regclass)\")) @map(\"channel_id\")\n  userA     BigInt                @map(\"user_a\")\n  userB     BigInt                @map(\"user_b\")\n  createdAt DateTime              @default(now()) @map(\"created_at\")\n  members   DirectChannelMember[]\n  messages  Message[]             @relation(\"DmChannelMessages\")\n\n  @@unique([userA, userB])\n  @@map(\"direct_channel\")\n  @@schema(\"chat\")\n}\n\nmodel DirectChannelMember {\n  channelId         BigInt        @map(\"channel_id\")\n  userId            BigInt        @map(\"user_id\")\n  lastReadMessageId BigInt?       @map(\"last_read_message_id\")\n  channel           DirectChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)\n  user              User          @relation(fields: [userId], references: [userId], onDelete: Cascade)\n\n  @@id([channelId, userId])\n  @@index([userId])\n  @@index([channelId])\n  @@map(\"direct_channel_member\")\n  @@schema(\"chat\")\n}\n",
     "runtimeDataModel": {
         "models": {},
         "enums": {},
@@ -2509,20 +3407,20 @@ const config = {
         "graph": ""
     }
 };
-config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"userTagId\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"user_tag_id\"},{\"name\":\"username\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"avatarUrl\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"avatar_url\"},{\"name\":\"roleTitle\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"role_title\"},{\"name\":\"currentActivity\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"current_activity\"},{\"name\":\"lastPresence\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"last_presence\"},{\"name\":\"guilds\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildOwner\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"Member\",\"relationName\":\"MemberToUser\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"MessageToUser\"},{\"name\":\"friendships\",\"kind\":\"object\",\"type\":\"Friendship\",\"relationName\":\"FriendshipUser\"},{\"name\":\"friendOf\",\"kind\":\"object\",\"type\":\"Friendship\",\"relationName\":\"FriendshipFriend\"},{\"name\":\"dmChannels\",\"kind\":\"object\",\"type\":\"DirectChannelMember\",\"relationName\":\"DirectChannelMemberToUser\"},{\"name\":\"invitesCreated\",\"kind\":\"object\",\"type\":\"Invite\",\"relationName\":\"InviteToUser\"}],\"dbName\":\"user\",\"schema\":\"chat\"},\"Guild\":{\"fields\":[{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"iconUrl\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"icon_url\"},{\"name\":\"ownerId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"owner_id\"},{\"name\":\"memberCount\",\"kind\":\"scalar\",\"type\":\"Int\",\"dbName\":\"member_count\"},{\"name\":\"owner\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"GuildOwner\"},{\"name\":\"channels\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"ChannelToGuild\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"Member\",\"relationName\":\"GuildToMember\"},{\"name\":\"roles\",\"kind\":\"object\",\"type\":\"Role\",\"relationName\":\"GuildToRole\"},{\"name\":\"invites\",\"kind\":\"object\",\"type\":\"Invite\",\"relationName\":\"GuildToInvite\"}],\"dbName\":\"guild\",\"schema\":\"chat\"},\"Channel\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"topic\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"icon\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"capacity\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"type\",\"kind\":\"enum\",\"type\":\"ChannelType\"},{\"name\":\"categoryId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"category_id\"},{\"name\":\"position\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"ChannelToGuild\"},{\"name\":\"category\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"Category\"},{\"name\":\"children\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"Category\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"ChannelMessages\"}],\"dbName\":\"channel\",\"schema\":\"chat\"},\"Member\":{\"fields\":[{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"nickname\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"roleIds\",\"kind\":\"scalar\",\"type\":\"Json\",\"dbName\":\"role_ids\"},{\"name\":\"joinedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"joined_at\"},{\"name\":\"voiceChannelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"voice_channel_id\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToMember\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"MemberToUser\"}],\"dbName\":\"member\",\"schema\":\"chat\"},\"Role\":{\"fields\":[{\"name\":\"roleId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"role_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"permissions\",\"kind\":\"scalar\",\"type\":\"BigInt\"},{\"name\":\"position\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToRole\"}],\"dbName\":\"role\",\"schema\":\"chat\"},\"Message\":{\"fields\":[{\"name\":\"messageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"message_id\"},{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"dmChannelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"dm_channel_id\"},{\"name\":\"authorId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"author_id\"},{\"name\":\"content\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"embeds\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"attachments\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"editedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"edited_at\"},{\"name\":\"channel\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"ChannelMessages\"},{\"name\":\"dmChannel\",\"kind\":\"object\",\"type\":\"DirectChannel\",\"relationName\":\"DmChannelMessages\"},{\"name\":\"author\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"MessageToUser\"}],\"dbName\":\"message\",\"schema\":\"chat\"},\"Friendship\":{\"fields\":[{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"friendId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"friend_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"FriendshipUser\"},{\"name\":\"friend\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"FriendshipFriend\"}],\"dbName\":\"friendship\",\"schema\":\"chat\"},\"Invite\":{\"fields\":[{\"name\":\"inviteId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"invite_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"code\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdById\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"created_by_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"expiresAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"expires_at\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToInvite\"},{\"name\":\"createdBy\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"InviteToUser\"}],\"dbName\":\"invite\",\"schema\":\"chat\"},\"DirectChannel\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"userA\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_a\"},{\"name\":\"userB\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_b\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"DirectChannelMember\",\"relationName\":\"DirectChannelToDirectChannelMember\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"DmChannelMessages\"}],\"dbName\":\"direct_channel\",\"schema\":\"chat\"},\"DirectChannelMember\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"lastReadMessageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"last_read_message_id\"},{\"name\":\"channel\",\"kind\":\"object\",\"type\":\"DirectChannel\",\"relationName\":\"DirectChannelToDirectChannelMember\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"DirectChannelMemberToUser\"}],\"dbName\":\"direct_channel_member\",\"schema\":\"chat\"}},\"enums\":{},\"types\":{}}");
+config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"userTagId\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"user_tag_id\"},{\"name\":\"username\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"avatarUrl\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"avatar_url\"},{\"name\":\"roleTitle\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"role_title\"},{\"name\":\"currentActivity\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"current_activity\"},{\"name\":\"lastPresence\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"last_presence\"},{\"name\":\"guilds\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildOwner\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"Member\",\"relationName\":\"MemberToUser\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"MessageToUser\"},{\"name\":\"reactions\",\"kind\":\"object\",\"type\":\"Reaction\",\"relationName\":\"ReactionToUser\"},{\"name\":\"friendships\",\"kind\":\"object\",\"type\":\"Friendship\",\"relationName\":\"FriendshipUser\"},{\"name\":\"friendOf\",\"kind\":\"object\",\"type\":\"Friendship\",\"relationName\":\"FriendshipFriend\"},{\"name\":\"dmChannels\",\"kind\":\"object\",\"type\":\"DirectChannelMember\",\"relationName\":\"DirectChannelMemberToUser\"},{\"name\":\"invitesCreated\",\"kind\":\"object\",\"type\":\"Invite\",\"relationName\":\"InviteToUser\"},{\"name\":\"requestsSent\",\"kind\":\"object\",\"type\":\"FriendRequest\",\"relationName\":\"RequestFrom\"},{\"name\":\"requestsReceived\",\"kind\":\"object\",\"type\":\"FriendRequest\",\"relationName\":\"RequestTo\"},{\"name\":\"blocksMade\",\"kind\":\"object\",\"type\":\"Block\",\"relationName\":\"BlockMaker\"},{\"name\":\"blocksReceived\",\"kind\":\"object\",\"type\":\"Block\",\"relationName\":\"BlockTarget\"}],\"dbName\":\"user\",\"schema\":\"chat\"},\"Guild\":{\"fields\":[{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"iconUrl\",\"kind\":\"scalar\",\"type\":\"String\",\"dbName\":\"icon_url\"},{\"name\":\"ownerId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"owner_id\"},{\"name\":\"memberCount\",\"kind\":\"scalar\",\"type\":\"Int\",\"dbName\":\"member_count\"},{\"name\":\"owner\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"GuildOwner\"},{\"name\":\"channels\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"ChannelToGuild\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"Member\",\"relationName\":\"GuildToMember\"},{\"name\":\"roles\",\"kind\":\"object\",\"type\":\"Role\",\"relationName\":\"GuildToRole\"},{\"name\":\"invites\",\"kind\":\"object\",\"type\":\"Invite\",\"relationName\":\"GuildToInvite\"}],\"dbName\":\"guild\",\"schema\":\"chat\"},\"Channel\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"topic\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"icon\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"capacity\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"type\",\"kind\":\"enum\",\"type\":\"ChannelType\"},{\"name\":\"categoryId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"category_id\"},{\"name\":\"position\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"ChannelToGuild\"},{\"name\":\"category\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"Category\"},{\"name\":\"children\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"Category\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"ChannelMessages\"}],\"dbName\":\"channel\",\"schema\":\"chat\"},\"Member\":{\"fields\":[{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"nickname\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"roleIds\",\"kind\":\"scalar\",\"type\":\"Json\",\"dbName\":\"role_ids\"},{\"name\":\"joinedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"joined_at\"},{\"name\":\"voiceChannelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"voice_channel_id\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToMember\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"MemberToUser\"}],\"dbName\":\"member\",\"schema\":\"chat\"},\"Role\":{\"fields\":[{\"name\":\"roleId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"role_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"permissions\",\"kind\":\"scalar\",\"type\":\"BigInt\"},{\"name\":\"position\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToRole\"}],\"dbName\":\"role\",\"schema\":\"chat\"},\"Message\":{\"fields\":[{\"name\":\"messageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"message_id\"},{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"dmChannelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"dm_channel_id\"},{\"name\":\"authorId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"author_id\"},{\"name\":\"content\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"embeds\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"replyToId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"reply_to_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"editedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"edited_at\"},{\"name\":\"channel\",\"kind\":\"object\",\"type\":\"Channel\",\"relationName\":\"ChannelMessages\"},{\"name\":\"dmChannel\",\"kind\":\"object\",\"type\":\"DirectChannel\",\"relationName\":\"DmChannelMessages\"},{\"name\":\"author\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"MessageToUser\"},{\"name\":\"replyTo\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"MessageReply\"},{\"name\":\"replies\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"MessageReply\"},{\"name\":\"reactions\",\"kind\":\"object\",\"type\":\"Reaction\",\"relationName\":\"MessageToReaction\"},{\"name\":\"files\",\"kind\":\"object\",\"type\":\"File\",\"relationName\":\"FileToMessage\"}],\"dbName\":\"message\",\"schema\":\"chat\"},\"Reaction\":{\"fields\":[{\"name\":\"reactionId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"reaction_id\"},{\"name\":\"messageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"message_id\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"emoji\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"message\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"MessageToReaction\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"ReactionToUser\"}],\"dbName\":\"reaction\",\"schema\":\"chat\"},\"File\":{\"fields\":[{\"name\":\"fileId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"file_id\"},{\"name\":\"messageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"message_id\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"size\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"type\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"path\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"message\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"FileToMessage\"}],\"dbName\":\"file\",\"schema\":\"chat\"},\"Friendship\":{\"fields\":[{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"friendId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"friend_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"FriendshipUser\"},{\"name\":\"friend\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"FriendshipFriend\"}],\"dbName\":\"friendship\",\"schema\":\"chat\"},\"FriendRequest\":{\"fields\":[{\"name\":\"requestId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"request_id\"},{\"name\":\"fromId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"from_id\"},{\"name\":\"toId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"to_id\"},{\"name\":\"status\",\"kind\":\"enum\",\"type\":\"FriendRequestStatus\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"resolvedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"resolved_at\"},{\"name\":\"from\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"RequestFrom\"},{\"name\":\"to\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"RequestTo\"}],\"dbName\":\"friend_request\",\"schema\":\"chat\"},\"Block\":{\"fields\":[{\"name\":\"blockerId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"blocker_id\"},{\"name\":\"blockedId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"blocked_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"blocker\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"BlockMaker\"},{\"name\":\"blocked\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"BlockTarget\"}],\"dbName\":\"block\",\"schema\":\"chat\"},\"Invite\":{\"fields\":[{\"name\":\"inviteId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"invite_id\"},{\"name\":\"guildId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"guild_id\"},{\"name\":\"code\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdById\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"created_by_id\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"expiresAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"expires_at\"},{\"name\":\"guild\",\"kind\":\"object\",\"type\":\"Guild\",\"relationName\":\"GuildToInvite\"},{\"name\":\"createdBy\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"InviteToUser\"}],\"dbName\":\"invite\",\"schema\":\"chat\"},\"DirectChannel\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"userA\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_a\"},{\"name\":\"userB\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_b\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\",\"dbName\":\"created_at\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"DirectChannelMember\",\"relationName\":\"DirectChannelToDirectChannelMember\"},{\"name\":\"messages\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"DmChannelMessages\"}],\"dbName\":\"direct_channel\",\"schema\":\"chat\"},\"DirectChannelMember\":{\"fields\":[{\"name\":\"channelId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"channel_id\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"user_id\"},{\"name\":\"lastReadMessageId\",\"kind\":\"scalar\",\"type\":\"BigInt\",\"dbName\":\"last_read_message_id\"},{\"name\":\"channel\",\"kind\":\"object\",\"type\":\"DirectChannel\",\"relationName\":\"DirectChannelToDirectChannelMember\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"DirectChannelMemberToUser\"}],\"dbName\":\"direct_channel_member\",\"schema\":\"chat\"}},\"enums\":{},\"types\":{}}");
 config.parameterizationSchema = {
-    strings: JSON.parse("[\"where\",\"orderBy\",\"cursor\",\"owner\",\"guild\",\"category\",\"children\",\"channel\",\"user\",\"members\",\"messages\",\"_count\",\"dmChannel\",\"author\",\"channels\",\"roles\",\"createdBy\",\"invites\",\"guilds\",\"friend\",\"friendships\",\"friendOf\",\"dmChannels\",\"invitesCreated\",\"User.findUnique\",\"User.findUniqueOrThrow\",\"User.findFirst\",\"User.findFirstOrThrow\",\"User.findMany\",\"data\",\"User.createOne\",\"User.createMany\",\"User.createManyAndReturn\",\"User.updateOne\",\"User.updateMany\",\"User.updateManyAndReturn\",\"create\",\"update\",\"User.upsertOne\",\"User.deleteOne\",\"User.deleteMany\",\"having\",\"_avg\",\"_sum\",\"_min\",\"_max\",\"User.groupBy\",\"User.aggregate\",\"Guild.findUnique\",\"Guild.findUniqueOrThrow\",\"Guild.findFirst\",\"Guild.findFirstOrThrow\",\"Guild.findMany\",\"Guild.createOne\",\"Guild.createMany\",\"Guild.createManyAndReturn\",\"Guild.updateOne\",\"Guild.updateMany\",\"Guild.updateManyAndReturn\",\"Guild.upsertOne\",\"Guild.deleteOne\",\"Guild.deleteMany\",\"Guild.groupBy\",\"Guild.aggregate\",\"Channel.findUnique\",\"Channel.findUniqueOrThrow\",\"Channel.findFirst\",\"Channel.findFirstOrThrow\",\"Channel.findMany\",\"Channel.createOne\",\"Channel.createMany\",\"Channel.createManyAndReturn\",\"Channel.updateOne\",\"Channel.updateMany\",\"Channel.updateManyAndReturn\",\"Channel.upsertOne\",\"Channel.deleteOne\",\"Channel.deleteMany\",\"Channel.groupBy\",\"Channel.aggregate\",\"Member.findUnique\",\"Member.findUniqueOrThrow\",\"Member.findFirst\",\"Member.findFirstOrThrow\",\"Member.findMany\",\"Member.createOne\",\"Member.createMany\",\"Member.createManyAndReturn\",\"Member.updateOne\",\"Member.updateMany\",\"Member.updateManyAndReturn\",\"Member.upsertOne\",\"Member.deleteOne\",\"Member.deleteMany\",\"Member.groupBy\",\"Member.aggregate\",\"Role.findUnique\",\"Role.findUniqueOrThrow\",\"Role.findFirst\",\"Role.findFirstOrThrow\",\"Role.findMany\",\"Role.createOne\",\"Role.createMany\",\"Role.createManyAndReturn\",\"Role.updateOne\",\"Role.updateMany\",\"Role.updateManyAndReturn\",\"Role.upsertOne\",\"Role.deleteOne\",\"Role.deleteMany\",\"Role.groupBy\",\"Role.aggregate\",\"Message.findUnique\",\"Message.findUniqueOrThrow\",\"Message.findFirst\",\"Message.findFirstOrThrow\",\"Message.findMany\",\"Message.createOne\",\"Message.createMany\",\"Message.createManyAndReturn\",\"Message.updateOne\",\"Message.updateMany\",\"Message.updateManyAndReturn\",\"Message.upsertOne\",\"Message.deleteOne\",\"Message.deleteMany\",\"Message.groupBy\",\"Message.aggregate\",\"Friendship.findUnique\",\"Friendship.findUniqueOrThrow\",\"Friendship.findFirst\",\"Friendship.findFirstOrThrow\",\"Friendship.findMany\",\"Friendship.createOne\",\"Friendship.createMany\",\"Friendship.createManyAndReturn\",\"Friendship.updateOne\",\"Friendship.updateMany\",\"Friendship.updateManyAndReturn\",\"Friendship.upsertOne\",\"Friendship.deleteOne\",\"Friendship.deleteMany\",\"Friendship.groupBy\",\"Friendship.aggregate\",\"Invite.findUnique\",\"Invite.findUniqueOrThrow\",\"Invite.findFirst\",\"Invite.findFirstOrThrow\",\"Invite.findMany\",\"Invite.createOne\",\"Invite.createMany\",\"Invite.createManyAndReturn\",\"Invite.updateOne\",\"Invite.updateMany\",\"Invite.updateManyAndReturn\",\"Invite.upsertOne\",\"Invite.deleteOne\",\"Invite.deleteMany\",\"Invite.groupBy\",\"Invite.aggregate\",\"DirectChannel.findUnique\",\"DirectChannel.findUniqueOrThrow\",\"DirectChannel.findFirst\",\"DirectChannel.findFirstOrThrow\",\"DirectChannel.findMany\",\"DirectChannel.createOne\",\"DirectChannel.createMany\",\"DirectChannel.createManyAndReturn\",\"DirectChannel.updateOne\",\"DirectChannel.updateMany\",\"DirectChannel.updateManyAndReturn\",\"DirectChannel.upsertOne\",\"DirectChannel.deleteOne\",\"DirectChannel.deleteMany\",\"DirectChannel.groupBy\",\"DirectChannel.aggregate\",\"DirectChannelMember.findUnique\",\"DirectChannelMember.findUniqueOrThrow\",\"DirectChannelMember.findFirst\",\"DirectChannelMember.findFirstOrThrow\",\"DirectChannelMember.findMany\",\"DirectChannelMember.createOne\",\"DirectChannelMember.createMany\",\"DirectChannelMember.createManyAndReturn\",\"DirectChannelMember.updateOne\",\"DirectChannelMember.updateMany\",\"DirectChannelMember.updateManyAndReturn\",\"DirectChannelMember.upsertOne\",\"DirectChannelMember.deleteOne\",\"DirectChannelMember.deleteMany\",\"DirectChannelMember.groupBy\",\"DirectChannelMember.aggregate\",\"AND\",\"OR\",\"NOT\",\"channelId\",\"userId\",\"lastReadMessageId\",\"equals\",\"in\",\"notIn\",\"lt\",\"lte\",\"gt\",\"gte\",\"not\",\"userA\",\"userB\",\"createdAt\",\"userA_userB\",\"every\",\"some\",\"none\",\"inviteId\",\"guildId\",\"code\",\"createdById\",\"expiresAt\",\"contains\",\"startsWith\",\"endsWith\",\"friendId\",\"messageId\",\"dmChannelId\",\"authorId\",\"content\",\"embeds\",\"attachments\",\"editedAt\",\"string_contains\",\"string_starts_with\",\"string_ends_with\",\"array_starts_with\",\"array_ends_with\",\"array_contains\",\"roleId\",\"name\",\"permissions\",\"position\",\"nickname\",\"roleIds\",\"joinedAt\",\"voiceChannelId\",\"topic\",\"icon\",\"capacity\",\"ChannelType\",\"type\",\"categoryId\",\"iconUrl\",\"ownerId\",\"memberCount\",\"userTagId\",\"username\",\"avatarUrl\",\"roleTitle\",\"currentActivity\",\"lastPresence\",\"userId_friendId\",\"guildId_userId\",\"channelId_userId\",\"is\",\"isNot\",\"connectOrCreate\",\"upsert\",\"createMany\",\"set\",\"disconnect\",\"delete\",\"connect\",\"updateMany\",\"deleteMany\",\"increment\",\"decrement\",\"multiply\",\"divide\"]"),
-    graph: "6wVpoAERCQAA1QIAIAoAALYCACASAADUAgAgFAAA1gIAIBUAANYCACAWAAC1AgAgFwAA1wIAIMABAADRAgAwwQEAAD4AEMIBAADRAgAwxAEEAAAAAfwBAQAAAAH9AQEAAAAB_gEBANICACH_AQEA0gIAIYACAQDSAgAhgQIBANICACEBAAAAAQAgDQMAANoCACAJAADVAgAgDgAA7QIAIA8AAO8CACARAADXAgAgwAEAAO4CADDBAQAAAwAQwgEAAO4CADDWAQQAswIAIewBAQDTAgAh-QEBANICACH6AQQAswIAIfsBAgDfAgAhBgMAAIwFACAJAACJBQAgDgAAkAUAIA8AAJEFACARAACLBQAg-QEAAPACACANAwAA2gIAIAkAANUCACAOAADtAgAgDwAA7wIAIBEAANcCACDAAQAA7gIAMMEBAAADABDCAQAA7gIAMNYBBAAAAAHsAQEA0wIAIfkBAQDSAgAh-gEEALMCACH7AQIA3wIAIQMAAAADACABAAAEADACAAAFACAQBAAA3QIAIAUAAOkCACAGAADtAgAgCgAAtgIAIMABAADrAgAwwQEAAAcAEMIBAADrAgAwwwEEALMCACHWAQQAswIAIewBAQDTAgAh7gECAN8CACHzAQEA0gIAIfQBAQDSAgAh9QECAN8CACH3AQAA7AL3ASL4AQQA4wIAIQcEAACNBQAgBQAAjwUAIAYAAJAFACAKAAClAwAg8wEAAPACACD0AQAA8AIAIPgBAADwAgAgEAQAAN0CACAFAADpAgAgBgAA7QIAIAoAALYCACDAAQAA6wIAMMEBAAAHABDCAQAA6wIAMMMBBAAAAAHWAQQAswIAIewBAQDTAgAh7gECAN8CACHzAQEA0gIAIfQBAQDSAgAh9QECAN8CACH3AQAA7AL3ASL4AQQA4wIAIQMAAAAHACABAAAIADACAAAJACABAAAABwAgAwAAAAcAIAEAAAgAMAIAAAkAIA8HAADpAgAgDAAA6gIAIA0AANoCACDAAQAA5wIAMMEBAAANABDCAQAA5wIAMMMBBADjAgAh0AFAALQCACHeAQQAswIAId8BBADjAgAh4AEEALMCACHhAQEA0wIAIeIBAADoAgAg4wEAAOgCACDkAUAA3AIAIQgHAACPBQAgDAAAjgUAIA0AAIwFACDDAQAA8AIAIN8BAADwAgAg4gEAAPACACDjAQAA8AIAIOQBAADwAgAgDwcAAOkCACAMAADqAgAgDQAA2gIAIMABAADnAgAwwQEAAA0AEMIBAADnAgAwwwEEAOMCACHQAUAAtAIAId4BBAAAAAHfAQQA4wIAIeABBACzAgAh4QEBANMCACHiAQAA6AIAIOMBAADoAgAg5AFAANwCACEDAAAADQAgAQAADgAwAgAADwAgAQAAAAcAIAkJAAC1AgAgCgAAtgIAIMABAACyAgAwwQEAABIAEMIBAACyAgAwwwEEALMCACHOAQQAswIAIc8BBACzAgAh0AFAALQCACEBAAAAEgAgCAcAAOYCACAIAADaAgAgwAEAAOUCADDBAQAAFAAQwgEAAOUCADDDAQQAswIAIcQBBACzAgAhxQEEAOMCACEDBwAAjgUAIAgAAIwFACDFAQAA8AIAIAkHAADmAgAgCAAA2gIAIMABAADlAgAwwQEAABQAEMIBAADlAgAwwwEEALMCACHEAQQAswIAIcUBBADjAgAhhAIAAOQCACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAAA0AIAEAAA4AMAIAAA8AIAEAAAAUACABAAAADQAgAQAAAAcAIAEAAAANACALBAAA3QIAIAgAANoCACDAAQAA4QIAMMEBAAAdABDCAQAA4QIAMMQBBACzAgAh1gEEALMCACHvAQEA0gIAIfABAADiAgAg8QFAALQCACHyAQQA4wIAIQQEAACNBQAgCAAAjAUAIO8BAADwAgAg8gEAAPACACAMBAAA3QIAIAgAANoCACDAAQAA4QIAMMEBAAAdABDCAQAA4QIAMMQBBACzAgAh1gEEALMCACHvAQEA0gIAIfABAADiAgAg8QFAALQCACHyAQQA4wIAIYMCAADgAgAgAwAAAB0AIAEAAB4AMAIAAB8AIAkEAADdAgAgwAEAAN4CADDBAQAAIQAQwgEAAN4CADDWAQQAswIAIesBBACzAgAh7AEBANMCACHtAQQAswIAIe4BAgDfAgAhAQQAAI0FACAJBAAA3QIAIMABAADeAgAwwQEAACEAEMIBAADeAgAw1gEEALMCACHrAQQAAAAB7AEBANMCACHtAQQAswIAIe4BAgDfAgAhAwAAACEAIAEAACIAMAIAACMAIAsEAADdAgAgEAAA2gIAIMABAADbAgAwwQEAACUAEMIBAADbAgAw0AFAALQCACHVAQQAswIAIdYBBACzAgAh1wEBANMCACHYAQQAswIAIdkBQADcAgAhAwQAAI0FACAQAACMBQAg2QEAAPACACALBAAA3QIAIBAAANoCACDAAQAA2wIAMMEBAAAlABDCAQAA2wIAMNABQAC0AgAh1QEEAAAAAdYBBACzAgAh1wEBAAAAAdgBBACzAgAh2QFAANwCACEDAAAAJQAgAQAAJgAwAgAAJwAgAQAAAAcAIAEAAAAdACABAAAAIQAgAQAAACUAIAMAAAAdACABAAAeADACAAAfACADAAAADQAgAQAADgAwAgAADwAgCAgAANoCACATAADaAgAgwAEAANkCADDBAQAALwAQwgEAANkCADDEAQQAswIAIdABQAC0AgAh3QEEALMCACECCAAAjAUAIBMAAIwFACAJCAAA2gIAIBMAANoCACDAAQAA2QIAMMEBAAAvABDCAQAA2QIAMMQBBACzAgAh0AFAALQCACHdAQQAswIAIYICAADYAgAgAwAAAC8AIAEAADAAMAIAADEAIAMAAAAvACABAAAwADACAAAxACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAACUAIAEAACYAMAIAACcAIAEAAAADACABAAAAHQAgAQAAAA0AIAEAAAAvACABAAAALwAgAQAAABQAIAEAAAAlACABAAAAAQAgEQkAANUCACAKAAC2AgAgEgAA1AIAIBQAANYCACAVAADWAgAgFgAAtQIAIBcAANcCACDAAQAA0QIAMMEBAAA-ABDCAQAA0QIAMMQBBACzAgAh_AEBANICACH9AQEA0wIAIf4BAQDSAgAh_wEBANICACGAAgEA0gIAIYECAQDSAgAhDAkAAIkFACAKAAClAwAgEgAAiAUAIBQAAIoFACAVAACKBQAgFgAApAMAIBcAAIsFACD8AQAA8AIAIP4BAADwAgAg_wEAAPACACCAAgAA8AIAIIECAADwAgAgAwAAAD4AIAEAAD8AMAIAAAEAIAMAAAA-ACABAAA_ADACAAABACADAAAAPgAgAQAAPwAwAgAAAQAgDgkAAIIFACAKAACDBQAgEgAAgQUAIBQAAIQFACAVAACFBQAgFgAAhgUAIBcAAIcFACDEAQQAAAAB_AEBAAAAAf0BAQAAAAH-AQEAAAAB_wEBAAAAAYACAQAAAAGBAgEAAAABAR0AAEMAIAfEAQQAAAAB_AEBAAAAAf0BAQAAAAH-AQEAAAAB_wEBAAAAAYACAQAAAAGBAgEAAAABAR0AAEUAMAEdAABFADAOCQAAtgQAIAoAALcEACASAAC1BAAgFAAAuAQAIBUAALkEACAWAAC6BAAgFwAAuwQAIMQBBAD3AgAh_AEBAMwDACH9AQEAjgMAIf4BAQDMAwAh_wEBAMwDACGAAgEAzAMAIYECAQDMAwAhAgAAAAEAIB0AAEgAIAfEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQIAAAA-ACAdAABKACACAAAAPgAgHQAASgAgAwAAAAEAICQAAEMAICUAAEgAIAEAAAABACABAAAAPgAgCgsAALAEACAqAACxBAAgKwAAtAQAICwAALMEACAtAACyBAAg_AEAAPACACD-AQAA8AIAIP8BAADwAgAggAIAAPACACCBAgAA8AIAIArAAQAA0AIAMMEBAABRABDCAQAA0AIAMMQBBACjAgAh_AEBAMYCACH9AQEAuAIAIf4BAQDGAgAh_wEBAMYCACGAAgEAxgIAIYECAQDGAgAhAwAAAD4AIAEAAFAAMCkAAFEAIAMAAAA-ACABAAA_ADACAAABACABAAAABQAgAQAAAAUAIAMAAAADACABAAAEADACAAAFACADAAAAAwAgAQAABAAwAgAABQAgAwAAAAMAIAEAAAQAMAIAAAUAIAoDAACrBAAgCQAArQQAIA4AAKwEACAPAACuBAAgEQAArwQAINYBBAAAAAHsAQEAAAAB-QEBAAAAAfoBBAAAAAH7AQIAAAABAR0AAFkAIAXWAQQAAAAB7AEBAAAAAfkBAQAAAAH6AQQAAAAB-wECAAAAAQEdAABbADABHQAAWwAwCgMAAPkDACAJAAD7AwAgDgAA-gMAIA8AAPwDACARAAD9AwAg1gEEAPcCACHsAQEAjgMAIfkBAQDMAwAh-gEEAPcCACH7AQIAxAMAIQIAAAAFACAdAABeACAF1gEEAPcCACHsAQEAjgMAIfkBAQDMAwAh-gEEAPcCACH7AQIAxAMAIQIAAAADACAdAABgACACAAAAAwAgHQAAYAAgAwAAAAUAICQAAFkAICUAAF4AIAEAAAAFACABAAAAAwAgBgsAAPQDACAqAAD1AwAgKwAA-AMAICwAAPcDACAtAAD2AwAg-QEAAPACACAIwAEAAM8CADDBAQAAZwAQwgEAAM8CADDWAQQAowIAIewBAQC4AgAh-QEBAMYCACH6AQQAowIAIfsBAgDDAgAhAwAAAAMAIAEAAGYAMCkAAGcAIAMAAAADACABAAAEADACAAAFACABAAAACQAgAQAAAAkAIAMAAAAHACABAAAIADACAAAJACADAAAABwAgAQAACAAwAgAACQAgAwAAAAcAIAEAAAgAMAIAAAkAIA0EAADwAwAgBQAA8wMAIAYAAPEDACAKAADyAwAgwwEEAAAAAdYBBAAAAAHsAQEAAAAB7gECAAAAAfMBAQAAAAH0AQEAAAAB9QECAAAAAfcBAAAA9wEC-AEEAAAAAQEdAABvACAJwwEEAAAAAdYBBAAAAAHsAQEAAAAB7gECAAAAAfMBAQAAAAH0AQEAAAAB9QECAAAAAfcBAAAA9wEC-AEEAAAAAQEdAABxADABHQAAcQAwAQAAAAcAIA0EAADXAwAgBQAA2AMAIAYAANkDACAKAADaAwAgwwEEAPcCACHWAQQA9wIAIewBAQCOAwAh7gECAMQDACHzAQEAzAMAIfQBAQDMAwAh9QECAMQDACH3AQAA1gP3ASL4AQQA9gIAIQIAAAAJACAdAAB1ACAJwwEEAPcCACHWAQQA9wIAIewBAQCOAwAh7gECAMQDACHzAQEAzAMAIfQBAQDMAwAh9QECAMQDACH3AQAA1gP3ASL4AQQA9gIAIQIAAAAHACAdAAB3ACACAAAABwAgHQAAdwAgAQAAAAcAIAMAAAAJACAkAABvACAlAAB1ACABAAAACQAgAQAAAAcAIAgLAADRAwAgKgAA0gMAICsAANUDACAsAADUAwAgLQAA0wMAIPMBAADwAgAg9AEAAPACACD4AQAA8AIAIAzAAQAAywIAMMEBAAB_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_AgAwwQEAAMUBABDCAQAAvwIAMMMBBACkAgAh0AFAAK4CACHeAQQAowIAId8BBACkAgAh4AEEAKMCACHhAQEAuAIAIeIBAADAAgAg4wEAAMACACDkAUAAuQIAIQMAAAANACABAADEAQAwKQAAxQEAIAMAAAANACABAAAOADACAAAPACABAAAAMQAgAQAAADEAIAMAAAAvACABAAAwADACAAAxACADAAAALwAgAQAAMAAwAgAAMQAgAwAAAC8AIAEAADAAMAIAADEAIAUIAAC2AwAgEwAAtwMAIMQBBAAAAAHQAUAAAAAB3QEEAAAAAQEdAADNAQAgA8QBBAAAAAHQAUAAAAAB3QEEAAAAAQEdAADPAQAwAR0AAM8BADAFCAAAtAMAIBMAALUDACDEAQQA9wIAIdABQACBAwAh3QEEAPcCACECAAAAMQAgHQAA0gEAIAPEAQQA9wIAIdABQACBAwAh3QEEAPcCACECAAAALwAgHQAA1AEAIAIAAAAvACAdAADUAQAgAwAAADEAICQAAM0BACAlAADSAQAgAQAAADEAIAEAAAAvACAFCwAArwMAICoAALADACArAACzAwAgLAAAsgMAIC0AALEDACAGwAEAAL4CADDBAQAA2wEAEMIBAAC-AgAwxAEEAKMCACHQAUAArgIAId0BBACjAgAhAwAAAC8AIAEAANoBADApAADbAQAgAwAAAC8AIAEAADAAMAIAADEAIAEAAAAnACABAAAAJwAgAwAAACUAIAEAACYAMAIAACcAIAMAAAAlACABAAAmADACAAAnACADAAAAJQAgAQAAJgAwAgAAJwAgCAQAAK0DACAQAACuAwAg0AFAAAAAAdUBBAAAAAHWAQQAAAAB1wEBAAAAAdgBBAAAAAHZAUAAAAABAR0AAOMBACAG0AFAAAAAAdUBBAAAAAHWAQQAAAAB1wEBAAAAAdgBBAAAAAHZAUAAAAABAR0AAOUBADABHQAA5QEAMAgEAACrAwAgEAAArAMAINABQACBAwAh1QEEAPcCACHWAQQA9wIAIdcBAQCOAwAh2AEEAPcCACHZAUAAjwMAIQIAAAAnACAdAADoAQAgBtABQACBAwAh1QEEAPcCACHWAQQA9wIAIdcBAQCOAwAh2AEEAPcCACHZAUAAjwMAIQIAAAAlACAdAADqAQAgAgAAACUAIB0AAOoBACADAAAAJwAgJAAA4wEAICUAAOgBACABAAAAJwAgAQAAACUAIAYLAACmAwAgKgAApwMAICsAAKoDACAsAACpAwAgLQAAqAMAINkBAADwAgAgCcABAAC3AgAwwQEAAPEBABDCAQAAtwIAMNABQACuAgAh1QEEAKMCACHWAQQAowIAIdcBAQC4AgAh2AEEAKMCACHZAUAAuQIAIQMAAAAlACABAADwAQAwKQAA8QEAIAMAAAAlACABAAAmADACAAAnACAKCQAAtQIAIAoAALYCACDAAQAAsgIAMMEBAAASABDCAQAAsgIAMMMBBAAAAAHOAQQAswIAIc8BBACzAgAh0AFAALQCACHRAQAAsQIAIAEAAAD0AQAgAQAAAPQBACACCQAApAMAIAoAAKUDACADAAAAEgAgAQAA9wEAMAIAAPQBACADAAAAEgAgAQAA9wEAMAIAAPQBACADAAAAEgAgAQAA9wEAMAIAAPQBACAGCQAAogMAIAoAAKMDACDDAQQAAAABzgEEAAAAAc8BBAAAAAHQAUAAAAABAR0AAPsBACAEwwEEAAAAAc4BBAAAAAHPAQQAAAAB0AFAAAAAAQEdAAD9AQAwAR0AAP0BADAGCQAAggMAIAoAAIMDACDDAQQA9wIAIc4BBAD3AgAhzwEEAPcCACHQAUAAgQMAIQIAAAD0AQAgHQAAgAIAIATDAQQA9wIAIc4BBAD3AgAhzwEEAPcCACHQAUAAgQMAIQIAAAASACAdAACCAgAgAgAAABIAIB0AAIICACADAAAA9AEAICQAAPsBACAlAACAAgAgAQAAAPQBACABAAAAEgAgBQsAAPwCACAqAAD9AgAgKwAAgAMAICwAAP8CACAtAAD-AgAgB8ABAACtAgAwwQEAAIkCABDCAQAArQIAMMMBBACjAgAhzgEEAKMCACHPAQQAowIAIdABQACuAgAhAwAAABIAIAEAAIgCADApAACJAgAgAwAAABIAIAEAAPcBADACAAD0AQAgAQAAABYAIAEAAAAWACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAABQAIAEAABUAMAIAABYAIAMAAAAUACABAAAVADACAAAWACAFBwAA-gIAIAgAAPsCACDDAQQAAAABxAEEAAAAAcUBBAAAAAEBHQAAkQIAIAPDAQQAAAABxAEEAAAAAcUBBAAAAAEBHQAAkwIAMAEdAACTAgAwBQcAAPgCACAIAAD5AgAgwwEEAPcCACHEAQQA9wIAIcUBBAD2AgAhAgAAABYAIB0AAJYCACADwwEEAPcCACHEAQQA9wIAIcUBBAD2AgAhAgAAABQAIB0AAJgCACACAAAAFAAgHQAAmAIAIAMAAAAWACAkAACRAgAgJQAAlgIAIAEAAAAWACABAAAAFAAgBgsAAPECACAqAADyAgAgKwAA9QIAICwAAPQCACAtAADzAgAgxQEAAPACACAGwAEAAKICADDBAQAAnwIAEMIBAACiAgAwwwEEAKMCACHEAQQAowIAIcUBBACkAgAhAwAAABQAIAEAAJ4CADApAACfAgAgAwAAABQAIAEAABUAMAIAABYAIAbAAQAAogIAMMEBAACfAgAQwgEAAKICADDDAQQAowIAIcQBBACjAgAhxQEEAKQCACENCwAAqgIAICoAAKsCACArAACsAgAgLAAArAIAIC0AAKwCACDGAQQAAAABxwEEAAAABMgBBAAAAATJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKkCACENCwAApgIAICoAAKcCACArAACoAgAgLAAAqAIAIC0AAKgCACDGAQQAAAABxwEEAAAABcgBBAAAAAXJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKUCACENCwAApgIAICoAAKcCACArAACoAgAgLAAAqAIAIC0AAKgCACDGAQQAAAABxwEEAAAABcgBBAAAAAXJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKUCACEIxgECAAAAAccBAgAAAAXIAQIAAAAFyQECAAAAAcoBAgAAAAHLAQIAAAABzAECAAAAAc0BAgCmAgAhCMYBCAAAAAHHAQgAAAAFyAEIAAAABckBCAAAAAHKAQgAAAABywEIAAAAAcwBCAAAAAHNAQgApwIAIQjGAQQAAAABxwEEAAAABcgBBAAAAAXJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKgCACENCwAAqgIAICoAAKsCACArAACsAgAgLAAArAIAIC0AAKwCACDGAQQAAAABxwEEAAAABMgBBAAAAATJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKkCACEIxgECAAAAAccBAgAAAATIAQIAAAAEyQECAAAAAcoBAgAAAAHLAQIAAAABzAECAAAAAc0BAgCqAgAhCMYBCAAAAAHHAQgAAAAEyAEIAAAABMkBCAAAAAHKAQgAAAABywEIAAAAAcwBCAAAAAHNAQgAqwIAIQjGAQQAAAABxwEEAAAABMgBBAAAAATJAQQAAAABygEEAAAAAcsBBAAAAAHMAQQAAAABzQEEAKwCACEHwAEAAK0CADDBAQAAiQIAEMIBAACtAgAwwwEEAKMCACHOAQQAowIAIc8BBACjAgAh0AFAAK4CACELCwAAqgIAICwAALACACAtAACwAgAgxgFAAAAAAccBQAAAAATIAUAAAAAEyQFAAAAAAcoBQAAAAAHLAUAAAAABzAFAAAAAAc0BQACvAgAhCwsAAKoCACAsAACwAgAgLQAAsAIAIMYBQAAAAAHHAUAAAAAEyAFAAAAABMkBQAAAAAHKAUAAAAABywFAAAAAAcwBQAAAAAHNAUAArwIAIQjGAUAAAAABxwFAAAAABMgBQAAAAATJAUAAAAABygFAAAAAAcsBQAAAAAHMAUAAAAABzQFAALACACECzgEEAAAAAc8BBAAAAAEJCQAAtQIAIAoAALYCACDAAQAAsgIAMMEBAAASABDCAQAAsgIAMMMBBACzAgAhzgEEALMCACHPAQQAswIAIdABQAC0AgAhCMYBBAAAAAHHAQQAAAAEyAEEAAAABMkBBAAAAAHKAQQAAAABywEEAAAAAcwBBAAAAAHNAQQArAIAIQjGAUAAAAABxwFAAAAABMgBQAAAAATJAUAAAAABygFAAAAAAcsBQAAAAAHMAUAAAAABzQFAALACACED0gEAABQAINMBAAAUACDUAQAAFAAgA9IBAAANACDTAQAADQAg1AEAAA0AIAnAAQAAtwIAMMEBAADxAQAQwgEAALcCADDQAUAArgIAIdUBBACjAgAh1gEEAKMCACHXAQEAuAIAIdgBBACjAgAh2QFAALkCACEOCwAAqgIAICwAAL0CACAtAAC9AgAgxgEBAAAAAccBAQAAAATIAQEAAAAEyQEBAAAAAcoBAQAAAAHLAQEAAAABzAEBAAAAAc0BAQC8AgAh2gEBAAAAAdsBAQAAAAHcAQEAAAABCwsAAKYCACAsAAC7AgAgLQAAuwIAIMYBQAAAAAHHAUAAAAAFyAFAAAAABckBQAAAAAHKAUAAAAABywFAAAAAAcwBQAAAAAHNAUAAugIAIQsLAACmAgAgLAAAuwIAIC0AALsCACDGAUAAAAABxwFAAAAABcgBQAAAAAXJAUAAAAABygFAAAAAAcsBQAAAAAHMAUAAAAABzQFAALoCACEIxgFAAAAAAccBQAAAAAXIAUAAAAAFyQFAAAAAAcoBQAAAAAHLAUAAAAABzAFAAAAAAc0BQAC7AgAhDgsAAKoCACAsAAC9AgAgLQAAvQIAIMYBAQAAAAHHAQEAAAAEyAEBAAAABMkBAQAAAAHKAQEAAAABywEBAAAAAcwBAQAAAAHNAQEAvAIAIdoBAQAAAAHbAQEAAAAB3AEBAAAAAQvGAQEAAAABxwEBAAAABMgBAQAAAATJAQEAAAABygEBAAAAAcsBAQAAAAHMAQEAAAABzQEBAL0CACHaAQEAAAAB2wEBAAAAAdwBAQAAAAEGwAEAAL4CADDBAQAA2wEAEMIBAAC-AgAwxAEEAKMCACHQAUAArgIAId0BBACjAgAhDMABAAC_AgAwwQEAAMUBABDCAQAAvwIAMMMBBACkAgAh0AFAAK4CACHeAQQAowIAId8BBACkAgAh4AEEAKMCACHhAQEAuAIAIeIBAADAAgAg4wEAAMACACDkAUAAuQIAIQ8LAACmAgAgLAAAwQIAIC0AAMECACDGAYAAAAAByQGAAAAAAcoBgAAAAAHLAYAAAAABzAGAAAAAAc0BgAAAAAHlAQEAAAAB5gEBAAAAAecBAQAAAAHoAYAAAAAB6QGAAAAAAeoBgAAAAAEMxgGAAAAAAckBgAAAAAHKAYAAAAABywGAAAAAAcwBgAAAAAHNAYAAAAAB5QEBAAAAAeYBAQAAAAHnAQEAAAAB6AGAAAAAAekBgAAAAAHqAYAAAAABCMABAADCAgAwwQEAAKsBABDCAQAAwgIAMNYBBACjAgAh6wEEAKMCACHsAQEAuAIAIe0BBACjAgAh7gECAMMCACENCwAAqgIAICoAAKsCACArAACqAgAgLAAAqgIAIC0AAKoCACDGAQIAAAABxwECAAAABMgBAgAAAATJAQIAAAABygECAAAAAcsBAgAAAAHMAQIAAAABzQECAMQCACENCwAAqgIAICoAAKsCACArAACqAgAgLAAAqgIAIC0AAKoCACDGAQIAAAABxwECAAAABMgBAgAAAATJAQIAAAABygECAAAAAcsBAgAAAAHMAQIAAAABzQECAMQCACEJwAEAAMUCADDBAQAAlQEAEMIBAADFAgAwxAEEAKMCACHWAQQAowIAIe8BAQDGAgAh8AEAAMcCACDxAUAArgIAIfIBBACkAgAhDgsAAKYCACAsAADKAgAgLQAAygIAIMYBAQAAAAHHAQEAAAAFyAEBAAAABckBAQAAAAHKAQEAAAABywEBAAAAAcwBAQAAAAHNAQEAyQIAIdoBAQAAAAHbAQEAAAAB3AEBAAAAAQ8LAACqAgAgLAAAyAIAIC0AAMgCACDGAYAAAAAByQGAAAAAAcoBgAAAAAHLAYAAAAABzAGAAAAAAc0BgAAAAAHlAQEAAAAB5gEBAAAAAecBAQAAAAHoAYAAAAAB6QGAAAAAAeoBgAAAAAEMxgGAAAAAAckBgAAAAAHKAYAAAAABywGAAAAAAcwBgAAAAAHNAYAAAAAB5QEBAAAAAeYBAQAAAAHnAQEAAAAB6AGAAAAAAekBgAAAAAHqAYAAAAABDgsAAKYCACAsAADKAgAgLQAAygIAIMYBAQAAAAHHAQEAAAAFyAEBAAAABckBAQAAAAHKAQEAAAABywEBAAAAAcwBAQAAAAHNAQEAyQIAIdoBAQAAAAHbAQEAAAAB3AEBAAAAAQvGAQEAAAABxwEBAAAABcgBAQAAAAXJAQEAAAABygEBAAAAAcsBAQAAAAHMAQEAAAABzQEBAMoCACHaAQEAAAAB2wEBAAAAAdwBAQAAAAEMwAEAAMsCADDBAQAAfwAQwgEAAMsCADDDAQQAowIAIdYBBACjAgAh7AEBALgCACHuAQIAwwIAIfMBAQDGAgAh9AEBAMYCACH1AQIAwwIAIfcBAADMAvcBIvgBBACkAgAhBwsAAKoCACAsAADOAgAgLQAAzgIAIMYBAAAA9wECxwEAAAD3AQjIAQAAAPcBCM0BAADNAvcBIgcLAACqAgAgLAAAzgIAIC0AAM4CACDGAQAAAPcBAscBAAAA9wEIyAEAAAD3AQjNAQAAzQL3ASIExgEAAAD3AQLHAQAAAPcBCMgBAAAA9wEIzQEAAM4C9wEiCMABAADPAgAwwQEAAGcAEMIBAADPAgAw1gEEAKMCACHsAQEAuAIAIfkBAQDGAgAh-gEEAKMCACH7AQIAwwIAIQrAAQAA0AIAMMEBAABRABDCAQAA0AIAMMQBBACjAgAh_AEBAMYCACH9AQEAuAIAIf4BAQDGAgAh_wEBAMYCACGAAgEAxgIAIYECAQDGAgAhEQkAANUCACAKAAC2AgAgEgAA1AIAIBQAANYCACAVAADWAgAgFgAAtQIAIBcAANcCACDAAQAA0QIAMMEBAAA-ABDCAQAA0QIAMMQBBACzAgAh_AEBANICACH9AQEA0wIAIf4BAQDSAgAh_wEBANICACGAAgEA0gIAIYECAQDSAgAhC8YBAQAAAAHHAQEAAAAFyAEBAAAABckBAQAAAAHKAQEAAAABywEBAAAAAcwBAQAAAAHNAQEAygIAIdoBAQAAAAHbAQEAAAAB3AEBAAAAAQvGAQEAAAABxwEBAAAABMgBAQAAAATJAQEAAAABygEBAAAAAcsBAQAAAAHMAQEAAAABzQEBAL0CACHaAQEAAAAB2wEBAAAAAdwBAQAAAAED0gEAAAMAINMBAAADACDUAQAAAwAgA9IBAAAdACDTAQAAHQAg1AEAAB0AIAPSAQAALwAg0wEAAC8AINQBAAAvACAD0gEAACUAINMBAAAlACDUAQAAJQAgAsQBBAAAAAHdAQQAAAABCAgAANoCACATAADaAgAgwAEAANkCADDBAQAALwAQwgEAANkCADDEAQQAswIAIdABQAC0AgAh3QEEALMCACETCQAA1QIAIAoAALYCACASAADUAgAgFAAA1gIAIBUAANYCACAWAAC1AgAgFwAA1wIAIMABAADRAgAwwQEAAD4AEMIBAADRAgAwxAEEALMCACH8AQEA0gIAIf0BAQDTAgAh_gEBANICACH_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_BQAgiwIAABIAIIwCAAASACCNAgAA9AEAIAMkAAC9BQAghwIAAL4FACCNAgAA9AEAIAAAAAAABYoCAgAAAAGQAgIAAAABkQICAAAAAZICAgAAAAGTAgIAAAABBSQAALgFACAlAAC7BQAghwIAALkFACCIAgAAugUAII0CAAAFACADJAAAuAUAIIcCAAC5BQAgjQIAAAUAIAAAAAAAAYoCAQAAAAEFJAAAsAUAICUAALYFACCHAgAAsQUAIIgCAAC1BQAgjQIAAAUAIAUkAACuBQAgJQAAswUAIIcCAACvBQAgiAIAALIFACCNAgAAAQAgAyQAALAFACCHAgAAsQUAII0CAAAFACADJAAArgUAIIcCAACvBQAgjQIAAAEAIAAAAAAAAYoCAAAA9wECBSQAAKQFACAlAACsBQAghwIAAKUFACCIAgAAqwUAII0CAAAFACAHJAAAogUAICUAAKkFACCHAgAAowUAIIgCAACoBQAgiwIAAAcAIIwCAAAHACCNAgAACQAgCyQAAOQDADAlAADpAwAwhwIAAOUDADCIAgAA5gMAMIkCAADnAwAgigIAAOgDADCLAgAA6AMAMIwCAADoAwAwjQIAAOgDADCOAgAA6gMAMI8CAADrAwAwCyQAANsDADAlAADfAwAwhwIAANwDADCIAgAA3QMAMIkCAADeAwAgigIAAIgDADCLAgAAiAMAMIwCAACIAwAwjQIAAIgDADCOAgAA4AMAMI8CAACLAwAwCgwAAL4DACANAACVAwAg0AFAAAAAAd4BBAAAAAHfAQQAAAAB4AEEAAAAAeEBAQAAAAHiAYAAAAAB4wGAAAAAAeQBQAAAAAECAAAADwAgJAAA4wMAIAMAAAAPACAkAADjAwAgJQAA4gMAIAEdAACnBQAwAgAAAA8AIB0AAOIDACACAAAAjAMAIB0AAOEDACAI0AFAAIEDACHeAQQA9wIAId8BBAD2AgAh4AEEAPcCACHhAQEAjgMAIeIBgAAAAAHjAYAAAAAB5AFAAI8DACEKDAAAvQMAIA0AAJIDACDQAUAAgQMAId4BBAD3AgAh3wEEAPYCACHgAQQA9wIAIeEBAQCOAwAh4gGAAAAAAeMBgAAAAAHkAUAAjwMAIQoMAAC-AwAgDQAAlQMAINABQAAAAAHeAQQAAAAB3wEEAAAAAeABBAAAAAHhAQEAAAAB4gGAAAAAAeMBgAAAAAHkAUAAAAABCwQAAPADACAGAADxAwAgCgAA8gMAIMMBBAAAAAHWAQQAAAAB7AEBAAAAAe4BAgAAAAHzAQEAAAAB9AEBAAAAAfUBAgAAAAH3AQAAAPcBAgIAAAAJACAkAADvAwAgAwAAAAkAICQAAO8DACAlAADuAwAgAR0AAKYFADAQBAAA3QIAIAUAAOkCACAGAADtAgAgCgAAtgIAIMABAADrAgAwwQEAAAcAEMIBAADrAgAwwwEEAAAAAdYBBACzAgAh7AEBANMCACHuAQIA3wIAIfMBAQDSAgAh9AEBANICACH1AQIA3wIAIfcBAADsAvcBIvgBBADjAgAhAgAAAAkAIB0AAO4DACACAAAA7AMAIB0AAO0DACAMwAEAAOsDADDBAQAA7AMAEMIBAADrAwAwwwEEALMCACHWAQQAswIAIewBAQDTAgAh7gECAN8CACHzAQEA0gIAIfQBAQDSAgAh9QECAN8CACH3AQAA7AL3ASL4AQQA4wIAIQzAAQAA6wMAMMEBAADsAwAQwgEAAOsDADDDAQQAswIAIdYBBACzAgAh7AEBANMCACHuAQIA3wIAIfMBAQDSAgAh9AEBANICACH1AQIA3wIAIfcBAADsAvcBIvgBBADjAgAhCMMBBAD3AgAh1gEEAPcCACHsAQEAjgMAIe4BAgDEAwAh8wEBAMwDACH0AQEAzAMAIfUBAgDEAwAh9wEAANYD9wEiCwQAANcDACAGAADZAwAgCgAA2gMAIMMBBAD3AgAh1gEEAPcCACHsAQEAjgMAIe4BAgDEAwAh8wEBAMwDACH0AQEAzAMAIfUBAgDEAwAh9wEAANYD9wEiCwQAAPADACAGAADxAwAgCgAA8gMAIMMBBAAAAAHWAQQAAAAB7AEBAAAAAe4BAgAAAAHzAQEAAAAB9AEBAAAAAfUBAgAAAAH3AQAAAPcBAgMkAACkBQAghwIAAKUFACCNAgAABQAgBCQAAOQDADCHAgAA5QMAMIkCAADnAwAgjQIAAOgDADAEJAAA2wMAMIcCAADcAwAwiQIAAN4DACCNAgAAiAMAMAMkAACiBQAghwIAAKMFACCNAgAACQAgAAAAAAAFJAAAmQUAICUAAKAFACCHAgAAmgUAIIgCAACfBQAgjQIAAAEAIAskAACiBAAwJQAApgQAMIcCAACjBAAwiAIAAKQEADCJAgAApQQAIIoCAADoAwAwiwIAAOgDADCMAgAA6AMAMI0CAADoAwAwjgIAAKcEADCPAgAA6wMAMAskAACWBAAwJQAAmwQAMIcCAACXBAAwiAIAAJgEADCJAgAAmQQAIIoCAACaBAAwiwIAAJoEADCMAgAAmgQAMI0CAACaBAAwjgIAAJwEADCPAgAAnQQAMAskAACKBAAwJQAAjwQAMIcCAACLBAAwiAIAAIwEADCJAgAAjQQAIIoCAACOBAAwiwIAAI4EADCMAgAAjgQAMI0CAACOBAAwjgIAAJAEADCPAgAAkQQAMAskAAD-AwAwJQAAgwQAMIcCAAD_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-QQAMIsCAAD5BAAwjAIAAPkEADCNAgAA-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_wQAIAEdAACSBQAwDQMAANoCACAJAADVAgAgDgAA7QIAIA8AAO8CACARAADXAgAgwAEAAO4CADDBAQAAAwAQwgEAAO4CADDWAQQAAAAB7AEBANMCACH5AQEA0gIAIfoBBACzAgAh-wECAN8CACECAAAABQAgHQAA_wQAIAIAAAD9BAAgHQAA_gQAIAjAAQAA_AQAMMEBAAD9BAAQwgEAAPwEADDWAQQAswIAIewBAQDTAgAh-QEBANICACH6AQQAswIAIfsBAgDfAgAhCMABAAD8BAAwwQEAAP0EABDCAQAA_AQAMNYBBACzAgAh7AEBANMCACH5AQEA0gIAIfoBBACzAgAh-wECAN8CACEE1gEEAPcCACHsAQEAjgMAIfkBAQDMAwAh-wECAMQDACEICQAA-wMAIA4AAPoDACAPAAD8AwAgEQAA_QMAINYBBAD3AgAh7AEBAI4DACH5AQEAzAMAIfsBAgDEAwAhCAkAAK0EACAOAACsBAAgDwAArgQAIBEAAK8EACDWAQQAAAAB7AEBAAAAAfkBAQAAAAH7AQIAAAABBCQAAPUEADCHAgAA9gQAMIkCAAD4BAAgjQIAAPkEADAEJAAA7AQAMIcCAADtBAAwiQIAAO8EACCNAgAAmgQAMAQkAADjBAAwhwIAAOQEADCJAgAA5gQAII0CAACIAwAwBCQAANoEADCHAgAA2wQAMIkCAADdBAAgjQIAANIEADAEJAAAzgQAMIcCAADPBAAwiQIAANEEACCNAgAA0gQAMAQkAADFBAAwhwIAAMYEADCJAgAAyAQAII0CAACaAwAwBCQAALwEADCHAgAAvQQAMIkCAAC_BAAgjQIAAIIEADAAAAAADAkAAIkFACAKAAClAwAgEgAAiAUAIBQAAIoFACAVAACKBQAgFgAApAMAIBcAAIsFACD8AQAA8AIAIP4BAADwAgAg_wEAAPACACCAAgAA8AIAIIECAADwAgAgBgMAAIwFACAJAACJBQAgDgAAkAUAIA8AAJEFACARAACLBQAg-QEAAPACACACCQAApAMAIAoAAKUDACAHBAAAjQUAIAUAAI8FACAGAACQBQAgCgAApQMAIPMBAADwAgAg9AEAAPACACD4AQAA8AIAIAAABNYBBAAAAAHsAQEAAAAB-QEBAAAAAfsBAgAAAAEF1gEEAAAAAe8BAQAAAAHwAYAAAAAB8QFAAAAAAfIBBAAAAAEIwwEEAAAAAdABQAAAAAHeAQQAAAAB3wEEAAAAAeEBAQAAAAHiAYAAAAAB4wGAAAAAAeQBQAAAAAEC0AFAAAAAAd0BBAAAAAECxAEEAAAAAdABQAAAAAECwwEEAAAAAcUBBAAAAAEF0AFAAAAAAdUBBAAAAAHWAQQAAAAB1wEBAAAAAdkBQAAAAAENCQAAggUAIAoAAIMFACAUAACEBQAgFQAAhQUAIBYAAIYFACAXAACHBQAgxAEEAAAAAfwBAQAAAAH9AQEAAAAB_gEBAAAAAf8BAQAAAAGAAgEAAAABgQIBAAAAAQIAAAABACAkAACZBQAgCMMBBAAAAAHsAQEAAAAB7gECAAAAAfMBAQAAAAH0AQEAAAAB9QECAAAAAfcBAAAA9wEC-AEEAAAAAQXEAQQAAAAB7wEBAAAAAfABgAAAAAHxAUAAAAAB8gEEAAAAAQTrAQQAAAAB7AEBAAAAAe0BBAAAAAHuAQIAAAABBdABQAAAAAHVAQQAAAAB1wEBAAAAAdgBBAAAAAHZAUAAAAABAwAAAD4AICQAAJkFACAlAAChBQAgDwAAAD4AIAkAALYEACAKAAC3BAAgFAAAuAQAIBUAALkEACAWAAC6BAAgFwAAuwQAIB0AAKEFACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQ0JAAC2BAAgCgAAtwQAIBQAALgEACAVAAC5BAAgFgAAugQAIBcAALsEACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQwEAADwAwAgBQAA8wMAIAoAAPIDACDDAQQAAAAB1gEEAAAAAewBAQAAAAHuAQIAAAAB8wEBAAAAAfQBAQAAAAH1AQIAAAAB9wEAAAD3AQL4AQQAAAABAgAAAAkAICQAAKIFACAJAwAAqwQAIAkAAK0EACAPAACuBAAgEQAArwQAINYBBAAAAAHsAQEAAAAB-QEBAAAAAfoBBAAAAAH7AQIAAAABAgAAAAUAICQAAKQFACAIwwEEAAAAAdYBBAAAAAHsAQEAAAAB7gECAAAAAfMBAQAAAAH0AQEAAAAB9QECAAAAAfcBAAAA9wECCNABQAAAAAHeAQQAAAAB3wEEAAAAAeABBAAAAAHhAQEAAAAB4gGAAAAAAeMBgAAAAAHkAUAAAAABAwAAAAcAICQAAKIFACAlAACqBQAgDgAAAAcAIAQAANcDACAFAADYAwAgCgAA2gMAIB0AAKoFACDDAQQA9wIAIdYBBAD3AgAh7AEBAI4DACHuAQIAxAMAIfMBAQDMAwAh9AEBAMwDACH1AQIAxAMAIfcBAADWA_cBIvgBBAD2AgAhDAQAANcDACAFAADYAwAgCgAA2gMAIMMBBAD3AgAh1gEEAPcCACHsAQEAjgMAIe4BAgDEAwAh8wEBAMwDACH0AQEAzAMAIfUBAgDEAwAh9wEAANYD9wEi-AEEAPYCACEDAAAAAwAgJAAApAUAICUAAK0FACALAAAAAwAgAwAA-QMAIAkAAPsDACAPAAD8AwAgEQAA_QMAIB0AAK0FACDWAQQA9wIAIewBAQCOAwAh-QEBAMwDACH6AQQA9wIAIfsBAgDEAwAhCQMAAPkDACAJAAD7AwAgDwAA_AMAIBEAAP0DACDWAQQA9wIAIewBAQCOAwAh-QEBAMwDACH6AQQA9wIAIfsBAgDEAwAhDQoAAIMFACASAACBBQAgFAAAhAUAIBUAAIUFACAWAACGBQAgFwAAhwUAIMQBBAAAAAH8AQEAAAAB_QEBAAAAAf4BAQAAAAH_AQEAAAABgAIBAAAAAYECAQAAAAECAAAAAQAgJAAArgUAIAkDAACrBAAgDgAArAQAIA8AAK4EACARAACvBAAg1gEEAAAAAewBAQAAAAH5AQEAAAAB-gEEAAAAAfsBAgAAAAECAAAABQAgJAAAsAUAIAMAAAA-ACAkAACuBQAgJQAAtAUAIA8AAAA-ACAKAAC3BAAgEgAAtQQAIBQAALgEACAVAAC5BAAgFgAAugQAIBcAALsEACAdAAC0BQAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACENCgAAtwQAIBIAALUEACAUAAC4BAAgFQAAuQQAIBYAALoEACAXAAC7BAAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACEDAAAAAwAgJAAAsAUAICUAALcFACALAAAAAwAgAwAA-QMAIA4AAPoDACAPAAD8AwAgEQAA_QMAIB0AALcFACDWAQQA9wIAIewBAQCOAwAh-QEBAMwDACH6AQQA9wIAIfsBAgDEAwAhCQMAAPkDACAOAAD6AwAgDwAA_AMAIBEAAP0DACDWAQQA9wIAIewBAQCOAwAh-QEBAMwDACH6AQQA9wIAIfsBAgDEAwAhCQMAAKsEACAJAACtBAAgDgAArAQAIBEAAK8EACDWAQQAAAAB7AEBAAAAAfkBAQAAAAH6AQQAAAAB-wECAAAAAQIAAAAFACAkAAC4BQAgAwAAAAMAICQAALgFACAlAAC8BQAgCwAAAAMAIAMAAPkDACAJAAD7AwAgDgAA-gMAIBEAAP0DACAdAAC8BQAg1gEEAPcCACHsAQEAjgMAIfkBAQDMAwAh-gEEAPcCACH7AQIAxAMAIQkDAAD5AwAgCQAA-wMAIA4AAPoDACARAAD9AwAg1gEEAPcCACHsAQEAjgMAIfkBAQDMAwAh-gEEAPcCACH7AQIAxAMAIQUJAACiAwAgwwEEAAAAAc4BBAAAAAHPAQQAAAAB0AFAAAAAAQIAAAD0AQAgJAAAvQUAIAMAAAASACAkAAC9BQAgJQAAwQUAIAcAAAASACAJAACCAwAgHQAAwQUAIMMBBAD3AgAhzgEEAPcCACHPAQQA9wIAIdABQACBAwAhBQkAAIIDACDDAQQA9wIAIc4BBAD3AgAhzwEEAPcCACHQAUAAgQMAIQ0JAACCBQAgCgAAgwUAIBIAAIEFACAUAACEBQAgFgAAhgUAIBcAAIcFACDEAQQAAAAB_AEBAAAAAf0BAQAAAAH-AQEAAAAB_wEBAAAAAYACAQAAAAGBAgEAAAABAgAAAAEAICQAAMIFACANCQAAggUAIAoAAIMFACASAACBBQAgFQAAhQUAIBYAAIYFACAXAACHBQAgxAEEAAAAAfwBAQAAAAH9AQEAAAAB_gEBAAAAAf8BAQAAAAGAAgEAAAABgQIBAAAAAQIAAAABACAkAADEBQAgAwAAAD4AICQAAMIFACAlAADIBQAgDwAAAD4AIAkAALYEACAKAAC3BAAgEgAAtQQAIBQAALgEACAWAAC6BAAgFwAAuwQAIB0AAMgFACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQ0JAAC2BAAgCgAAtwQAIBIAALUEACAUAAC4BAAgFgAAugQAIBcAALsEACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQMAAAA-ACAkAADEBQAgJQAAywUAIA8AAAA-ACAJAAC2BAAgCgAAtwQAIBIAALUEACAVAAC5BAAgFgAAugQAIBcAALsEACAdAADLBQAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACENCQAAtgQAIAoAALcEACASAAC1BAAgFQAAuQQAIBYAALoEACAXAAC7BAAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACENCQAAggUAIAoAAIMFACASAACBBQAgFAAAhAUAIBUAAIUFACAWAACGBQAgxAEEAAAAAfwBAQAAAAH9AQEAAAAB_gEBAAAAAf8BAQAAAAGAAgEAAAABgQIBAAAAAQIAAAABACAkAADMBQAgCQMAAKsEACAJAACtBAAgDgAArAQAIA8AAK4EACDWAQQAAAAB7AEBAAAAAfkBAQAAAAH6AQQAAAAB-wECAAAAAQIAAAAFACAkAADOBQAgAwAAAD4AICQAAMwFACAlAADSBQAgDwAAAD4AIAkAALYEACAKAAC3BAAgEgAAtQQAIBQAALgEACAVAAC5BAAgFgAAugQAIB0AANIFACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQ0JAAC2BAAgCgAAtwQAIBIAALUEACAUAAC4BAAgFQAAuQQAIBYAALoEACDEAQQA9wIAIfwBAQDMAwAh_QEBAI4DACH-AQEAzAMAIf8BAQDMAwAhgAIBAMwDACGBAgEAzAMAIQMAAAADACAkAADOBQAgJQAA1QUAIAsAAAADACADAAD5AwAgCQAA-wMAIA4AAPoDACAPAAD8AwAgHQAA1QUAINYBBAD3AgAh7AEBAI4DACH5AQEAzAMAIfoBBAD3AgAh-wECAMQDACEJAwAA-QMAIAkAAPsDACAOAAD6AwAgDwAA_AMAINYBBAD3AgAh7AEBAI4DACH5AQEAzAMAIfoBBAD3AgAh-wECAMQDACECxAEEAAAAAcUBBAAAAAENCQAAggUAIBIAAIEFACAUAACEBQAgFQAAhQUAIBYAAIYFACAXAACHBQAgxAEEAAAAAfwBAQAAAAH9AQEAAAAB_gEBAAAAAf8BAQAAAAGAAgEAAAABgQIBAAAAAQIAAAABACAkAADXBQAgDAQAAPADACAFAADzAwAgBgAA8QMAIMMBBAAAAAHWAQQAAAAB7AEBAAAAAe4BAgAAAAHzAQEAAAAB9AEBAAAAAfUBAgAAAAH3AQAAAPcBAvgBBAAAAAECAAAACQAgJAAA2QUAIAMAAAA-ACAkAADXBQAgJQAA3QUAIA8AAAA-ACAJAAC2BAAgEgAAtQQAIBQAALgEACAVAAC5BAAgFgAAugQAIBcAALsEACAdAADdBQAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACENCQAAtgQAIBIAALUEACAUAAC4BAAgFQAAuQQAIBYAALoEACAXAAC7BAAgxAEEAPcCACH8AQEAzAMAIf0BAQCOAwAh_gEBAMwDACH_AQEAzAMAIYACAQDMAwAhgQIBAMwDACEDAAAABwAgJAAA2QUAICUAAOAFACAOAAAABwAgBAAA1wMAIAUAANgDACAGAADZAwAgHQAA4AUAIMMBBAD3AgAh1gEEAPcCACHsAQEAjgMAIe4BAgDEAwAh8wEBAMwDACH0AQEAzAMAIfUBAgDEAwAh9wEAANYD9wEi-AEEAPYCACEMBAAA1wMAIAUAANgDACAGAADZAwAgwwEEAPcCACHWAQQA9wIAIewBAQCOAwAh7gECAMQDACHzAQEAzAMAIfQBAQDMAwAh9QECAMQDACH3AQAA1gP3ASL4AQQA9gIAIQjDAQQAAAAB0AFAAAAAAd4BBAAAAAHgAQQAAAAB4QEBAAAAAeIBgAAAAAHjAYAAAAAB5AFAAAAAAQ0JAACCBQAgCgAAgwUAIBIAAIEFACAUAACEBQAgFQAAhQUAIBcAAIcFACDEAQQAAAAB_AEBAAAAAf0BAQAAAAH-AQEAAAAB_wEBAAAAAYACAQAAAAGBAgEAAAABAgAAAAEAICQAAOIFACAFCgAAowMAIMMBBAAAAAHOAQQAAAABzwEEAAAAAdABQAAAAAECAAAA9AEAICQAAOQFACADAAAAPgAgJAAA4gUAICUAAOgFACAPAAAAPgAgCQAAtgQAIAoAALcEACASAAC1BAAgFAAAuAQAIBUAALkEACAXAAC7BAAgHQAA6AUAIMQBBAD3AgAh_AEBAMwDACH9AQEAjgMAIf4BAQDMAwAh_wEBAMwDACGAAgEAzAMAIYECAQDMAwAhDQkAALYEACAKAAC3BAAgEgAAtQQAIBQAALgEACAVAAC5BAAgFwAAuwQAIMQBBAD3AgAh_AEBAMwDACH9AQEAjgMAIf4BAQDMAwAh_wEBAMwDACGAAgEAzAMAIYECAQDMAwAhAwAAABIAICQAAOQFACAlAADrBQAgBwAAABIAIAoAAIMDACAdAADrBQAgwwEEAPcCACHOAQQA9wIAIc8BBAD3AgAh0AFAAIEDACEFCgAAgwMAIMMBBAD3AgAhzgEEAPcCACHPAQQA9wIAIdABQACBAwAhCAktCQouBAsADhIGAhQyDRUzDRY0Bhc1CwYDAAEJIAkLAAwOCgMPJAoRKAsFBAACBQsDBgwDChAECwAIAwcRAwwTBQ0AAQMJFwYKGAQLAAcCBwAFCAABAgkZAAoaAAIGGwAKHAACBAACCAABAQQAAgIEAAIQAAEECSoADikADysAESwAAggAARMAAQcJNwAKOAASNgAUOQAVOgAWOwAXPAAAAAAFCwATKgAUKwAVLAAWLQAXAAAAAAAFCwATKgAUKwAVLAAWLQAXAQMAAQEDAAEFCwAcKgAdKwAeLAAfLQAgAAAAAAAFCwAcKgAdKwAeLAAfLQAgAgQAAgV0AwIEAAIFegMFCwAlKgAmKwAnLAAoLQApAAAAAAAFCwAlKgAmKwAnLAAoLQApAgQAAggAAQIEAAIIAAEFCwAuKgAvKwAwLAAxLQAyAAAAAAAFCwAuKgAvKwAwLAAxLQAyAQQAAgEEAAIFCwA3KgA4KwA5LAA6LQA7AAAAAAAFCwA3KgA4KwA5LAA6LQA7Awe4AQMMuQEFDQABAwe_AQMMwAEFDQABBQsAQCoAQSsAQiwAQy0ARAAAAAAABQsAQCoAQSsAQiwAQy0ARAIIAAETAAECCAABEwABBQsASSoASisASywATC0ATQAAAAAABQsASSoASisASywATC0ATQIEAAIQAAECBAACEAABBQsAUioAUysAVCwAVS0AVgAAAAAABQsAUioAUysAVCwAVS0AVgAABQsAWyoAXCsAXSwAXi0AXwAAAAAABQsAWyoAXCsAXSwAXi0AXwIHAAUIAAECBwAFCAABBQsAZCoAZSsAZiwAZy0AaAAAAAAABQsAZCoAZSsAZiwAZy0AaBgCARk9ARpAARtBARxCAR5EAR9GDyBHECFJASJLDyNMESZNASdOAShPDy5SEi9TGDBUAjFVAjJWAjNXAjRYAjVaAjZcDzddGThfAjlhDzpiGjtjAjxkAj1lDz5oGz9pIUBqA0FrA0JsA0NtA0RuA0VwA0ZyD0dzIkh2A0l4D0p5I0t7A0x8A019D06AASRPgQEqUIIBCVGDAQlShAEJU4UBCVSGAQlViAEJVooBD1eLAStYjQEJWY8BD1qQASxbkQEJXJIBCV2TAQ9elgEtX5cBM2CYAQphmQEKYpoBCmObAQpknAEKZZ4BCmagAQ9noQE0aKMBCmmlAQ9qpgE1a6cBCmyoAQptqQEPbqwBNm-tATxwrgEEca8BBHKwAQRzsQEEdLIBBHW0AQR2tgEPd7cBPXi7AQR5vQEPer4BPnvBAQR8wgEEfcMBD37GAT9_xwFFgAHIAQ2BAckBDYIBygENgwHLAQ2EAcwBDYUBzgENhgHQAQ-HAdEBRogB0wENiQHVAQ-KAdYBR4sB1wENjAHYAQ2NAdkBD44B3AFIjwHdAU6QAd4BC5EB3wELkgHgAQuTAeEBC5QB4gELlQHkAQuWAeYBD5cB5wFPmAHpAQuZAesBD5oB7AFQmwHtAQucAe4BC50B7wEPngHyAVGfAfMBV6AB9QEFoQH2AQWiAfgBBaMB-QEFpAH6AQWlAfwBBaYB_gEPpwH_AVioAYECBakBgwIPqgGEAlmrAYUCBawBhgIFrQGHAg-uAYoCWq8BiwJgsAGMAgaxAY0CBrIBjgIGswGPAga0AZACBrUBkgIGtgGUAg-3AZUCYbgBlwIGuQGZAg-6AZoCYrsBmwIGvAGcAga9AZ0CD74BoAJjvwGhAmk"
+    strings: JSON.parse("[\"where\",\"orderBy\",\"cursor\",\"owner\",\"guild\",\"category\",\"children\",\"channel\",\"user\",\"members\",\"messages\",\"_count\",\"dmChannel\",\"author\",\"replyTo\",\"replies\",\"message\",\"reactions\",\"files\",\"channels\",\"roles\",\"createdBy\",\"invites\",\"guilds\",\"friend\",\"friendships\",\"friendOf\",\"dmChannels\",\"invitesCreated\",\"from\",\"to\",\"requestsSent\",\"requestsReceived\",\"blocker\",\"blocked\",\"blocksMade\",\"blocksReceived\",\"User.findUnique\",\"User.findUniqueOrThrow\",\"User.findFirst\",\"User.findFirstOrThrow\",\"User.findMany\",\"data\",\"User.createOne\",\"User.createMany\",\"User.createManyAndReturn\",\"User.updateOne\",\"User.updateMany\",\"User.updateManyAndReturn\",\"create\",\"update\",\"User.upsertOne\",\"User.deleteOne\",\"User.deleteMany\",\"having\",\"_avg\",\"_sum\",\"_min\",\"_max\",\"User.groupBy\",\"User.aggregate\",\"Guild.findUnique\",\"Guild.findUniqueOrThrow\",\"Guild.findFirst\",\"Guild.findFirstOrThrow\",\"Guild.findMany\",\"Guild.createOne\",\"Guild.createMany\",\"Guild.createManyAndReturn\",\"Guild.updateOne\",\"Guild.updateMany\",\"Guild.updateManyAndReturn\",\"Guild.upsertOne\",\"Guild.deleteOne\",\"Guild.deleteMany\",\"Guild.groupBy\",\"Guild.aggregate\",\"Channel.findUnique\",\"Channel.findUniqueOrThrow\",\"Channel.findFirst\",\"Channel.findFirstOrThrow\",\"Channel.findMany\",\"Channel.createOne\",\"Channel.createMany\",\"Channel.createManyAndReturn\",\"Channel.updateOne\",\"Channel.updateMany\",\"Channel.updateManyAndReturn\",\"Channel.upsertOne\",\"Channel.deleteOne\",\"Channel.deleteMany\",\"Channel.groupBy\",\"Channel.aggregate\",\"Member.findUnique\",\"Member.findUniqueOrThrow\",\"Member.findFirst\",\"Member.findFirstOrThrow\",\"Member.findMany\",\"Member.createOne\",\"Member.createMany\",\"Member.createManyAndReturn\",\"Member.updateOne\",\"Member.updateMany\",\"Member.updateManyAndReturn\",\"Member.upsertOne\",\"Member.deleteOne\",\"Member.deleteMany\",\"Member.groupBy\",\"Member.aggregate\",\"Role.findUnique\",\"Role.findUniqueOrThrow\",\"Role.findFirst\",\"Role.findFirstOrThrow\",\"Role.findMany\",\"Role.createOne\",\"Role.createMany\",\"Role.createManyAndReturn\",\"Role.updateOne\",\"Role.updateMany\",\"Role.updateManyAndReturn\",\"Role.upsertOne\",\"Role.deleteOne\",\"Role.deleteMany\",\"Role.groupBy\",\"Role.aggregate\",\"Message.findUnique\",\"Message.findUniqueOrThrow\",\"Message.findFirst\",\"Message.findFirstOrThrow\",\"Message.findMany\",\"Message.createOne\",\"Message.createMany\",\"Message.createManyAndReturn\",\"Message.updateOne\",\"Message.updateMany\",\"Message.updateManyAndReturn\",\"Message.upsertOne\",\"Message.deleteOne\",\"Message.deleteMany\",\"Message.groupBy\",\"Message.aggregate\",\"Reaction.findUnique\",\"Reaction.findUniqueOrThrow\",\"Reaction.findFirst\",\"Reaction.findFirstOrThrow\",\"Reaction.findMany\",\"Reaction.createOne\",\"Reaction.createMany\",\"Reaction.createManyAndReturn\",\"Reaction.updateOne\",\"Reaction.updateMany\",\"Reaction.updateManyAndReturn\",\"Reaction.upsertOne\",\"Reaction.deleteOne\",\"Reaction.deleteMany\",\"Reaction.groupBy\",\"Reaction.aggregate\",\"File.findUnique\",\"File.findUniqueOrThrow\",\"File.findFirst\",\"File.findFirstOrThrow\",\"File.findMany\",\"File.createOne\",\"File.createMany\",\"File.createManyAndReturn\",\"File.updateOne\",\"File.updateMany\",\"File.updateManyAndReturn\",\"File.upsertOne\",\"File.deleteOne\",\"File.deleteMany\",\"File.groupBy\",\"File.aggregate\",\"Friendship.findUnique\",\"Friendship.findUniqueOrThrow\",\"Friendship.findFirst\",\"Friendship.findFirstOrThrow\",\"Friendship.findMany\",\"Friendship.createOne\",\"Friendship.createMany\",\"Friendship.createManyAndReturn\",\"Friendship.updateOne\",\"Friendship.updateMany\",\"Friendship.updateManyAndReturn\",\"Friendship.upsertOne\",\"Friendship.deleteOne\",\"Friendship.deleteMany\",\"Friendship.groupBy\",\"Friendship.aggregate\",\"FriendRequest.findUnique\",\"FriendRequest.findUniqueOrThrow\",\"FriendRequest.findFirst\",\"FriendRequest.findFirstOrThrow\",\"FriendRequest.findMany\",\"FriendRequest.createOne\",\"FriendRequest.createMany\",\"FriendRequest.createManyAndReturn\",\"FriendRequest.updateOne\",\"FriendRequest.updateMany\",\"FriendRequest.updateManyAndReturn\",\"FriendRequest.upsertOne\",\"FriendRequest.deleteOne\",\"FriendRequest.deleteMany\",\"FriendRequest.groupBy\",\"FriendRequest.aggregate\",\"Block.findUnique\",\"Block.findUniqueOrThrow\",\"Block.findFirst\",\"Block.findFirstOrThrow\",\"Block.findMany\",\"Block.createOne\",\"Block.createMany\",\"Block.createManyAndReturn\",\"Block.updateOne\",\"Block.updateMany\",\"Block.updateManyAndReturn\",\"Block.upsertOne\",\"Block.deleteOne\",\"Block.deleteMany\",\"Block.groupBy\",\"Block.aggregate\",\"Invite.findUnique\",\"Invite.findUniqueOrThrow\",\"Invite.findFirst\",\"Invite.findFirstOrThrow\",\"Invite.findMany\",\"Invite.createOne\",\"Invite.createMany\",\"Invite.createManyAndReturn\",\"Invite.updateOne\",\"Invite.updateMany\",\"Invite.updateManyAndReturn\",\"Invite.upsertOne\",\"Invite.deleteOne\",\"Invite.deleteMany\",\"Invite.groupBy\",\"Invite.aggregate\",\"DirectChannel.findUnique\",\"DirectChannel.findUniqueOrThrow\",\"DirectChannel.findFirst\",\"DirectChannel.findFirstOrThrow\",\"DirectChannel.findMany\",\"DirectChannel.createOne\",\"DirectChannel.createMany\",\"DirectChannel.createManyAndReturn\",\"DirectChannel.updateOne\",\"DirectChannel.updateMany\",\"DirectChannel.updateManyAndReturn\",\"DirectChannel.upsertOne\",\"DirectChannel.deleteOne\",\"DirectChannel.deleteMany\",\"DirectChannel.groupBy\",\"DirectChannel.aggregate\",\"DirectChannelMember.findUnique\",\"DirectChannelMember.findUniqueOrThrow\",\"DirectChannelMember.findFirst\",\"DirectChannelMember.findFirstOrThrow\",\"DirectChannelMember.findMany\",\"DirectChannelMember.createOne\",\"DirectChannelMember.createMany\",\"DirectChannelMember.createManyAndReturn\",\"DirectChannelMember.updateOne\",\"DirectChannelMember.updateMany\",\"DirectChannelMember.updateManyAndReturn\",\"DirectChannelMember.upsertOne\",\"DirectChannelMember.deleteOne\",\"DirectChannelMember.deleteMany\",\"DirectChannelMember.groupBy\",\"DirectChannelMember.aggregate\",\"AND\",\"OR\",\"NOT\",\"channelId\",\"userId\",\"lastReadMessageId\",\"equals\",\"in\",\"notIn\",\"lt\",\"lte\",\"gt\",\"gte\",\"not\",\"userA\",\"userB\",\"createdAt\",\"userA_userB\",\"every\",\"some\",\"none\",\"inviteId\",\"guildId\",\"code\",\"createdById\",\"expiresAt\",\"contains\",\"startsWith\",\"endsWith\",\"blockerId\",\"blockedId\",\"requestId\",\"fromId\",\"toId\",\"FriendRequestStatus\",\"status\",\"resolvedAt\",\"friendId\",\"fileId\",\"messageId\",\"name\",\"size\",\"type\",\"path\",\"reactionId\",\"emoji\",\"dmChannelId\",\"authorId\",\"content\",\"embeds\",\"replyToId\",\"editedAt\",\"string_contains\",\"string_starts_with\",\"string_ends_with\",\"array_starts_with\",\"array_ends_with\",\"array_contains\",\"roleId\",\"permissions\",\"position\",\"nickname\",\"roleIds\",\"joinedAt\",\"voiceChannelId\",\"topic\",\"icon\",\"capacity\",\"ChannelType\",\"categoryId\",\"iconUrl\",\"ownerId\",\"memberCount\",\"userTagId\",\"username\",\"avatarUrl\",\"roleTitle\",\"currentActivity\",\"lastPresence\",\"blockerId_blockedId\",\"userId_friendId\",\"guildId_userId\",\"messageId_userId_emoji\",\"channelId_userId\",\"is\",\"isNot\",\"connectOrCreate\",\"upsert\",\"createMany\",\"set\",\"disconnect\",\"delete\",\"connect\",\"updateMany\",\"deleteMany\",\"increment\",\"decrement\",\"multiply\",\"divide\"]"),
+    graph: "tAiSAeABFgkAANMDACAKAACtAwAgEQAA1AMAIBcAANIDACAZAADVAwAgGgAA1QMAIBsAAKwDACAcAADWAwAgHwAA1wMAICAAANcDACAjAADYAwAgJAAA2AMAII0CAADPAwAwjgIAAFsAEI8CAADPAwAwkQIEAAAAAdYCAQAAAAHXAgEAAAAB2AIBANADACHZAgEA0AMAIdoCAQDQAwAh2wIBANADACEBAAAAAQAgDQMAANsDACAJAADTAwAgEwAA-AMAIBQAAPoDACAWAADWAwAgjQIAAPkDADCOAgAAAwAQjwIAAPkDADCjAgQAqgMAIbUCAQDRAwAh0wIBANADACHUAgQAqgMAIdUCAgDkAwAhBgMAAKMHACAJAACdBwAgEwAAqQcAIBQAAKoHACAWAACgBwAg0wIAAPsDACANAwAA2wMAIAkAANMDACATAAD4AwAgFAAA-gMAIBYAANYDACCNAgAA-QMAMI4CAAADABCPAgAA-QMAMKMCBAAAAAG1AgEA0QMAIdMCAQDQAwAh1AIEAKoDACHVAgIA5AMAIQMAAAADACABAAAEADACAAAFACAQBAAA4gMAIAUAAPIDACAGAAD4AwAgCgAArQMAII0CAAD2AwAwjgIAAAcAEI8CAAD2AwAwkAIEAKoDACGjAgQAqgMAIbUCAQDRAwAhtwIAAPcD0gIiyQICAOQDACHOAgEA0AMAIc8CAQDQAwAh0AICAOQDACHSAgQA6AMAIQcEAACkBwAgBQAApwcAIAYAAKkHACAKAADeBAAgzgIAAPsDACDPAgAA-wMAINICAAD7AwAgEAQAAOIDACAFAADyAwAgBgAA-AMAIAoAAK0DACCNAgAA9gMAMI4CAAAHABCPAgAA9gMAMJACBAAAAAGjAgQAqgMAIbUCAQDRAwAhtwIAAPcD0gIiyQICAOQDACHOAgEA0AMAIc8CAQDQAwAh0AICAOQDACHSAgQA6AMAIQMAAAAHACABAAAIADACAAAJACABAAAABwAgAwAAAAcAIAEAAAgAMAIAAAkAIBMHAADyAwAgDAAA8wMAIA0AANsDACAOAAD0AwAgDwAArQMAIBEAANQDACASAAD1AwAgjQIAAPADADCOAgAADQAQjwIAAPADADCQAgQA6AMAIZ0CQACrAwAhtAIEAKoDACG7AgQA6AMAIbwCBACqAwAhvQIBANEDACG-AgAA8QMAIL8CBADoAwAhwAJAAN4DACEMBwAApwcAIAwAAKYHACANAACjBwAgDgAApQcAIA8AAN4EACARAACeBwAgEgAAqAcAIJACAAD7AwAguwIAAPsDACC-AgAA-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-ADACAAA_ACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAADIAIAEAADMAMAIAADQAIAsdAADbAwAgHgAA2wMAII0CAADcAwAwjgIAAEQAEI8CAADcAwAwnQJAAKsDACGsAgQAqgMAIa0CBACqAwAhrgIEAKoDACGwAgAA3QOwAiKxAkAA3gMAIQMdAACjBwAgHgAAowcAILECAAD7AwAgCx0AANsDACAeAADbAwAgjQIAANwDADCOAgAARAAQjwIAANwDADCdAkAAqwMAIawCBAAAAAGtAgQAqgMAIa4CBACqAwAhsAIAAN0DsAIisQJAAN4DACEDAAAARAAgAQAARQAwAgAARgAgAwAAAEQAIAEAAEUAMAIAAEYAIAghAADbAwAgIgAA2wMAII0CAADaAwAwjgIAAEkAEI8CAADaAwAwnQJAAKsDACGqAgQAqgMAIasCBACqAwAhAiEAAKMHACAiAACjBwAgCSEAANsDACAiAADbAwAgjQIAANoDADCOAgAASQAQjwIAANoDADCdAkAAqwMAIaoCBACqAwAhqwIEAKoDACHcAgAA2QMAIAMAAABJACABAABKADACAABLACADAAAASQAgAQAASgAwAgAASwAgAQAAAAMAIAEAAAAqACABAAAADQAgAQAAAB0AIAEAAAA9ACABAAAAPQAgAQAAABQAIAEAAAAyACABAAAARAAgAQAAAEQAIAEAAABJACABAAAASQAgAQAAAAEAIBYJAADTAwAgCgAArQMAIBEAANQDACAXAADSAwAgGQAA1QMAIBoAANUDACAbAACsAwAgHAAA1gMAIB8AANcDACAgAADXAwAgIwAA2AMAICQAANgDACCNAgAAzwMAMI4CAABbABCPAgAAzwMAMJECBACqAwAh1gIBANADACHXAgEA0QMAIdgCAQDQAwAh2QIBANADACHaAgEA0AMAIdsCAQDQAwAhEQkAAJ0HACAKAADeBAAgEQAAngcAIBcAAJwHACAZAACfBwAgGgAAnwcAIBsAAN0EACAcAACgBwAgHwAAoQcAICAAAKEHACAjAACiBwAgJAAAogcAINYCAAD7AwAg2AIAAPsDACDZAgAA-wMAINoCAAD7AwAg2wIAAPsDACADAAAAWwAgAQAAXAAwAgAAAQAgAwAAAFsAIAEAAFwAMAIAAAEAIAMAAABbACABAABcADACAAABACATCQAAkQcAIAoAAJIHACARAACTBwAgFwAAkAcAIBkAAJQHACAaAACVBwAgGwAAlgcAIBwAAJcHACAfAACYBwAgIAAAmQcAICMAAJoHACAkAACbBwAgkQIEAAAAAdYCAQAAAAHXAgEAAAAB2AIBAAAAAdkCAQAAAAHaAgEAAAAB2wIBAAAAAQEqAABgACAHkQIEAAAAAdYCAQAAAAHXAgEAAAAB2AIBAAAAAdkCAQAAAAHaAgEAAAAB2wIBAAAAAQEqAABiADABKgAAYgAwEwkAAI0GACAKAACOBgAgEQAAjwYAIBcAAIwGACAZAACQBgAgGgAAkQYAIBsAAJIGACAcAACTBgAgHwAAlAYAICAAAJUGACAjAACWBgAgJAAAlwYAIJECBACCBAAh1gIBAKMFACHXAgEAmQQAIdgCAQCjBQAh2QIBAKMFACHaAgEAowUAIdsCAQCjBQAhAgAAAAEAICoAAGUAIAeRAgQAggQAIdYCAQCjBQAh1wIBAJkEACHYAgEAowUAIdkCAQCjBQAh2gIBAKMFACHbAgEAowUAIQIAAABbACAqAABnACACAAAAWwAgKgAAZwAgAwAAAAEAIDEAAGAAIDIAAGUAIAEAAAABACABAAAAWwAgCgsAAIcGACA3AACIBgAgOAAAiwYAIDkAAIoGACA6AACJBgAg1gIAAPsDACDYAgAA-wMAINkCAAD7AwAg2gIAAPsDACDbAgAA-wMAIAqNAgAAzgMAMI4CAABuABCPAgAAzgMAMJECBACaAwAh1gIBAMQDACHXAgEArwMAIdgCAQDEAwAh2QIBAMQDACHaAgEAxAMAIdsCAQDEAwAhAwAAAFsAIAEAAG0AMDYAAG4AIAMAAABbACABAABcADACAAABACABAAAABQAgAQAAAAUAIAMAAAADACABAAAEADACAAAFACADAAAAAwAgAQAABAAwAgAABQAgAwAAAAMAIAEAAAQAMAIAAAUAIAoDAACCBgAgCQAAhAYAIBMAAIMGACAUAACFBgAgFgAAhgYAIKMCBAAAAAG1AgEAAAAB0wIBAAAAAdQCBAAAAAHVAgIAAAABASoAAHYAIAWjAgQAAAABtQIBAAAAAdMCAQAAAAHUAgQAAAAB1QICAAAAAQEqAAB4ADABKgAAeAAwCgMAANAFACAJAADSBQAgEwAA0QUAIBQAANMFACAWAADUBQAgowIEAIIEACG1AgEAmQQAIdMCAQCjBQAh1AIEAIIEACHVAgIArAQAIQIAAAAFACAqAAB7ACAFowIEAIIEACG1AgEAmQQAIdMCAQCjBQAh1AIEAIIEACHVAgIArAQAIQIAAAADACAqAAB9ACACAAAAAwAgKgAAfQAgAwAAAAUAIDEAAHYAIDIAAHsAIAEAAAAFACABAAAAAwAgBgsAAMsFACA3AADMBQAgOAAAzwUAIDkAAM4FACA6AADNBQAg0wIAAPsDACAIjQIAAM0DADCOAgAAhAEAEI8CAADNAwAwowIEAJoDACG1AgEArwMAIdMCAQDEAwAh1AIEAJoDACHVAgIAvAMAIQMAAAADACABAACDAQAwNgAAhAEAIAMAAAADACABAAAEADACAAAFACABAAAACQAgAQAAAAkAIAMAAAAHACABAAAIADACAAAJACADAAAABwAgAQAACAAwAgAACQAgAwAAAAcAIAEAAAgAMAIAAAkAIA0EAADHBQAgBQAAygUAIAYAAMgFACAKAADJBQAgkAIEAAAAAaMCBAAAAAG1AgEAAAABtwIAAADSAgLJAgIAAAABzgIBAAAAAc8CAQAAAAHQAgIAAAAB0gIEAAAAAQEqAACMAQAgCZACBAAAAAGjAgQAAAABtQIBAAAAAbcCAAAA0gICyQICAAAAAc4CAQAAAAHPAgEAAAAB0AICAAAAAdICBAAAAAEBKgAAjgEAMAEqAACOAQAwAQAAAAcAIA0EAACuBQAgBQAArwUAIAYAALAFACAKAACxBQAgkAIEAIIEACGjAgQAggQAIbUCAQCZBAAhtwIAAK0F0gIiyQICAKwEACHOAgEAowUAIc8CAQCjBQAh0AICAKwEACHSAgQAgQQAIQIAAAAJACAqAACSAQAgCZACBACCBAAhowIEAIIEACG1AgEAmQQAIbcCAACtBdICIskCAgCsBAAhzgIBAKMFACHPAgEAowUAIdACAgCsBAAh0gIEAIEEACECAAAABwAgKgAAlAEAIAIAAAAHACAqAACUAQAgAQAAAAcAIAMAAAAJACAxAACMAQAgMgAAkgEAIAEAAAAJACABAAAABwAgCAsAAKgFACA3AACpBQAgOAAArAUAIDkAAKsFACA6AACqBQAgzgIAAPsDACDPAgAA-wMAINICAAD7AwAgDI0CAADJAwAwjgIAAJwBABCPAgAAyQMAMJACBACaAwAhowIEAJoDACG1AgEArwMAIbcCAADKA9ICIskCAgC8AwAhzgIBAMQDACHPAgEAxAMAIdACAgC8AwAh0gIEAJsDACEDAAAABwAgAQAAmwEAMDYAAJwBACADAAAABwAgAQAACAAwAgAACQAgAQAAACwAIAEAAAAsACADAAAAKgAgAQAAKwAwAgAALAAgAwAAACoAIAEAACsAMAIAACwAIAMAAAAqACABAAArADACAAAsACAIBAAApgUAIAgAAKcFACCRAgQAAAABowIEAAAAAcoCAQAAAAHLAoAAAAABzAJAAAAAAc0CBAAAAAEBKgAApAEAIAaRAgQAAAABowIEAAAAAcoCAQAAAAHLAoAAAAABzAJAAAAAAc0CBAAAAAEBKgAApgEAMAEqAACmAQAwCAQAAKQFACAIAAClBQAgkQIEAIIEACGjAgQAggQAIcoCAQCjBQAhywKAAAAAAcwCQACMBAAhzQIEAIEEACECAAAALAAgKgAAqQEAIAaRAgQAggQAIaMCBACCBAAhygIBAKMFACHLAoAAAAABzAJAAIwEACHNAgQAgQQAIQIAAAAqACAqAACrAQAgAgAAACoAICoAAKsBACADAAAALAAgMQAApAEAIDIAAKkBACABAAAALAAgAQAAACoAIAcLAACeBQAgNwAAnwUAIDgAAKIFACA5AAChBQAgOgAAoAUAIMoCAAD7AwAgzQIAAPsDACAJjQIAAMMDADCOAgAAsgEAEI8CAADDAwAwkQIEAJoDACGjAgQAmgMAIcoCAQDEAwAhywIAAMUDACDMAkAApQMAIc0CBACbAwAhAwAAACoAIAEAALEBADA2AACyAQAgAwAAACoAIAEAACsAMAIAACwAIAEAAAAwACABAAAAMAAgAwAAAC4AIAEAAC8AMAIAADAAIAMAAAAuACABAAAvADACAAAwACADAAAALgAgAQAALwAwAgAAMAAgBgQAAJ0FACCjAgQAAAABtQIBAAAAAccCBAAAAAHIAgQAAAAByQICAAAAAQEqAAC6AQAgBaMCBAAAAAG1AgEAAAABxwIEAAAAAcgCBAAAAAHJAgIAAAABASoAALwBADABKgAAvAEAMAYEAACcBQAgowIEAIIEACG1AgEAmQQAIccCBACCBAAhyAIEAIIEACHJAgIArAQAIQIAAAAwACAqAAC_AQAgBaMCBACCBAAhtQIBAJkEACHHAgQAggQAIcgCBACCBAAhyQICAKwEACECAAAALgAgKgAAwQEAIAIAAAAuACAqAADBAQAgAwAAADAAIDEAALoBACAyAAC_AQAgAQAAADAAIAEAAAAuACAFCwAAlwUAIDcAAJgFACA4AACbBQAgOQAAmgUAIDoAAJkFACAIjQIAAMIDADCOAgAAyAEAEI8CAADCAwAwowIEAJoDACG1AgEArwMAIccCBACaAwAhyAIEAJoDACHJAgIAvAMAIQMAAAAuACABAADHAQAwNgAAyAEAIAMAAAAuACABAAAvADACAAAwACABAAAADwAgAQAAAA8AIAMAAAANACABAAAOADACAAAPACADAAAADQAgAQAADgAwAgAADwAgAwAAAA0AIAEAAA4AMAIAAA8AIBAHAADHBAAgDAAAyAQAIA0AAMkEACAOAADOBAAgDwAAygQAIBEAAMsEACASAADMBAAgkAIEAAAAAZ0CQAAAAAG0AgQAAAABuwIEAAAAAbwCBAAAAAG9AgEAAAABvgKAAAAAAb8CBAAAAAHAAkAAAAABASoAANABACAJkAIEAAAAAZ0CQAAAAAG0AgQAAAABuwIEAAAAAbwCBAAAAAG9AgEAAAABvgKAAAAAAb8CBAAAAAHAAkAAAAABASoAANIBADABKgAA0gEAMAEAAAAHACABAAAAEgAgAQAAAA0AIBAHAACcBAAgDAAAxQQAIA0AAJ0EACAOAACeBAAgDwAAnwQAIBEAAKAEACASAAChBAAgkAIEAIEEACGdAkAAjAQAIbQCBACCBAAhuwIEAIEEACG8AgQAggQAIb0CAQCZBAAhvgKAAAAAAb8CBACBBAAhwAJAAJoEACECAAAADwAgKgAA2AEAIAmQAgQAgQQAIZ0CQACMBAAhtAIEAIIEACG7AgQAgQQAIbwCBACCBAAhvQIBAJkEACG-AoAAAAABvwIEAIEEACHAAkAAmgQAIQIAAAANACAqAADaAQAgAgAAAA0AICoAANoBACABAAAABwAgAQAAABIAIAEAAAANACADAAAADwAgMQAA0AEAIDIAANgBACABAAAADwAgAQAAAA0AIAoLAACSBQAgNwAAkwUAIDgAAJYFACA5AACVBQAgOgAAlAUAIJACAAD7AwAguwIAAPsDACC-AgAA-wMAIL8CAAD7AwAgwAIAAPsDACAMjQIAAL8DADCOAgAA5AEAEI8CAAC_AwAwkAIEAJsDACGdAkAApQMAIbQCBACaAwAhuwIEAJsDACG8AgQAmgMAIb0CAQCvAwAhvgIAAMADACC_AgQAmwMAIcACQACwAwAhAwAAAA0AIAEAAOMBADA2AADkAQAgAwAAAA0AIAEAAA4AMAIAAA8AIAEAAAAfACABAAAAHwAgAwAAAB0AIAEAAB4AMAIAAB8AIAMAAAAdACABAAAeADACAAAfACADAAAAHQAgAQAAHgAwAgAAHwAgBwgAALwEACAQAACRBQAgkQIEAAAAAZ0CQAAAAAG0AgQAAAABuQIEAAAAAboCAQAAAAEBKgAA7AEAIAWRAgQAAAABnQJAAAAAAbQCBAAAAAG5AgQAAAABugIBAAAAAQEqAADuAQAwASoAAO4BADAHCAAAugQAIBAAAJAFACCRAgQAggQAIZ0CQACMBAAhtAIEAIIEACG5AgQAggQAIboCAQCZBAAhAgAAAB8AICoAAPEBACAFkQIEAIIEACGdAkAAjAQAIbQCBACCBAAhuQIEAIIEACG6AgEAmQQAIQIAAAAdACAqAADzAQAgAgAAAB0AICoAAPMBACADAAAAHwAgMQAA7AEAIDIAAPEBACABAAAAHwAgAQAAAB0AIAULAACLBQAgNwAAjAUAIDgAAI8FACA5AACOBQAgOgAAjQUAIAiNAgAAvgMAMI4CAAD6AQAQjwIAAL4DADCRAgQAmgMAIZ0CQAClAwAhtAIEAJoDACG5AgQAmgMAIboCAQCvAwAhAwAAAB0AIAEAAPkBADA2AAD6AQAgAwAAAB0AIAEAAB4AMAIAAB8AIAEAAAAjACABAAAAIwAgAwAAACEAIAEAACIAMAIAACMAIAMAAAAhACABAAAiADACAAAjACADAAAAIQAgAQAAIgAwAgAAIwAgBxAAAIoFACCzAgQAAAABtAIEAAAAAbUCAQAAAAG2AgIAAAABtwIBAAAAAbgCAQAAAAEBKgAAggIAIAazAgQAAAABtAIEAAAAAbUCAQAAAAG2AgIAAAABtwIBAAAAAbgCAQAAAAEBKgAAhAIAMAEqAACEAgAwBxAAAIkFACCzAgQAggQAIbQCBACCBAAhtQIBAJkEACG2AgIArAQAIbcCAQCZBAAhuAIBAJkEACECAAAAIwAgKgAAhwIAIAazAgQAggQAIbQCBACCBAAhtQIBAJkEACG2AgIArAQAIbcCAQCZBAAhuAIBAJkEACECAAAAIQAgKgAAiQIAIAIAAAAhACAqAACJAgAgAwAAACMAIDEAAIICACAyAACHAgAgAQAAACMAIAEAAAAhACAFCwAAhAUAIDcAAIUFACA4AACIBQAgOQAAhwUAIDoAAIYFACAJjQIAALsDADCOAgAAkAIAEI8CAAC7AwAwswIEAJoDACG0AgQAmgMAIbUCAQCvAwAhtgICALwDACG3AgEArwMAIbgCAQCvAwAhAwAAACEAIAEAAI8CADA2AACQAgAgAwAAACEAIAEAACIAMAIAACMAIAEAAAA_ACABAAAAPwAgAwAAAD0AIAEAAD4AMAIAAD8AIAMAAAA9ACABAAA-ADACAAA_ACADAAAAPQAgAQAAPgAwAgAAPwAgBQgAAIIFACAYAACDBQAgkQIEAAAAAZ0CQAAAAAGyAgQAAAABASoAAJgCACADkQIEAAAAAZ0CQAAAAAGyAgQAAAABASoAAJoCADABKgAAmgIAMAUIAACABQAgGAAAgQUAIJECBACCBAAhnQJAAIwEACGyAgQAggQAIQIAAAA_ACAqAACdAgAgA5ECBACCBAAhnQJAAIwEACGyAgQAggQAIQIAAAA9ACAqAACfAgAgAgAAAD0AICoAAJ8CACADAAAAPwAgMQAAmAIAIDIAAJ0CACABAAAAPwAgAQAAAD0AIAULAAD7BAAgNwAA_AQAIDgAAP8EACA5AAD-BAAgOgAA_QQAIAaNAgAAugMAMI4CAACmAgAQjwIAALoDADCRAgQAmgMAIZ0CQAClAwAhsgIEAJoDACEDAAAAPQAgAQAApQIAMDYAAKYCACADAAAAPQAgAQAAPgAwAgAAPwAgAQAAAEYAIAEAAABGACADAAAARAAgAQAARQAwAgAARgAgAwAAAEQAIAEAAEUAMAIAAEYAIAMAAABEACABAABFADACAABGACAIHQAA-QQAIB4AAPoEACCdAkAAAAABrAIEAAAAAa0CBAAAAAGuAgQAAAABsAIAAACwAgKxAkAAAAABASoAAK4CACAGnQJAAAAAAawCBAAAAAGtAgQAAAABrgIEAAAAAbACAAAAsAICsQJAAAAAAQEqAACwAgAwASoAALACADAIHQAA9wQAIB4AAPgEACCdAkAAjAQAIawCBACCBAAhrQIEAIIEACGuAgQAggQAIbACAAD2BLACIrECQACaBAAhAgAAAEYAICoAALMCACAGnQJAAIwEACGsAgQAggQAIa0CBACCBAAhrgIEAIIEACGwAgAA9gSwAiKxAkAAmgQAIQIAAABEACAqAAC1AgAgAgAAAEQAICoAALUCACADAAAARgAgMQAArgIAIDIAALMCACABAAAARgAgAQAAAEQAIAYLAADxBAAgNwAA8gQAIDgAAPUEACA5AAD0BAAgOgAA8wQAILECAAD7AwAgCY0CAAC2AwAwjgIAALwCABCPAgAAtgMAMJ0CQAClAwAhrAIEAJoDACGtAgQAmgMAIa4CBACaAwAhsAIAALcDsAIisQJAALADACEDAAAARAAgAQAAuwIAMDYAALwCACADAAAARAAgAQAARQAwAgAARgAgAQAAAEsAIAEAAABLACADAAAASQAgAQAASgAwAgAASwAgAwAAAEkAIAEAAEoAMAIAAEsAIAMAAABJACABAABKADACAABLACAFIQAA7wQAICIAAPAEACCdAkAAAAABqgIEAAAAAasCBAAAAAEBKgAAxAIAIAOdAkAAAAABqgIEAAAAAasCBAAAAAEBKgAAxgIAMAEqAADGAgAwBSEAAO0EACAiAADuBAAgnQJAAIwEACGqAgQAggQAIasCBACCBAAhAgAAAEsAICoAAMkCACADnQJAAIwEACGqAgQAggQAIasCBACCBAAhAgAAAEkAICoAAMsCACACAAAASQAgKgAAywIAIAMAAABLACAxAADEAgAgMgAAyQIAIAEAAABLACABAAAASQAgBQsAAOgEACA3AADpBAAgOAAA7AQAIDkAAOsEACA6AADqBAAgBo0CAAC1AwAwjgIAANICABCPAgAAtQMAMJ0CQAClAwAhqgIEAJoDACGrAgQAmgMAIQMAAABJACABAADRAgAwNgAA0gIAIAMAAABJACABAABKADACAABLACABAAAANAAgAQAAADQAIAMAAAAyACABAAAzADACAAA0ACADAAAAMgAgAQAAMwAwAgAANAAgAwAAADIAIAEAADMAMAIAADQAIAgEAADmBAAgFQAA5wQAIJ0CQAAAAAGiAgQAAAABowIEAAAAAaQCAQAAAAGlAgQAAAABpgJAAAAAAQEqAADaAgAgBp0CQAAAAAGiAgQAAAABowIEAAAAAaQCAQAAAAGlAgQAAAABpgJAAAAAAQEqAADcAgAwASoAANwCADAIBAAA5AQAIBUAAOUEACCdAkAAjAQAIaICBACCBAAhowIEAIIEACGkAgEAmQQAIaUCBACCBAAhpgJAAJoEACECAAAANAAgKgAA3wIAIAadAkAAjAQAIaICBACCBAAhowIEAIIEACGkAgEAmQQAIaUCBACCBAAhpgJAAJoEACECAAAAMgAgKgAA4QIAIAIAAAAyACAqAADhAgAgAwAAADQAIDEAANoCACAyAADfAgAgAQAAADQAIAEAAAAyACAGCwAA3wQAIDcAAOAEACA4AADjBAAgOQAA4gQAIDoAAOEEACCmAgAA-wMAIAmNAgAArgMAMI4CAADoAgAQjwIAAK4DADCdAkAApQMAIaICBACaAwAhowIEAJoDACGkAgEArwMAIaUCBACaAwAhpgJAALADACEDAAAAMgAgAQAA5wIAMDYAAOgCACADAAAAMgAgAQAAMwAwAgAANAAgCgkAAKwDACAKAACtAwAgjQIAAKkDADCOAgAAEgAQjwIAAKkDADCQAgQAAAABmwIEAKoDACGcAgQAqgMAIZ0CQACrAwAhngIAAKgDACABAAAA6wIAIAEAAADrAgAgAgkAAN0EACAKAADeBAAgAwAAABIAIAEAAO4CADACAADrAgAgAwAAABIAIAEAAO4CADACAADrAgAgAwAAABIAIAEAAO4CADACAADrAgAgBgkAANsEACAKAADcBAAgkAIEAAAAAZsCBAAAAAGcAgQAAAABnQJAAAAAAQEqAADyAgAgBJACBAAAAAGbAgQAAAABnAIEAAAAAZ0CQAAAAAEBKgAA9AIAMAEqAAD0AgAwBgkAAI0EACAKAACOBAAgkAIEAIIEACGbAgQAggQAIZwCBACCBAAhnQJAAIwEACECAAAA6wIAICoAAPcCACAEkAIEAIIEACGbAgQAggQAIZwCBACCBAAhnQJAAIwEACECAAAAEgAgKgAA-QIAIAIAAAASACAqAAD5AgAgAwAAAOsCACAxAADyAgAgMgAA9wIAIAEAAADrAgAgAQAAABIAIAULAACHBAAgNwAAiAQAIDgAAIsEACA5AACKBAAgOgAAiQQAIAeNAgAApAMAMI4CAACAAwAQjwIAAKQDADCQAgQAmgMAIZsCBACaAwAhnAIEAJoDACGdAkAApQMAIQMAAAASACABAAD_AgAwNgAAgAMAIAMAAAASACABAADuAgAwAgAA6wIAIAEAAAAWACABAAAAFgAgAwAAABQAIAEAABUAMAIAABYAIAMAAAAUACABAAAVADACAAAWACADAAAAFAAgAQAAFQAwAgAAFgAgBQcAAIUEACAIAACGBAAgkAIEAAAAAZECBAAAAAGSAgQAAAABASoAAIgDACADkAIEAAAAAZECBAAAAAGSAgQAAAABASoAAIoDADABKgAAigMAMAUHAACDBAAgCAAAhAQAIJACBACCBAAhkQIEAIIEACGSAgQAgQQAIQIAAAAWACAqAACNAwAgA5ACBACCBAAhkQIEAIIEACGSAgQAgQQAIQIAAAAUACAqAACPAwAgAgAAABQAICoAAI8DACADAAAAFgAgMQAAiAMAIDIAAI0DACABAAAAFgAgAQAAABQAIAYLAAD8AwAgNwAA_QMAIDgAAIAEACA5AAD_AwAgOgAA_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-gEAEI8CAAC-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-gMAIBYAANYDACCNAgAA-QMAMI4CAAADABCPAgAA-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-gMAIBYAANYDACCNAgAA-QMAMI4CAAADABCPAgAA-QMAMKMCBACqAwAhtQIBANEDACHTAgEA0AMAIdQCBACqAwAh1QICAOQDACEDnwIAAC4AIKACAAAuACChAgAALgAgAAAAAAAABeYCBAAAAAHsAgQAAAAB7QIEAAAAAe4CBAAAAAHvAgQAAAABBeYCBAAAAAHsAgQAAAAB7QIEAAAAAe4CBAAAAAHvAgQAAAABBTEAAK0IACAyAACzCAAg4wIAAK4IACDkAgAAsggAIOkCAADrAgAgBTEAAKsIACAyAACwCAAg4wIAAKwIACDkAgAArwgAIOkCAAABACADMQAArQgAIOMCAACuCAAg6QIAAOsCACADMQAAqwgAIOMCAACsCAAg6QIAAAEAIAAAAAAAAeYCQAAAAAELMQAAzwQAMDIAANQEADDjAgAA0AQAMOQCAADRBAAw5QIAANIEACDmAgAA0wQAMOcCAADTBAAw6AIAANMEADDpAgAA0wQAMOoCAADVBAAw6wIAANYEADALMQAAjwQAMDIAAJQEADDjAgAAkAQAMOQCAACRBAAw5QIAAJIEACDmAgAAkwQAMOcCAACTBAAw6AIAAJMEADDpAgAAkwQAMOoCAACVBAAw6wIAAJYEADAOBwAAxwQAIA0AAMkEACAOAADOBAAgDwAAygQAIBEAAMsEACASAADMBAAgkAIEAAAAAZ0CQAAAAAG0AgQAAAABvAIEAAAAAb0CAQAAAAG-AoAAAAABvwIEAAAAAcACQAAAAAECAAAADwAgMQAAzQQAIAMAAAAPACAxAADNBAAgMgAAmwQAIAEqAACqCAAwEwcAAPIDACAMAADzAwAgDQAA2wMAIA4AAPQDACAPAACtAwAgEQAA1AMAIBIAAPUDACCNAgAA8AMAMI4CAAANABCPAgAA8AMAMJACBADoAwAhnQJAAKsDACG0AgQAAAABuwIEAOgDACG8AgQAqgMAIb0CAQDRAwAhvgIAAPEDACC_AgQA6AMAIcACQADeAwAhAgAAAA8AICoAAJsEACACAAAAlwQAICoAAJgEACAMjQIAAJYEADCOAgAAlwQAEI8CAACWBAAwkAIEAOgDACGdAkAAqwMAIbQCBACqAwAhuwIEAOgDACG8AgQAqgMAIb0CAQDRAwAhvgIAAPEDACC_AgQA6AMAIcACQADeAwAhDI0CAACWBAAwjgIAAJcEABCPAgAAlgQAMJACBADoAwAhnQJAAKsDACG0AgQAqgMAIbsCBADoAwAhvAIEAKoDACG9AgEA0QMAIb4CAADxAwAgvwIEAOgDACHAAkAA3gMAIQiQAgQAgQQAIZ0CQACMBAAhtAIEAIIEACG8AgQAggQAIb0CAQCZBAAhvgKAAAAAAb8CBACBBAAhwAJAAJoEACEB5gIBAAAAAQHmAkAAAAABDgcAAJwEACANAACdBAAgDgAAngQAIA8AAJ8EACARAACgBAAgEgAAoQQAIJACBACBBAAhnQJAAIwEACG0AgQAggQAIbwCBACCBAAhvQIBAJkEACG-AoAAAAABvwIEAIEEACHAAkAAmgQAIQcxAACUCAAgMgAAqAgAIOMCAACVCAAg5AIAAKcIACDnAgAABwAg6AIAAAcAIOkCAAAJACAFMQAAkAgAIDIAAKUIACDjAgAAkQgAIOQCAACkCAAg6QIAAAEAIAcxAACOCAAgMgAAoggAIOMCAACPCAAg5AIAAKEIACDnAgAADQAg6AIAAA0AIOkCAAAPACALMQAAvQQAMDIAAMEEADDjAgAAvgQAMOQCAAC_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-wcAIDIAAIEIACDjAgAA_AcAIOQCAACACAAg6QIAAAEAIAUxAAD5BwAgMgAA_gcAIOMCAAD6BwAg5AIAAP0HACDpAgAAAQAgAzEAAPsHACDjAgAA_AcAIOkCAAABACADMQAA-QcAIOMCAAD6BwAg6QIAAAEAIAAAAAAAAeYCAAAAsAICBTEAAPEHACAyAAD3BwAg4wIAAPIHACDkAgAA9gcAIOkCAAABACAFMQAA7wcAIDIAAPQHACDjAgAA8AcAIOQCAADzBwAg6QIAAAEAIAMxAADxBwAg4wIAAPIHACDpAgAAAQAgAzEAAO8HACDjAgAA8AcAIOkCAAABACAAAAAAAAUxAADnBwAgMgAA7QcAIOMCAADoBwAg5AIAAOwHACDpAgAAAQAgBTEAAOUHACAyAADqBwAg4wIAAOYHACDkAgAA6QcAIOkCAAABACADMQAA5wcAIOMCAADoBwAg6QIAAAEAIAMxAADlBwAg4wIAAOYHACDpAgAAAQAgAAAAAAAFMQAA4AcAIDIAAOMHACDjAgAA4QcAIOQCAADiBwAg6QIAAA8AIAMxAADgBwAg4wIAAOEHACDpAgAADwAgAAAAAAAFMQAA2wcAIDIAAN4HACDjAgAA3AcAIOQCAADdBwAg6QIAAA8AIAMxAADbBwAg4wIAANwHACDpAgAADwAgAAAAAAAAAAAAAAUxAADWBwAgMgAA2QcAIOMCAADXBwAg5AIAANgHACDpAgAABQAgAzEAANYHACDjAgAA1wcAIOkCAAAFACAAAAAAAAHmAgEAAAABBTEAAM4HACAyAADUBwAg4wIAAM8HACDkAgAA0wcAIOkCAAAFACAFMQAAzAcAIDIAANEHACDjAgAAzQcAIOQCAADQBwAg6QIAAAEAIAMxAADOBwAg4wIAAM8HACDpAgAABQAgAzEAAMwHACDjAgAAzQcAIOkCAAABACAAAAAAAAHmAgAAANICAgUxAADCBwAgMgAAygcAIOMCAADDBwAg5AIAAMkHACDpAgAABQAgBzEAAMAHACAyAADHBwAg4wIAAMEHACDkAgAAxgcAIOcCAAAHACDoAgAABwAg6QIAAAkAIAsxAAC7BQAwMgAAwAUAMOMCAAC8BQAw5AIAAL0FADDlAgAAvgUAIOYCAAC_BQAw5wIAAL8FADDoAgAAvwUAMOkCAAC_BQAw6gIAAMEFADDrAgAAwgUAMAsxAACyBQAwMgAAtgUAMOMCAACzBQAw5AIAALQFADDlAgAAtQUAIOYCAACTBAAw5wIAAJMEADDoAgAAkwQAMOkCAACTBAAw6gIAALcFADDrAgAAlgQAMA4MAADIBAAgDQAAyQQAIA4AAM4EACAPAADKBAAgEQAAywQAIBIAAMwEACCdAkAAAAABtAIEAAAAAbsCBAAAAAG8AgQAAAABvQIBAAAAAb4CgAAAAAG_AgQAAAABwAJAAAAAAQIAAAAPACAxAAC6BQAgAwAAAA8AIDEAALoFACAyAAC5BQAgASoAAMUHADACAAAADwAgKgAAuQUAIAIAAACXBAAgKgAAuAUAIAidAkAAjAQAIbQCBACCBAAhuwIEAIEEACG8AgQAggQAIb0CAQCZBAAhvgKAAAAAAb8CBACBBAAhwAJAAJoEACEODAAAxQQAIA0AAJ0EACAOAACeBAAgDwAAnwQAIBEAAKAEACASAAChBAAgnQJAAIwEACG0AgQAggQAIbsCBACBBAAhvAIEAIIEACG9AgEAmQQAIb4CgAAAAAG_AgQAgQQAIcACQACaBAAhDgwAAMgEACANAADJBAAgDgAAzgQAIA8AAMoEACARAADLBAAgEgAAzAQAIJ0CQAAAAAG0AgQAAAABuwIEAAAAAbwCBAAAAAG9AgEAAAABvgKAAAAAAb8CBAAAAAHAAkAAAAABCwQAAMcFACAGAADIBQAgCgAAyQUAIJACBAAAAAGjAgQAAAABtQIBAAAAAbcCAAAA0gICyQICAAAAAc4CAQAAAAHPAgEAAAAB0AICAAAAAQIAAAAJACAxAADGBQAgAwAAAAkAIDEAAMYFACAyAADFBQAgASoAAMQHADAQBAAA4gMAIAUAAPIDACAGAAD4AwAgCgAArQMAII0CAAD2AwAwjgIAAAcAEI8CAAD2AwAwkAIEAAAAAaMCBACqAwAhtQIBANEDACG3AgAA9wPSAiLJAgIA5AMAIc4CAQDQAwAhzwIBANADACHQAgIA5AMAIdICBADoAwAhAgAAAAkAICoAAMUFACACAAAAwwUAICoAAMQFACAMjQIAAMIFADCOAgAAwwUAEI8CAADCBQAwkAIEAKoDACGjAgQAqgMAIbUCAQDRAwAhtwIAAPcD0gIiyQICAOQDACHOAgEA0AMAIc8CAQDQAwAh0AICAOQDACHSAgQA6AMAIQyNAgAAwgUAMI4CAADDBQAQjwIAAMIFADCQAgQAqgMAIaMCBACqAwAhtQIBANEDACG3AgAA9wPSAiLJAgIA5AMAIc4CAQDQAwAhzwIBANADACHQAgIA5AMAIdICBADoAwAhCJACBACCBAAhowIEAIIEACG1AgEAmQQAIbcCAACtBdICIskCAgCsBAAhzgIBAKMFACHPAgEAowUAIdACAgCsBAAhCwQAAK4FACAGAACwBQAgCgAAsQUAIJACBACCBAAhowIEAIIEACG1AgEAmQQAIbcCAACtBdICIskCAgCsBAAhzgIBAKMFACHPAgEAowUAIdACAgCsBAAhCwQAAMcFACAGAADIBQAgCgAAyQUAIJACBAAAAAGjAgQAAAABtQIBAAAAAbcCAAAA0gICyQICAAAAAc4CAQAAAAHPAgEAAAAB0AICAAAAAQMxAADCBwAg4wIAAMMHACDpAgAABQAgBDEAALsFADDjAgAAvAUAMOUCAAC-BQAg6QIAAL8FADAEMQAAsgUAMOMCAACzBQAw5QIAALUFACDpAgAAkwQAMAMxAADABwAg4wIAAMEHACDpAgAACQAgAAAAAAAFMQAAtwcAIDIAAL4HACDjAgAAuAcAIOQCAAC9BwAg6QIAAAEAIAsxAAD5BQAwMgAA_QUAMOMCAAD6BQAw5AIAAPsFADDlAgAA_AUAIOYCAAC_BQAw5wIAAL8FADDoAgAAvwUAMOkCAAC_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_wUAIAiQAgQAggQAIbUCAQCZBAAhtwIAAK0F0gIiyQICAKwEACHOAgEAowUAIc8CAQCjBQAh0AICAKwEACHSAgQAgQQAIQsFAACvBQAgBgAAsAUAIAoAALEFACCQAgQAggQAIbUCAQCZBAAhtwIAAK0F0gIiyQICAKwEACHOAgEAowUAIc8CAQCjBQAh0AICAKwEACHSAgQAgQQAIQsFAADKBQAgBgAAyAUAIAoAAMkFACCQAgQAAAABtQIBAAAAAbcCAAAA0gICyQICAAAAAc4CAQAAAAHPAgEAAAAB0AICAAAAAdICBAAAAAEDMQAAtwcAIOMCAAC4BwAg6QIAAAEAIAQxAAD5BQAw4wIAAPoFADDlAgAA_AUAIOkCAAC_BQAwBDEAAO0FADDjAgAA7gUAMOUCAADwBQAg6QIAAPEFADAEMQAA4QUAMOMCAADiBQAw5QIAAOQFACDpAgAA5QUAMAQxAADVBQAw4wIAANYFADDlAgAA2AUAIOkCAADZBQAwAAAAAAALMQAAhAcAMDIAAIkHADDjAgAAhQcAMOQCAACGBwAw5QIAAIcHACDmAgAAiAcAMOcCAACIBwAw6AIAAIgHADDpAgAAiAcAMOoCAACKBwAw6wIAAIsHADALMQAA-wYAMDIAAP8GADDjAgAA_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_ACAxAADfBgAgMgAA3gYAIAEqAACwBwAwCQgAANsDACAYAADbAwAgjQIAAOADADCOAgAAPQAQjwIAAOADADCRAgQAqgMAIZ0CQACrAwAhsgIEAKoDACHdAgAA3wMAIAIAAAA_ACAqAADeBgAgAgAAANwGACAqAADdBgAgBo0CAADbBgAwjgIAANwGABCPAgAA2wYAMJECBACqAwAhnQJAAKsDACGyAgQAqgMAIQaNAgAA2wYAMI4CAADcBgAQjwIAANsGADCRAgQAqgMAIZ0CQACrAwAhsgIEAKoDACECkQIEAIIEACGdAkAAjAQAIQMIAACABQAgkQIEAIIEACGdAkAAjAQAIQMIAACCBQAgkQIEAAAAAZ0CQAAAAAEDGAAAgwUAIJ0CQAAAAAGyAgQAAAABAgAAAD8AIDEAAOgGACADAAAAPwAgMQAA6AYAIDIAAOcGACABKgAArwcAMAIAAAA_ACAqAADnBgAgAgAAANwGACAqAADmBgAgAp0CQACMBAAhsgIEAIIEACEDGAAAgQUAIJ0CQACMBAAhsgIEAIIEACEDGAAAgwUAIJ0CQAAAAAGyAgQAAAABBRAAAJEFACCdAkAAAAABtAIEAAAAAbkCBAAAAAG6AgEAAAABAgAAAB8AIDEAAPEGACADAAAAHwAgMQAA8QYAIDIAAPAGACABKgAArgcAMAIAAAAfACAqAADwBgAgAgAAALcEACAqAADvBgAgBJ0CQACMBAAhtAIEAIIEACG5AgQAggQAIboCAQCZBAAhBRAAAJAFACCdAkAAjAQAIbQCBACCBAAhuQIEAIIEACG6AgEAmQQAIQUQAACRBQAgnQJAAAAAAbQCBAAAAAG5AgQAAAABugIBAAAAAQ4HAADHBAAgDAAAyAQAIA4AAM4EACAPAADKBAAgEQAAywQAIBIAAMwEACCQAgQAAAABnQJAAAAAAbQCBAAAAAG7AgQAAAABvQIBAAAAAb4CgAAAAAG_AgQAAAABwAJAAAAAAQIAAAAPACAxAAD6BgAgAwAAAA8AIDEAAPoGACAyAAD5BgAgASoAAK0HADACAAAADwAgKgAA-QYAIAIAAACXBAAgKgAA-AYAIAiQAgQAgQQAIZ0CQACMBAAhtAIEAIIEACG7AgQAgQQAIb0CAQCZBAAhvgKAAAAAAb8CBACBBAAhwAJAAJoEACEOBwAAnAQAIAwAAMUEACAOAACeBAAgDwAAnwQAIBEAAKAEACASAAChBAAgkAIEAIEEACGdAkAAjAQAIbQCBACCBAAhuwIEAIEEACG9AgEAmQQAIb4CgAAAAAG_AgQAgQQAIcACQACaBAAhDgcAAMcEACAMAADIBAAgDgAAzgQAIA8AAMoEACARAADLBAAgEgAAzAQAIJACBAAAAAGdAkAAAAABtAIEAAAAAbsCBAAAAAG9AgEAAAABvgKAAAAAAb8CBAAAAAHAAkAAAAABBgQAAKYFACCjAgQAAAABygIBAAAAAcsCgAAAAAHMAkAAAAABzQIEAAAAAQIAAAAsACAxAACDBwAgAwAAACwAIDEAAIMHACAyAACCBwAgASoAAKwHADACAAAALAAgKgAAggcAIAIAAAD1BQAgKgAAgQcAIAWjAgQAggQAIcoCAQCjBQAhywKAAAAAAcwCQACMBAAhzQIEAIEEACEGBAAApAUAIKMCBACCBAAhygIBAKMFACHLAoAAAAABzAJAAIwEACHNAgQAgQQAIQYEAACmBQAgowIEAAAAAcoCAQAAAAHLAoAAAAABzAJAAAAAAc0CBAAAAAEICQAAhAYAIBMAAIMGACAUAACFBgAgFgAAhgYAIKMCBAAAAAG1AgEAAAAB0wIBAAAAAdUCAgAAAAECAAAABQAgMQAAjwcAIAMAAAAFACAxAACPBwAgMgAAjgcAIAEqAACrBwAwDQMAANsDACAJAADTAwAgEwAA-AMAIBQAAPoDACAWAADWAwAgjQIAAPkDADCOAgAAAwAQjwIAAPkDADCjAgQAAAABtQIBANEDACHTAgEA0AMAIdQCBACqAwAh1QICAOQDACECAAAABQAgKgAAjgcAIAIAAACMBwAgKgAAjQcAIAiNAgAAiwcAMI4CAACMBwAQjwIAAIsHADCjAgQAqgMAIbUCAQDRAwAh0wIBANADACHUAgQAqgMAIdUCAgDkAwAhCI0CAACLBwAwjgIAAIwHABCPAgAAiwcAMKMCBACqAwAhtQIBANEDACHTAgEA0AMAIdQCBACqAwAh1QICAOQDACEEowIEAIIEACG1AgEAmQQAIdMCAQCjBQAh1QICAKwEACEICQAA0gUAIBMAANEFACAUAADTBQAgFgAA1AUAIKMCBACCBAAhtQIBAJkEACHTAgEAowUAIdUCAgCsBAAhCAkAAIQGACATAACDBgAgFAAAhQYAIBYAAIYGACCjAgQAAAABtQIBAAAAAdMCAQAAAAHVAgIAAAABBDEAAIQHADDjAgAAhQcAMOUCAACHBwAg6QIAAIgHADAEMQAA-wYAMOMCAAD8BgAw5QIAAP4GACDpAgAA8QUAMAQxAADyBgAw4wIAAPMGADDlAgAA9QYAIOkCAACTBAAwBDEAAOkGADDjAgAA6gYAMOUCAADsBgAg6QIAALMEADAEMQAA4AYAMOMCAADhBgAw5QIAAOMGACDpAgAA2AYAMAQxAADUBgAw4wIAANUGADDlAgAA1wYAIOkCAADYBgAwBDEAAMsGADDjAgAAzAYAMOUCAADOBgAg6QIAANMEADAEMQAAwgYAMOMCAADDBgAw5QIAAMUGACDpAgAA2QUAMAQxAAC5BgAw4wIAALoGADDlAgAAvAYAIOkCAACxBgAwBDEAAK0GADDjAgAArgYAMOUCAACwBgAg6QIAALEGADAEMQAApAYAMOMCAAClBgAw5QIAAKcGACDpAgAAnAYAMAQxAACYBgAw4wIAAJkGADDlAgAAmwYAIOkCAACcBgAwAAAAAAAAABEJAACdBwAgCgAA3gQAIBEAAJ4HACAXAACcBwAgGQAAnwcAIBoAAJ8HACAbAADdBAAgHAAAoAcAIB8AAKEHACAgAAChBwAgIwAAogcAICQAAKIHACDWAgAA-wMAINgCAAD7AwAg2QIAAPsDACDaAgAA-wMAINsCAAD7AwAgBgMAAKMHACAJAACdBwAgEwAAqQcAIBQAAKoHACAWAACgBwAg0wIAAPsDACAMBwAApwcAIAwAAKYHACANAACjBwAgDgAApQcAIA8AAN4EACARAACeBwAgEgAAqAcAIJACAAD7AwAguwIAAPsDACC-AgAA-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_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-wcAIAMAAABbACAxAAD5BwAgMgAA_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-OQA_OgBAAAAAAAAFCwA8NwA9OAA-OQA_OgBABAfVAQMM1gEFDQABDtcBBAQH3QEDDN4BBQ0AAQ7fAQQFCwBFNwBGOABHOQBIOgBJAAAAAAAFCwBFNwBGOABHOQBIOgBJAggAARAABAIIAAEQAAQFCwBONwBPOABQOQBROgBSAAAAAAAFCwBONwBPOABQOQBROgBSARAABAEQAAQFCwBXNwBYOABZOQBaOgBbAAAAAAAFCwBXNwBYOABZOQBaOgBbAggAARgAAQIIAAEYAAEFCwBgNwBhOABiOQBjOgBkAAAAAAAFCwBgNwBhOABiOQBjOgBkAh0AAR4AAQIdAAEeAAEFCwBpNwBqOABrOQBsOgBtAAAAAAAFCwBpNwBqOABrOQBsOgBtAiEAASIAAQIhAAEiAAEFCwByNwBzOAB0OQB1OgB2AAAAAAAFCwByNwBzOAB0OQB1OgB2AgQAAhUAAQIEAAIVAAEFCwB7NwB8OAB9OQB-OgB_AAAAAAAFCwB7NwB8OAB9OQB-OgB_AAAFCwCEATcAhQE4AIYBOQCHAToAiAEAAAAAAAULAIQBNwCFATgAhgE5AIcBOgCIAQIHAAUIAAECBwAFCAABBQsAjQE3AI4BOACPATkAkAE6AJEBAAAAAAAFCwCNATcAjgE4AI8BOQCQAToAkQElAgEmWgEnXQEoXgEpXwErYQEsYxQtZBUuZgEvaBQwaRYzagE0awE1bBQ7bxc8cB09cQI-cgI_cwJAdAJBdQJCdwJDeRREeh5FfAJGfhRHfx9IgAECSYEBAkqCARRLhQEgTIYBJk2HAQNOiAEDT4kBA1CKAQNRiwEDUo0BA1OPARRUkAEnVZMBA1aVARRXlgEoWJgBA1mZAQNamgEUW50BKVyeAS9dnwEMXqABDF-hAQxgogEMYaMBDGKlAQxjpwEUZKgBMGWqAQxmrAEUZ60BMWiuAQxprwEMarABFGuzATJstAE4bbUBDW62AQ1vtwENcLgBDXG5AQ1yuwENc70BFHS-ATl1wAENdsIBFHfDATp4xAENecUBDXrGARR7yQE7fMoBQX3LAQR-zAEEf80BBIABzgEEgQHPAQSCAdEBBIMB0wEUhAHUAUKFAdkBBIYB2wEUhwHcAUOIAeABBIkB4QEEigHiARSLAeUBRIwB5gFKjQHnAQiOAegBCI8B6QEIkAHqAQiRAesBCJIB7QEIkwHvARSUAfABS5UB8gEIlgH0ARSXAfUBTJgB9gEImQH3AQiaAfgBFJsB-wFNnAH8AVOdAf0BCZ4B_gEJnwH_AQmgAYACCaEBgQIJogGDAgmjAYUCFKQBhgJUpQGIAgmmAYoCFKcBiwJVqAGMAgmpAY0CCaoBjgIUqwGRAlasAZICXK0BkwIQrgGUAhCvAZUCELABlgIQsQGXAhCyAZkCELMBmwIUtAGcAl21AZ4CELYBoAIUtwGhAl64AaICELkBowIQugGkAhS7AacCX7wBqAJlvQGpAhG-AaoCEb8BqwIRwAGsAhHBAa0CEcIBrwIRwwGxAhTEAbICZsUBtAIRxgG2AhTHAbcCZ8gBuAIRyQG5AhHKAboCFMsBvQJozAG-Am7NAb8CEs4BwAISzwHBAhLQAcICEtEBwwIS0gHFAhLTAccCFNQByAJv1QHKAhLWAcwCFNcBzQJw2AHOAhLZAc8CEtoB0AIU2wHTAnHcAdQCd90B1QIO3gHWAg7fAdcCDuAB2AIO4QHZAg7iAdsCDuMB3QIU5AHeAnjlAeACDuYB4gIU5wHjAnnoAeQCDukB5QIO6gHmAhTrAekCeuwB6gKAAe0B7AIF7gHtAgXvAe8CBfAB8AIF8QHxAgXyAfMCBfMB9QIU9AH2AoEB9QH4AgX2AfoCFPcB-wKCAfgB_AIF-QH9AgX6Af4CFPsBgQODAfwBggOJAf0BgwMG_gGEAwb_AYUDBoAChgMGgQKHAwaCAokDBoMCiwMUhAKMA4oBhQKOAwaGApADFIcCkQOLAYgCkgMGiQKTAwaKApQDFIsClwOMAYwCmAOSAQ"
 };
 async function decodeBase64AsWasm(wasmBase64) {
-    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 26, 23));
+    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "node:buffer", 23));
     const wasmArray = Buffer.from(wasmBase64, 'base64');
     return new WebAssembly.Module(wasmArray);
 }
 config.compilerWasm = {
-    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 27, 23)),
+    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.js", 23)),
     getQueryCompilerWasmModule: async ()=>{
-        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 28, 23));
+        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js", 23));
         return await decodeBase64AsWasm(wasm);
     },
     importName: "./query_compiler_fast_bg.js"
@@ -2533,15 +3431,18 @@ function getPrismaClientClass() {
 
 
 },
-16(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/internal/prismaNamespace.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AnyNull: () => (AnyNull),
+  BlockScalarFieldEnum: () => (BlockScalarFieldEnum),
   ChannelScalarFieldEnum: () => (ChannelScalarFieldEnum),
   DbNull: () => (DbNull),
   Decimal: () => (Decimal),
   DirectChannelMemberScalarFieldEnum: () => (DirectChannelMemberScalarFieldEnum),
   DirectChannelScalarFieldEnum: () => (DirectChannelScalarFieldEnum),
+  FileScalarFieldEnum: () => (FileScalarFieldEnum),
+  FriendRequestScalarFieldEnum: () => (FriendRequestScalarFieldEnum),
   FriendshipScalarFieldEnum: () => (FriendshipScalarFieldEnum),
   GuildScalarFieldEnum: () => (GuildScalarFieldEnum),
   InviteScalarFieldEnum: () => (InviteScalarFieldEnum),
@@ -2560,6 +3461,7 @@ __webpack_require__.d(__webpack_exports__, {
   PrismaClientUnknownRequestError: () => (PrismaClientUnknownRequestError),
   PrismaClientValidationError: () => (PrismaClientValidationError),
   QueryMode: () => (QueryMode),
+  ReactionScalarFieldEnum: () => (ReactionScalarFieldEnum),
   RoleScalarFieldEnum: () => (RoleScalarFieldEnum),
   SortOrder: () => (SortOrder),
   Sql: () => (Sql),
@@ -2573,7 +3475,7 @@ __webpack_require__.d(__webpack_exports__, {
   raw: () => (raw),
   sql: () => (sql)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(15);
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -2640,7 +3542,11 @@ const ModelName = {
     Member: 'Member',
     Role: 'Role',
     Message: 'Message',
+    Reaction: 'Reaction',
+    File: 'File',
     Friendship: 'Friendship',
+    FriendRequest: 'FriendRequest',
+    Block: 'Block',
     Invite: 'Invite',
     DirectChannel: 'DirectChannel',
     DirectChannelMember: 'DirectChannelMember'
@@ -2702,13 +3608,41 @@ const MessageScalarFieldEnum = {
     authorId: 'authorId',
     content: 'content',
     embeds: 'embeds',
-    attachments: 'attachments',
+    replyToId: 'replyToId',
     createdAt: 'createdAt',
     editedAt: 'editedAt'
+};
+const ReactionScalarFieldEnum = {
+    reactionId: 'reactionId',
+    messageId: 'messageId',
+    userId: 'userId',
+    emoji: 'emoji',
+    createdAt: 'createdAt'
+};
+const FileScalarFieldEnum = {
+    fileId: 'fileId',
+    messageId: 'messageId',
+    name: 'name',
+    size: 'size',
+    type: 'type',
+    path: 'path'
 };
 const FriendshipScalarFieldEnum = {
     userId: 'userId',
     friendId: 'friendId',
+    createdAt: 'createdAt'
+};
+const FriendRequestScalarFieldEnum = {
+    requestId: 'requestId',
+    fromId: 'fromId',
+    toId: 'toId',
+    status: 'status',
+    createdAt: 'createdAt',
+    resolvedAt: 'resolvedAt'
+};
+const BlockScalarFieldEnum = {
+    blockerId: 'blockerId',
+    blockedId: 'blockedId',
     createdAt: 'createdAt'
 };
 const InviteScalarFieldEnum = {
@@ -2758,63 +3692,63 @@ const defineExtension = _prisma_client_runtime_client__rspack_import_0.Extension
 
 
 },
-3(module) {
+"@nestjs/common"(module) {
 module.exports = require("@nestjs/common");
 
 },
-2(module) {
+"@nestjs/core"(module) {
 module.exports = require("@nestjs/core");
 
 },
-6(module) {
+"@nestjs/platform-express"(module) {
 module.exports = require("@nestjs/platform-express");
 
 },
-12(module) {
+"@prisma/adapter-pg"(module) {
 module.exports = require("@prisma/adapter-pg");
 
 },
-15(module) {
+"@prisma/client/runtime/client"(module) {
 module.exports = require("@prisma/client/runtime/client");
 
 },
-27(module) {
+"@prisma/client/runtime/query_compiler_fast_bg.postgresql.js"(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.js");
 
 },
-28(module) {
+"@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js"(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js");
 
 },
-1(module) {
+"dotenv/config"(module) {
 module.exports = require("dotenv/config");
 
 },
-22(module) {
+"ioredis"(module) {
 module.exports = require("ioredis");
 
 },
-19(module) {
+"kafkajs"(module) {
 module.exports = require("kafkajs");
 
 },
-25(module) {
+"rxjs/operators"(module) {
 module.exports = require("rxjs/operators");
 
 },
-8(module) {
+"crypto"(module) {
 module.exports = require("crypto");
 
 },
-26(module) {
+"node:buffer"(module) {
 module.exports = require("node:buffer");
 
 },
-9(module) {
+"node:fs/promises"(module) {
 module.exports = require("node:fs/promises");
 
 },
-10(module) {
+"node:path"(module) {
 module.exports = require("node:path");
 
 },
@@ -2916,19 +3850,24 @@ var __webpack_exports__ = {};
 // This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
 (() => {
 __webpack_require__.r(__webpack_exports__);
-/* import */ var dotenv_config__rspack_import_0 = __webpack_require__(1);
+/* import */ var dotenv_config__rspack_import_0 = __webpack_require__("dotenv/config");
 /* import */ var dotenv_config__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(dotenv_config__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_2);
-/* import */ var _app_module__rspack_import_3 = __webpack_require__(4);
+/* import */ var _app_module__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/app.module.ts");
 
 
 
 
 async function bootstrap() {
-    const app = await _nestjs_core__rspack_import_1.NestFactory.create(_app_module__rspack_import_3.AppModule);
+    const app = await _nestjs_core__rspack_import_1.NestFactory.create(_app_module__rspack_import_3.AppModule, {
+        routeConflictPolicy: {
+            duplicate: 'error',
+            shadow: 'warn'
+        }
+    });
     app.useGlobalPipes(new _nestjs_common__rspack_import_2.ValidationPipe({
         whitelist: true,
         transform: true

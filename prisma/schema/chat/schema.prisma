@@ -17,6 +17,15 @@ enum ChannelType {
   @@schema("chat")
 }
 
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+
+  @@schema("chat")
+}
+
 model User {
   userId          BigInt                @id @default(autoincrement()) @map("user_id")
   userTagId       String?               @unique @map("user_tag_id")
@@ -34,6 +43,11 @@ model User {
   dmChannels      DirectChannelMember[]
   invitesCreated  Invite[]
 
+  requestsSent     FriendRequest[] @relation("RequestFrom")
+  requestsReceived FriendRequest[] @relation("RequestTo")
+  blocksMade       Block[]         @relation("BlockMaker")
+  blocksReceived   Block[]         @relation("BlockTarget")
+  
   @@map("user")
   @@schema("chat")
 }
@@ -171,6 +185,35 @@ model Friendship {
   @@id([userId, friendId])
   @@index([friendId])
   @@map("friendship")
+  @@schema("chat")
+}
+
+model FriendRequest {
+  requestId  BigInt              @id @default(autoincrement()) @map("request_id")
+  fromId     BigInt              @map("from_id")
+  toId       BigInt              @map("to_id")
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now()) @map("created_at")
+  resolvedAt DateTime?           @map("resolved_at")
+  from       User                @relation("RequestFrom", fields: [fromId], references: [userId], onDelete: Cascade)
+  to         User                @relation("RequestTo", fields: [toId], references: [userId], onDelete: Cascade)
+
+  @@index([toId, status])
+  @@index([fromId, status])
+  @@map("friend_request")
+  @@schema("chat")
+}
+
+model Block {
+  blockerId BigInt   @map("blocker_id")
+  blockedId BigInt   @map("blocked_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  blocker   User     @relation("BlockMaker", fields: [blockerId], references: [userId], onDelete: Cascade)
+  blocked   User     @relation("BlockTarget", fields: [blockedId], references: [userId], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("block")
   @@schema("chat")
 }
 

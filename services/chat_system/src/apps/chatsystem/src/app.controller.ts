@@ -6,11 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
+import { SocialService } from './social.service';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ChatService } from './chat.service';
@@ -18,7 +20,7 @@ import { UserTag } from './user-tag.decorator';
 
 @Controller('api')
 export class AppController {
-  constructor(private readonly chat: ChatService) {}
+  constructor(private readonly chat: ChatService, private readonly social: SocialService) {}
 
   @Get('me')
   me(@UserTag() tag: string) { return this.chat.getMe(tag); }
@@ -72,17 +74,30 @@ export class AppController {
   }
 
   @Delete('rooms/:id')
-  deleteRoom(@Param('id') id: string, @UserTag() tag: string) { return this.chat.deleteRoom(id, tag); }
+  deleteRoom(@Param('id') id: string, @UserTag() tag: string) {
+    return this.chat.deleteRoom(id, tag);
+  }
 
   @Post('collectives/:id/invites')
   invite(@Param('id') id: string, @UserTag() tag: string) {
     return this.chat.createInvite(id, tag);
   }
 
+  @Post('collectives/:id/members/:userId')  
+  DirectaddMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+    return this.chat.Direct_addMember(id, userId, tag);  
+  }  
+    
+  @Delete('collectives/:id/members/:userId')  
+  DirectremoveMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+    return this.chat.Direct_removeMember(id, userId, tag);  
+  }
+  
   @Post('invites/:code/join')
   joinInvite(@Param('code') code: string, @UserTag() tag: string) {
     return this.chat.joinByInvite(code, tag);
   }
+
 
   // ---- channels / rooms ----
   // @Post('rooms/:id/join')
@@ -183,10 +198,58 @@ export class AppController {
     return this.chat.markDmRead(tag, partnerId);
   }
 
-  @Post('friends/:userId')
-  addFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.addFriend(tag, userId); }
+  // @Post('friends/:userId')
+  // addFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.addFriend(tag, userId); }
 
+  // @Delete('friends/:userId')
+  // removeFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.removeFriend(tag, userId); }
+
+  @Get('friends/requests')
+  friendRequests(@UserTag() tag: string) { return this.social.getFriendRequests(tag); }
+ 
+  // optional: @Throttle({ default: { limit: 20, ttl: 60_000 } })   (@nestjs/throttler)
+  @Post('friends/requests')
+  sendFriendRequest(@UserTag() tag: string, @Body() body: { userId: string }) {
+    return this.social.sendFriendRequest(tag, body.userId);
+  }
+ 
+  @Delete('friends/requests/:id')
+  cancelFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.cancelFriendRequest(tag, id); }
+ 
+  @Post('friends/requests/:id/accept')
+  acceptFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.acceptFriendRequest(tag, id); }
+ 
+  @Post('friends/requests/:id/decline')
+  declineFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.declineFriendRequest(tag, id); }
+ 
+  // ---- friends ----
+  // the old direct `POST friends/:userId` is gone: friendship now only starts from an accepted request
   @Delete('friends/:userId')
-  removeFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.removeFriend(tag, userId); }
-
+  removeFriend(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.removeFriend(tag, userId); }
+ 
+  // ---- blocks ----
+  @Get('blocks')
+  blocked(@UserTag() tag: string) { return this.social.getBlocked(tag); }
+ 
+  @Put('blocks/:userId')
+  block(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.blockUser(tag, userId); }
+ 
+  @Delete('blocks/:userId')
+  unblock(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.unblockUser(tag, userId); }
+ 
+  // ---- collective: update + member management ----
+  @Patch('collectives/:id')
+  updateCollective(@Param('id') id: string, @UserTag() tag: string, @Body() body: { name: string }) {
+    return this.social.updateCollective(tag, id, body.name);
+  }
+ 
+  @Post('collectives/:id/members')
+  addMember(@Param('id') id: string, @UserTag() tag: string, @Body() body: { userId: string }) {
+    return this.social.addCollectiveMember(tag, id, body.userId);
+  }
+ 
+  // @Delete('collectives/:id/members/:userId')
+  // removeMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {
+  //   return this.social.removeCollectiveMember(tag, id, userId);
+  // }
 }

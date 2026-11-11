@@ -28,7 +28,7 @@ class chat_service_log {
 
 
 
-const randomCode = () => randomBytes(6).toString('base64url');
+const randomCode = () => randomBytes(24).toString('base64url');
 
 function shortAgo(d: Date) {
   const mins = Math.floor((Date.now() - d.getTime()) / 60_000);
@@ -322,9 +322,13 @@ export class ChatService {
     const uid = await this.uid(userTagId);
     const cid = parseId(roomId, 'roomId');
     const room = await this.prisma.channel.findUnique({ where: { channelId: cid } });
-    if (!room) throw new ForbiddenException('No access');
-    const guild = await this.prisma.guild.findUnique({ where: { guildId: room.guildId } });
-    if (!guild || guild.ownerId !== uid) throw new ForbiddenException('Only the owner can delete this room');
+    if (!room)
+      throw new ForbiddenException('No access');
+    const guild = await this.prisma.guild.findUnique({
+      where: { guildId: room.guildId }
+    });
+    if (!guild || guild.ownerId !== uid)
+      throw new ForbiddenException('Only the owner can delete this room');
     const members = await this.prisma.member.findMany({ where: { guildId: room.guildId }, select: { userId: true } });
     await this.prisma.channel.delete({ where: { channelId: cid } });
     await this.publishMembership(members.map((m) => m.userId));
@@ -383,6 +387,59 @@ export class ChatService {
     });
     return { code: invite.code };
   }
+
+  async Direct_addMember(collectiveId: string, targetUserId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const gid = parseId(collectiveId, 'collectiveId');  
+    const target = await this.targetUser(targetUserId, 'userId');  
+    const guild = await this.prisma.guild.findUnique({ where: { guildId: gid } });  
+    if (!guild) throw new NotFoundException('Collective not found');  
+    if (guild.ownerId !== uid) throw new ForbiddenException('Only the owner can add members');  
+    
+    const existing = await this.prisma.member.findUnique({  
+      where: { guildId_userId: { guildId: gid, userId: target } },  
+    });  
+    if (!existing) {  
+      await this.prisma.$transaction(async (tx) => {  
+        const updated = await tx.guild.updateMany({  
+          where: { guildId: gid, memberCount: { lt: 20 } },  
+          data: { memberCount: { increment: 1 } },  
+        });  
+        if (updated.count !== 1) throw new ConflictException(`${guild.name} is full (20/20)`);  
+        await tx.member.create({ data: { guildId: gid, userId: target } });  
+      });  
+    }  
+    
+    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+    await this.publishMembership(members.map((m) => m.userId));  
+    return this.shapeCollective(await this.prisma.guild.findUniqueOrThrow({ where: { guildId: gid } }));  
+  }  
+    
+  async Direct_removeMember(collectiveId: string, targetUserId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const gid = parseId(collectiveId, 'collectiveId');  
+    const target = await this.targetUser(targetUserId, 'userId');  
+    const guild = await this.prisma.guild.findUnique({ where: { guildId: gid } });  
+    if (!guild) throw new NotFoundException('Collective not found');  
+    if (guild.ownerId !== uid) throw new ForbiddenException('Only the owner can remove members');  
+    if (target === uid) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');  
+    
+    const existing = await this.prisma.member.findUnique({  
+      where: { guildId_userId: { guildId: gid, userId: target } },  
+    });  
+    if (!existing) throw new NotFoundException('User is not a member of this collective');  
+    
+    await this.prisma.$transaction([  
+      this.prisma.member.delete({ where: { guildId_userId: { guildId: gid, userId: target } } }),  
+      this.prisma.guild.update({ where: { guildId: gid }, data: { memberCount: { decrement: 1 } } }),  
+    ]);  
+    
+    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+    await this.publishMembership([target, ...members.map((m) => m.userId)]);  
+    return { ok: true };  
+  }
+
+
 
   async joinByInvite(token: string, userTagId: string) {
     const uid = await this.uid(userTagId);

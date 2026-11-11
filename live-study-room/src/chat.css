@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/* ===== tokens ===== */
+:root {
+  --topbar: 4rem;
+  --text: #F9FAFB;
+  --muted: #9CA3AF;
+  --subtle: #c7c4d7;
+  --surface: #111827;
+  --app: #090D16;
+  --rail: #0c1322;
+  --lowest: #070e1d;
+  --low: #141b2b;
+  --cont: #191f2f;
+  --high: #232a3a;
+  --highest: #2e3545;
+  --primary: #c0c1ff;
+  --primary-c: #8083ff;
+  --on-primary-c: #0d0096;
+  --secondary: #4edea3;
+  --on-secondary: #003824;
+  --warning: #fbbf24;
+  --danger: #ff5451;
+  --on-danger: #ffb4ab;
+  --on-surface: #dce2f7;
+  --border: rgba(255, 255, 255, .08);
+}
+
+/* Tailwind reads the tokens above: bg-low, text-muted, bg-primary-c/20, border-border ... */
+@theme inline {
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-surface: var(--surface);
+  --color-app: var(--app);
+  --color-rail: var(--rail);
+  --color-lowest: var(--lowest);
+  --color-low: var(--low);
+  --color-cont: var(--cont);
+  --color-high: var(--high);
+  --color-highest: var(--highest);
+  --color-primary: var(--primary);
+  --color-primary-c: var(--primary-c);
+  --color-on-primary-c: var(--on-primary-c);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-on-surface: var(--on-surface);
+  --color-border: var(--border);
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 1rem;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-dot { 50% { opacity: .35; } }
+
+/* ===== global ===== */
+@layer base {
+  html, body, #root { height: 100%; }
+  body { overscroll-behavior: none; background: var(--app); color: var(--on-surface); }
+  :focus-visible { outline: 2px solid var(--primary-c); outline-offset: 2px; }
+  button:not(:disabled) { cursor: pointer; }
+  .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; user-select: none; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--highest); border-radius: 9999px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--highest) transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ===== TopBar + Sidebar (reference only, not rendered yet) ===== */
+@layer components {
+  #topbar { position: fixed; inset: 0 0 auto; z-index: 40; height: var(--topbar); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 .75rem; background: rgba(17, 24, 39, .8); backdrop-filter: blur(12px); }
+  .topbar__brand, .topbar__actions { display: flex; align-items: center; gap: .5rem; }
+  .topbar__brand strong { font-size: 1rem; color: var(--text); }
+  .topbar__user { display: flex; flex-direction: column; line-height: 1.15; }
+  .topbar__user b { font-size: 12px; color: var(--text); }
+  .topbar__user span { font-size: 11px; color: var(--muted); }
+  .copilot-button { display: inline-flex; align-items: center; gap: .375rem; padding: .375rem .75rem; border-radius: .5rem; background: var(--primary-c); color: var(--on-primary-c); font-size: 12px; font-weight: 600; }
+  #topbar-search { display: none; position: relative; flex: 1; max-width: 42rem; }
+  #topbar-search input { width: 100%; height: 2.5rem; padding: 0 1rem 0 2.5rem; border-radius: .5rem; background: var(--lowest); color: var(--text); outline: 1px solid var(--border); }
+  #topbar-search > span { position: absolute; left: .75rem; top: .65rem; color: var(--muted); }
+  #app-sidebar { display: none; padding: 1rem .75rem; }
+  #app-sidebar nav { display: flex; flex-direction: column; gap: .25rem; }
+  #app-sidebar a { padding: .5rem .75rem; border-radius: .5rem; color: var(--subtle); text-decoration: none; font-size: 13px; }
+  #app-sidebar a:hover { background: var(--high); color: var(--text); }
+  #app-sidebar a.is-current { background: var(--primary-c); color: var(--on-primary-c); font-weight: 600; }
+  #app-sidebar .nav-heading { margin: 0; padding: 0 .75rem .25rem; color: var(--muted); font-size: 11px; }
+  #app-sidebar.is-collapsed a { overflow: hidden; white-space: nowrap; font-size: 0; }
+  #app-sidebar.is-collapsed a::before { content: '•'; font-size: 1rem; }
+  @media (min-width: 768px) { #topbar-search { display: block; } }
+  @media (max-width: 1023px) { .topbar__user { display: none; } }
+  @media (min-width: 1024px) {
+    #app-sidebar { position: fixed; left: 0; top: var(--topbar); bottom: 0; width: 16rem; display: flex; flex-direction: column; justify-content: space-between; }
+  }
+}

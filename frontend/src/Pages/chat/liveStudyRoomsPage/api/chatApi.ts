@@ -67,6 +67,9 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
 
 const request = <T>(path: string, options?: RequestInit): Promise<T> => send(path, options).then(response => response.json() as Promise<T>);
 const withJson = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+type FriendRequest = { id: string; createdAt: string; from: User; to: User };   // incoming: `from` set, outgoing: `to` set
+type FriendRequests = { incoming: FriendRequest[]; outgoing: FriendRequest[] };
+
 
 export const chatApi = {
     getMe: () => request<User>('/api/me'),
@@ -83,7 +86,12 @@ export const chatApi = {
 
     createInvite: (collectiveId: string) => request<{ code: string }>(`/api/collectives/${collectiveId}/invites`, { method: 'POST' }),
     joinInvite: (code: string) => request<Collective>(`/api/invites/${encodeURIComponent(code)}/join`, { method: 'POST' }),
-
+    Direct_addMember: (collectiveId: string, userId: string) =>  
+        request<Collective>(`/api/collectives/${collectiveId}/members/${encodeURIComponent(userId)}`, { method: 'POST' }),  
+    Direct_removeMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+    
+    
     getMembers: (roomId: string) => request<Member[]>(`/api/rooms/${roomId}/members`),
 
     // rooms and DMs share these routes: `channelId` is a room id or a DM's channel id
@@ -122,6 +130,25 @@ export const chatApi = {
     openDm: (partnerId: string) => request<DmPage>(`/api/dms/${partnerId}`),
     markDmRead: (partnerId: string) => request<Ok>(`/api/dms/${partnerId}/read`, { method: 'PATCH' }),
 
-    addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),
+    // addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),
+    // removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
+
+
+
+    addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),   // remove once backend locks it
     removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
+
+    getFriendRequests: () => request<FriendRequests>('/api/friends/requests'),
+    sendFriendRequest: (userId: string) => request<FriendRequest>('/api/friends/requests', withJson('POST', { userId })),
+    cancelFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}`, { method: 'DELETE' }),
+    acceptFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}/accept`, { method: 'POST' }),
+    declineFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}/decline`, { method: 'POST' }),
+
+    getBlocked: () => request<User[]>('/api/blocks'),
+    blockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'PUT' }),
+    unblockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'DELETE' }),
+
+    updateCollective: (id: string, patch: { name: string }) => request<Collective>(`/api/collectives/${id}`, withJson('PATCH', patch)),
+    addMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members`, withJson('POST', { userId })),
+    removeMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members/${userId}`, { method: 'DELETE' }),
 };
