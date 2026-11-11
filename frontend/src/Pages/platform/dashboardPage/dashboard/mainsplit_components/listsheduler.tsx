@@ -60,8 +60,10 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                     </p>
                 </div>
             </div>
-            <div className="flex items-start gap-space-md min-w-0">
-                    <p>{item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}</p>
+            <div className="hidden sm:flex items-center gap-space-md min-w-0">
+                <span className="font-code-sm text-code-sm text-text-muted">
+                    {item.date ? new Date(item.date).toLocaleDateString() : "Today"}
+                </span>
             </div>
             {(item.status === "now" || item.status === "active") ? (
                 <div className="relative z-10 flex items-center gap-2 shrink-0">

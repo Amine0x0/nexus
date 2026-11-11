@@ -5,10 +5,7 @@ interface SettingsHeaderProps {
 
 export function SettingsHeader({ saving, onSave }: SettingsHeaderProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl bg-surface-container-low p-space-lg shadow-xl">
-      <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary-container/15 blur-3xl pointer-events-none" />
-      <div className="absolute -left-16 -bottom-20 h-52 w-52 rounded-full bg-secondary/10 blur-2xl pointer-events-none" />
-
+    <div className="rounded-xl bg-surface-container-low p-space-lg shadow-xl">
       <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-space-xs">
