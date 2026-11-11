@@ -69,7 +69,7 @@ function SearchBar() {
     };
 
     return (
-        <div ref={searchRef} className="relative flex-1 max-w-2xl px-space-md">
+        <div ref={searchRef} className="relative flex-1 max-w-2xl px-2 sm:px-space-md hidden md:block">
             <div className="relative flex items-center w-full">
                 <span className="material-symbols-outlined absolute left-3 text-text-muted pointer-events-none text-headline-sm">
                     search
@@ -641,8 +641,8 @@ export function MyNavbar({
     };
 
     return (
-        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-40 px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-            <div className="flex items-center gap-space-lg w-sidebar-width shrink-0">
+        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-30 px-3 sm:px-6 lg:px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+            <div className="flex items-center gap-space-sm sm:gap-space-md lg:gap-space-lg lg:w-sidebar-width shrink-0">
                 <button
                     aria-label="Toggle Navigation Sidebar"
                     className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-primary-container shrink-0 flex items-center justify-center cursor-pointer"
@@ -651,13 +651,13 @@ export function MyNavbar({
                 >
                     <span className="material-symbols-outlined text-headline-sm">menu_open</span>
                 </button>
-                <Link className="flex items-center gap-space-sm" to="/">
+                <Link className="flex items-center gap-space-xs sm:gap-space-sm" to="/">
                     <img
                         alt="NexusCampus Logo"
                         className="h-8 w-auto object-contain"
                         src="/logoNexus.png"
                     />
-                    <span className="font-headline-sm text-headline-sm text-text-main tracking-tight">
+                    <span className="hidden xs:inline sm:inline font-headline-sm text-headline-sm text-text-main tracking-tight">
                         NexusCampus
                     </span>
                 </Link>
@@ -666,17 +666,17 @@ export function MyNavbar({
             {/* Interactive Search Bar with Dropdown & ⌘K */}
             <SearchBar />
 
-            <div className="flex items-center gap-space-md shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
                 <button
                     aria-controls={copilotControlsId}
                     aria-expanded={isCopilotOpen}
                     aria-label={isCopilotOpen ? 'Close Copilot' : 'Open Copilot'}
-                    className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+                    className="flex items-center gap-space-xs px-2.5 sm:px-space-sm py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
                     onClick={onToggleCopilot}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">auto_awesome</span>
-                    <span className="font-label-md text-label-md">Copilot</span>
+                    <span className="hidden sm:inline font-label-md text-label-md">Copilot</span>
                 </button>
 
                 {/* Interactive Notification Menu */}
@@ -685,7 +685,7 @@ export function MyNavbar({
                 <UserProfile userProf={userProf} />
                 <button
                     aria-label="Sign out"
-                    className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
+                    className="flex items-center gap-space-xs p-1.5 sm:px-space-sm sm:py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
                     onClick={() => { void logout(); }}
                     type="button"
                 >

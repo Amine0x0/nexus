@@ -9,6 +9,7 @@ import { useAuth } from '../context/auth/AuthContext';
 
 export function DashboardLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const { user } = useAuth();
   const [userNotes, setUserNotes] = useState<FileNode[]>([]);
@@ -18,6 +19,11 @@ export function DashboardLayout() {
   const isNotesPage = pathname === '/notes';
   const [isNotesCopilotOpen, setIsNotesCopilotOpen] = useState(true);
   const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
+
+  // Automatically close mobile drawer when navigating
+  useEffect(() => {
+    setIsMobileSidebarOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!user?.userTagId) {
@@ -60,23 +66,41 @@ export function DashboardLayout() {
             setIsCopilotOpen((prev) => !prev);
           }
         }}
-        onToggleSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
+        onToggleSidebar={() => {
+          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setIsMobileSidebarOpen((prev) => !prev);
+          } else {
+            setIsSidebarCollapsed((prev) => !prev);
+          }
+        }}
       />
       <MySidebare
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
+
+      {/* Mobile Drawer Backdrop */}
+      {isMobileSidebarOpen && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300 cursor-pointer"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
       <main className={`relative w-full bg-bg-main ${
         isFixedCanvas
           ? 'h-screen overflow-hidden pt-topbar-height'
-          : 'min-h-screen px-gutter-desktop pt-topbar-height'
+          : 'min-h-screen px-4 sm:px-6 lg:px-gutter-desktop pt-topbar-height'
       }`}>
         <div className={`flex w-full flex-col ${isFixedCanvas ? 'h-full min-h-0' : ''}`}>
           <div className="flex flex-col gap-space-xl"></div>
           <div
-            className={`transition-all duration-300 ease-in-out ${isSidebarCollapsed ? 'pl-[72px]' : 'pl-sidebar-width'
-              } ${isFixedCanvas ? 'h-full min-h-0' : ''
-              }`}
+            className={`transition-all duration-300 ease-in-out pl-0 ${
+              isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-sidebar-width'
+            } ${isFixedCanvas ? 'h-full min-h-0' : ''}`}
           >
             <Outlet context={{
               isNotesCopilotOpen,

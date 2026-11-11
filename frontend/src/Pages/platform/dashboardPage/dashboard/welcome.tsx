@@ -26,24 +26,16 @@ export function MyWelcome({ user }: WelcomeProps) {
                             <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                             {user.role}
                         </span>
-                        <div
-                            className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm">
-                            <span className="">🔥</span>
-                            <span className="font-semibold text-tertiary">{user.email}</span>
-                        </div>
+                        <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm font-medium">
+                            {user.email}
+                        </span>
                     </div>
                     <h1 className="font-headline-xl text-headline-xl text-text-main tracking-tight mt-1">
                         Welcome back, {user.username}
                     </h1>
-                    <div className="flex items-center gap-space-md font-body-md text-body-md text-text-muted">
-                        <span className="flex items-center gap-1">
-                            <span
-                                className="material-symbols-outlined text-label-md text-primary">schedule</span>
-                            <span className="font-code-md text-code-md text-primary font-medium tracking-wide">Your personal study planner</span>
-                        </span>
-                        <span className="">•</span>
-                        <span className="text-on-surface-variant">Your schedule and tasks</span>
-                    </div>
+                    <p className="font-body-md text-body-md text-text-muted mt-0.5">
+                        Track your study sessions, tasks, and daily progress.
+                    </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-space-sm shrink-0">
                     <button
