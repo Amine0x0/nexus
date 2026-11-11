@@ -1,5 +1,4 @@
 import {
-  All,
   ConflictException,
   Controller,
   Logger,
@@ -14,7 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
@@ -89,9 +88,11 @@ export class AuthController {
     }
   }
 
-  @SkipThrottle()
+  // @SkipThrottle()
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
-  @All('verify')
+  // @All('verify')
+  @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const profile = await this.authService.getDataProfile(req.user.sub);
     res.setHeader('X-User-Tag', profile.user.userTagId);
@@ -121,7 +122,6 @@ export class AuthController {
   getProfile(@Req() req: any) {
     return this.authService.getDataProfile(req.user.sub);
   }
-  
 
   private async finishOAuth(
     provider: 'github' | 'google' | 'intra42',
