@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import githubPkg from 'passport-github2';
 import type { Profile } from 'passport-github2';
 import type { OAuthProfile } from '../interfaces/oauth-profile.interface.js';
+import { CookieStateStore } from './oauth-state.store.js';
 
 // passport-github2 is CommonJS; with nodenext a default import is the safest way in.
 const { Strategy } = githubPkg;
@@ -17,6 +18,7 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       clientSecret: config.getOrThrow<string>('GITHUB_CLIENT_SECRET'),
       callbackURL: config.getOrThrow<string>('GITHUB_CALLBACK_URL'),
       scope: ['user:email'],
+      store: new CookieStateStore;
     });
   }
 

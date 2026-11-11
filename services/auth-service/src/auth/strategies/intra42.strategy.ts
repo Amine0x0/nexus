@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { Strategy } from 'passport-oauth2';
+import { CookieStateStore } from './oauth-state.store.js';
 
 @Injectable()
 export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
@@ -13,6 +14,7 @@ export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
       clientSecret: config.getOrThrow('INTR42_CLIENT_SECRET'),
       callbackURL: config.getOrThrow('INTR42_CALLBACK_URL'),
       scope: ['public'],
+      store: new CookieStateStore(),
     });
   }
 

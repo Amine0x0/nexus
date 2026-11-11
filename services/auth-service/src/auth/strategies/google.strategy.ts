@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { Strategy } from 'passport-google-oauth20';
 import type { Profile, VerifyCallback } from 'passport-google-oauth20';
 import type { OAuthProfile } from '../interfaces/oauth-profile.interface.js';
+import { CookieStateStore } from './oauth-state.store.js';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
@@ -13,6 +14,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
             clientSecret: config.getOrThrow<string>('GOOGLE_CLIENT_SECRET'),
             callbackURL: config.getOrThrow<string>('GOOGLE_CALLBACK_URL'),
             scope: ['email', 'profile'],
+            store: new CookieStateStore(),
         });
     }
 
