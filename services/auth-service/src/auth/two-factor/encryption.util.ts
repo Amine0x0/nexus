@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'crypto';
+import { createCipheriv, createDecipheriv, randomBytes, createHmac } from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 
@@ -30,5 +30,5 @@ export function decryptSecret(ciphertext: string, secretKeyHex: string): string 
 }
 
 export function hashBackupCode(code: string, pepper: string): string {
-  return createHash('sha256', pepper).update(code.trim().toUpperCase).digest('hex');
+  return createHmac('sha256', pepper).update(code.trim().toUpperCase()).digest('hex');
 }

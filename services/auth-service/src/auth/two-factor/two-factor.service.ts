@@ -9,78 +9,61 @@ import { generateSecret, generateURI, verify } from 'otplib';
 import { toDataURL } from 'qrcode';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import {
-  encryptSecret,
-  decryptSecret,
-  hashBackupCode,
-} from './encryption.util.js';
+import { encryptSecret, decryptSecret, hashBackupCode } from './encryption.util.js';
 import { PasswordHasher } from '@nestjs/authentication';
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
-const LOCKED_MESSAGE =
-  'Too many failed attempts. Account is temporarily locked. Try again later.';
+const LOCKED_MESSAGE = 'Too many failed attempts. Account is temporarily locked. Try again later.';
 
 type CheckMode = 'setup' | 'login';
 
 @Injectable()
 export class TwoFactorService {
   private encryptionKey: string;
-  private backupCodePeeper: string;
+  private backupCodePepper: string;
 
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
     private readonly passwordHasher: PasswordHasher,
   ) {
-    this.encryptionKey = this.config.getOrThrow<string>(
-      'ENCRYPTION_KEY_2FA_BACKUP',
-    );
-    this.backupCodePeeper = createHash('sha256')
+    this.encryptionKey = this.config.getOrThrow<string>('ENCRYPTION_KEY_2FA_BACKUP');
+    // Derived from (not equal to) the encryption key so the same secret material
+    // is never reused as both an AES key and an HMAC key.
+    this.backupCodePepper = createHash('sha256')
       .update(`${this.encryptionKey}:backup-codes`)
       .digest('hex');
   }
 
-  async generateTwoFactorQRCode(
-    userId: number,
-    userEmail: string,
-    password?: string,
-  ) {
+  async generateTwoFactorQRCode(userId: number, userEmail: string, password?: string) {
     const user = await this.prisma.user.findUnique({ where: { userId } });
     if (!user) {
       throw new UnauthorizedException('User not found.');
     }
 
+    
     if (user.passwordHash) {
       if (!password) {
-        throw new BadRequestException(
-          'Password confirmation is required to set up 2FA.',
-        );
+        throw new BadRequestException('Password confirmation is required to set up 2FA.');
       }
-      const isPasswordValid = await this.passwordHasher.verify(
-        password,
-        user.passwordHash,
-      );
+      const isPasswordValid = await this.passwordHasher.verify(password, user.passwordHash);
       if (!isPasswordValid) {
-        throw new UnauthorizedException(
-          'Incorrect password. Please re-enter your password to enable 2FA.',
-        );
+        throw new UnauthorizedException('Incorrect password. Please re-enter your password to enable 2FA.');
       }
     }
 
-    const existing = await this.prisma.twoFactor.findUnique({
-      where: { userId },
-    });
+    const existing = await this.prisma.twoFactor.findUnique({ where: { userId } });
     if (existing?.isEnabled) {
-      throw new ConflictException(
-        '2FA is already enabled. Disable it before setting it up again.',
-      );
+      throw new ConflictException('2FA is already enabled. Disable it before setting it up again.');
     }
 
     const secret = generateSecret();
     const encryptedSecret = encryptSecret(secret, this.encryptionKey);
 
     const plaintextBackupCodes = this.generatePlaintextBackupCodes();
-    const hashedBackupCodes = plaintextBackupCodes.map(hashBackupCode);
+    const hashedBackupCodes = plaintextBackupCodes.map((code) =>
+      hashBackupCode(code, this.backupCodePepper),
+    );
 
     const otpauthUrl = generateURI({
       issuer: 'NexusCampus',
@@ -94,7 +77,7 @@ export class TwoFactorService {
         secret: encryptedSecret,
         backupCodes: hashedBackupCodes,
         failedVerificationCount: 0,
-        lockedUntil: null,
+        lockedUntil: null
       },
       create: {
         userId,
@@ -108,7 +91,7 @@ export class TwoFactorService {
     return {
       secret,
       qrCodeDataUrl,
-      backupCodes: plaintextBackupCodes,
+      backupCodes: plaintextBackupCodes
     };
   }
 
@@ -129,15 +112,11 @@ export class TwoFactorService {
   }
 
   private async checkCode(userId: number, code: string, mode: CheckMode) {
-    const record = await this.prisma.twoFactor.findUnique({
-      where: { userId },
-    });
+    const record = await this.prisma.twoFactor.findUnique({ where: { userId } });
 
     if (mode === 'setup') {
       if (!record) {
-        throw new BadRequestException(
-          '2FA setup has not been initiated for this user.',
-        );
+        throw new BadRequestException('2FA setup has not been initiated for this user.');
       }
       if (record.isEnabled) {
         throw new ConflictException('2FA is already enabled.');
@@ -158,7 +137,7 @@ export class TwoFactorService {
     }
 
     if (code.includes('-') || code.length > 6) {
-      const inputHash = hashBackupCode(code, this.backupCodePeeper);;
+      const inputHash = hashBackupCode(code, this.backupCodePepper);
       const backupCodeIndex = record.backupCodes.indexOf(inputHash);
 
       if (backupCodeIndex !== -1) {
@@ -180,6 +159,10 @@ export class TwoFactorService {
       }
     }
 
+    // otplib.verify() throws (TokenFormatError / TokenLengthError) on anything
+    // that is not exactly 6 digits, which would surface as a 500 and skip the
+    // failed-attempt counter. Validate the shape ourselves first so a bad code is
+    // a clean 400 that still counts against the lockout.
     if (!/^\d{6}$/.test(code)) {
       await this.registerFailure(userId);
       throw new BadRequestException('The 2FA code must be exactly 6 digits.');
@@ -224,6 +207,7 @@ export class TwoFactorService {
 
   private generatePlaintextBackupCodes(count = 10): string[] {
     return Array.from({ length: count }, () => {
+      // 10 bytes -> 80 bits of entropy per code (was 40 bits).
       const hex = randomBytes(10).toString('hex');
       return `${hex.slice(0, 5)}-${hex.slice(5, 10)}-${hex.slice(10, 15)}-${hex.slice(15, 20)}`;
     });

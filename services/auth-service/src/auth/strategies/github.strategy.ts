@@ -18,7 +18,7 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       clientSecret: config.getOrThrow<string>('GITHUB_CLIENT_SECRET'),
       callbackURL: config.getOrThrow<string>('GITHUB_CALLBACK_URL'),
       scope: ['user:email'],
-      store: new CookieStateStore;
+      store: new CookieStateStore,
     });
   }
 
