@@ -32,10 +32,7 @@ export function ScheduleWelcome({
   ];
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-surface-container-low p-space-lg shadow-xl">
-      <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary-container/15 blur-3xl pointer-events-none"></div>
-      <div className="absolute -left-16 -bottom-20 h-52 w-52 rounded-full bg-secondary/10 blur-2xl pointer-events-none"></div>
-      
+    <div className="rounded-xl bg-surface-container-low p-space-lg shadow-xl">
       <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-space-md">
         <div className="space-y-1">
           <h1 className="font-headline-lg text-headline-lg text-text-main tracking-tight">

@@ -9,23 +9,11 @@ export function MyWelcome({ user }: WelcomeProps) {
     const navigate = useNavigate();
 
     return (
-        <div
-            className="relative overflow-hidden rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl">
-            <div
-                className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-primary-container/15 blur-3xl">
-            </div>
-            <div
-                className="pointer-events-none absolute -left-20 -bottom-20 h-72 w-72 rounded-full bg-secondary/10 blur-3xl">
-            </div>
+        <div className="rounded-xl bg-surface-container/80 p-space-lg shadow-xl">
             <div
                 className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
                 <div className="flex flex-col gap-space-xs">
                     <div className="flex flex-wrap items-center gap-space-sm">
-                        <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-highest text-secondary font-code-sm text-code-sm">
-                            <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
-                            {user.role}
-                        </span>
                         <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm font-medium">
                             {user.email}
                         </span>

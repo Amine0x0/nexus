@@ -83,7 +83,7 @@ function SearchBar() {
                     }}
                     onFocus={() => setIsOpen(true)}
                     className="w-full h-10 pl-10 pr-12 rounded-lg bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container transition-all"
-                    placeholder="Search roadmaps, rooms, schedules... ⌘K"
+                    placeholder="Search roadmaps, rooms, schedules..."
                     type="text"
                 />
                 <span className="absolute right-3 font-code-sm text-code-sm text-text-muted bg-surface-container-high px-1.5 py-0.5 rounded pointer-events-none">
@@ -675,7 +675,6 @@ export function MyNavbar({
                     onClick={onToggleCopilot}
                     type="button"
                 >
-                    <span className="material-symbols-outlined text-headline-sm">auto_awesome</span>
                     <span className="hidden sm:inline font-label-md text-label-md">Copilot</span>
                 </button>
 
