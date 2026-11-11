@@ -10,7 +10,8 @@ RUN apt-get update -y \
 WORKDIR /usr/src/services/${SERVICE_NAME}
 
 COPY services/${SERVICE_NAME}/package*.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund \
+    && npm cache clean --force
 
 COPY prisma/schema/${SCHEMA_NAME} /usr/src/prisma/schema/${SCHEMA_NAME}
 
