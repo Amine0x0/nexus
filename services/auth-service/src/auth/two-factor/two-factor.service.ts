@@ -151,7 +151,7 @@ export class TwoFactorService {
       }
     }
 
-    if (code.length !== 6) {
+    if (!/^\d{6}$/.test(code)) {
       await this.registerFailure(userId);
       throw new BadRequestException('The 2FA code must be exactly 6 digits.');
     }
