@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, []);
-
+  console.log('not veriffied ?? ========> ', user?.emailVerified);
   useEffect(() => {
     void refresh();
   }, [refresh]);

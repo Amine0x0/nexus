@@ -1,4 +1,5 @@
 import {
+  All,
   ConflictException,
   Controller,
   Logger,
@@ -13,10 +14,11 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
+import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
@@ -40,14 +42,9 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
-  async signup(
-    @Body() signupDto: SignUpDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.authService.signup(signupDto, sessionMeta(req));
-    res.cookie('session', result.session_token, cookieOptions);
-    return { message: result.message, user: result.user };
+  async signup(@Body() signupDto: SignUpDto) {
+    const result = await this.authService.signup(signupDto);
+    return { message: result.message };
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -88,16 +85,38 @@ export class AuthController {
     }
   }
 
-  // @SkipThrottle()
-  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @SkipThrottle()
   @UseGuards(SessionAuthGuard)
-  // @All('verify')
-  @Get('verify')
+  @All('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const profile = await this.authService.getDataProfile(req.user.sub);
     res.setHeader('X-User-Tag', profile.user.userTagId);
     res.setHeader('Cache-Control', 'no-store');
     return profile;
+  }
+
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Post('email/change')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async changeEmail(@Req() req: any, @Body() dto: ChangeEmailDto) {
+    const result = await this.authService.requestEmailChange(
+      req.user.sub,
+      dto.email,
+    );
+    if (!result.ok) {
+      const messages: Record<string, string> = {
+        not_found: 'Account not found.',
+        same_email: 'That is already your email address.',
+        email_taken: 'That email address is already in use.',
+      };
+      throw new ConflictException(messages[result.reason] ?? 'Request failed.');
+    }
+    return {
+      message:
+        'Check the new inbox to confirm the change. The address stays pending until then.',
+    };
   }
 
   @Post('signout')
@@ -122,6 +141,7 @@ export class AuthController {
   getProfile(@Req() req: any) {
     return this.authService.getDataProfile(req.user.sub);
   }
+  
 
   private async finishOAuth(
     provider: 'github' | 'google' | 'intra42',

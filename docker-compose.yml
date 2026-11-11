@@ -100,6 +100,22 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: nexus_mailpit
+    restart: unless-stopped
+    environment:
+      # Accept any SMTP credentials: the service is only reachable on the
+      # internal network, and this removes a config footgun in dev.
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      # Web UI on the loopback only (dev convenience). SMTP stays internal.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - nexus-net
+      - dev-host
+
   kafka:
     image: apache/kafka:3.9.0
     container_name: nexus_kafka
@@ -269,6 +285,10 @@ services:
       # the kind of accident that stops being safe after one GRANT. Pin it.
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      # Email verification confirmation mail. Points at the Mailpit dev
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}
     depends_on:
       postgres:
         condition: service_healthy

@@ -44,6 +44,7 @@ export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
       email: me.email.trim().toLowerCase(),
       username: me.login,
       avatarUrl: me.image?.versions?.micro ?? me.image?.link ?? null,
+      emailVerified: true,
     };
   }
 }

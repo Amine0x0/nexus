@@ -52,6 +52,7 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       username: login,
       email,
       avatarUrl: profile.photos?.[0]?.value ?? null,
+      emailVerified: Boolean(primaryVerified || anyVerified) || email.endsWith('@users.noreply.github.com'),
     };
   }
 }

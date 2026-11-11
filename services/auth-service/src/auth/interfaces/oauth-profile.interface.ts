@@ -4,4 +4,5 @@ export interface OAuthProfile {
     username: string;
     email: string;
     avatarUrl: string | null;
+    emailVerified: boolean;
 }
