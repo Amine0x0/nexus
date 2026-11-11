@@ -9,6 +9,7 @@ import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage
 import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
 import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom';
 import AuthPage from './Pages/auth/AuthPage';
+import VerifyEmailPage from './Pages/auth/VerifyEmailPage';
 import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 import { AuthProvider } from './context/auth/AuthContext';
 import { MyPrivacyPolicy, MyTermsOfService } from './Pages/legal/LegalPage';
@@ -22,6 +23,8 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: '/auth', element: <AuthPage /> },
+      { path: '/verify-email', element: <VerifyEmailPage mode="verify" /> },
+      { path: '/verify-email-change', element: <VerifyEmailPage mode="change" /> },
       { path: '/privacy', element: <MyPrivacyPolicy /> },
       { path: '/terms', element: <MyTermsOfService /> },
       {

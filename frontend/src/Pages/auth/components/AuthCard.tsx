@@ -3,6 +3,7 @@ import SignInForm from './SignInForm';
 import OAuthButtons from './OAuthButtons';
 import CreateAccountForm from './CreateAccountForm';
 import AuthFooter from './AuthFooter';
+import CheckInboxPanel from './CheckInboxPanel';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
@@ -47,6 +48,13 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   // State to track if 2FA code input is required during sign-in
   const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
 
+  // When set, the card is replaced by the "check your inbox" screen. `reason`
+  // only changes the wording (signup vs blocked sign-in).
+  const [pendingVerification, setPendingVerification] = useState<{
+    email: string;
+    reason: 'signup' | 'signin';
+  } | null>(null);
+
   useEffect(() => {
     const errCode = searchParams.get('error');
     if (errCode) {
@@ -82,8 +90,17 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
       navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        const serverMessage = err.response?.data?.message;
-        setError(serverMessage || 'SignIn Failed, Please try again');
+        const data = err.response?.data as
+          | { code?: string; message?: string }
+          | undefined;
+        // The account exists but the email is not confirmed yet: send the user
+        // to the resend screen instead of showing a bare error.
+        if (data?.code === 'EMAIL_NOT_VERIFIED') {
+          setPendingVerification({ email, reason: 'signin' });
+          setLoading(false);
+          return;
+        }
+        setError(data?.message || 'SignIn Failed, Please try again');
       } else {
         setError('An unexpected Network error occurred');
       }
@@ -102,9 +119,11 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         password,
       });
 
-      await refresh();
-      setRegisteredCredentials({ email, password });
-      onTabChange('signin');
+      // Signup no longer creates a session (the account is inert until the
+      // emailed link is clicked), so there is nothing to refresh here. Show the
+      // "check your inbox" screen instead of pre-filling the sign-in form.
+      setRegisteredCredentials(null);
+      setPendingVerification({ email, reason: 'signup' });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const serverMessage = err.response?.data?.message;
@@ -125,44 +144,58 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   return (
     <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-space-md sm:p-space-lg lg:p-space-xl bg-bg-surface/70 backdrop-blur-xl">
       <div className="w-full max-w-md flex flex-col space-y-space-md rounded-2xl bg-surface-container/90 p-space-lg sm:p-space-xl shadow-2xl relative">
-        <AuthSwitchTab activeTab={activeTab} onTabChange={onTabChange} />
-
-        <OAuthButtons onProviderClick={handleOAuth} />
-
-        <div className="relative flex items-center justify-center my-space-xs">
-          <div className="w-full h-px bg-surface-container-highest"></div>
-          <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
-            Or developer credentials
-          </span>
-        </div>
-
-        {/* Conditionally render 2FA code verification view or normal forms */}
-        {isTwoFactorRequired ? (
-          <TwoFactorVerifyForm
-            onSuccess={async () => {
-              await refresh();
-              navigate('/', { replace: true });
+        {pendingVerification ? (
+          <CheckInboxPanel
+            email={pendingVerification.email}
+            reason={pendingVerification.reason}
+            onBackToSignIn={() => {
+              setPendingVerification(null);
+              setError(null);
+              onTabChange('signin');
             }}
-            onBack={() => setIsTwoFactorRequired(false)}
           />
         ) : (
           <>
-            {activeTab === 'signin' && (
-              <SignInForm
-                onSubmit={handleSignIn}
-                loading={loading}
-                error={error}
-                initialValues={registeredCredentials}
+            <AuthSwitchTab activeTab={activeTab} onTabChange={onTabChange} />
+
+            <OAuthButtons onProviderClick={handleOAuth} />
+
+            <div className="relative flex items-center justify-center my-space-xs">
+              <div className="w-full h-px bg-surface-container-highest"></div>
+              <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
+                Or developer credentials
+              </span>
+            </div>
+
+            {/* Conditionally render 2FA code verification view or normal forms */}
+            {isTwoFactorRequired ? (
+              <TwoFactorVerifyForm
+                onSuccess={async () => {
+                  await refresh();
+                  navigate('/', { replace: true });
+                }}
+                onBack={() => setIsTwoFactorRequired(false)}
               />
+            ) : (
+              <>
+                {activeTab === 'signin' && (
+                  <SignInForm
+                    onSubmit={handleSignIn}
+                    loading={loading}
+                    error={error}
+                    initialValues={registeredCredentials}
+                  />
+                )}
+
+                {activeTab === 'signup' && (
+                  <CreateAccountForm onSubmit={handleRegister} loading={loading} error={error} />
+                )}
+              </>
             )}
 
-            {activeTab === 'signup' && (
-              <CreateAccountForm onSubmit={handleRegister} loading={loading} error={error} />
-            )}
+            <AuthFooter />
           </>
         )}
-
-        <AuthFooter />
       </div>
     </div>
   );

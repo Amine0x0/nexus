@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { useAuth } from "../../../../context/auth/AuthContext";
+import { requestEmailChange } from "../../../../api/auth/emailApi";
 
 interface EmailSectionProps {
   currentEmail: string;
@@ -6,16 +8,24 @@ interface EmailSectionProps {
 }
 
 export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps) {
+  // [gateway/auth owner] This section used to *simulate* verification: it faked a
+  // "send code" with setTimeout and always rendered a "Verified" badge, which was
+  // untrue. It now calls the real auth-service endpoint (POST /api/auth/email/change):
+  // the new address is stored as pending and only applied after the user clicks the
+  // link emailed to that address. The badge below reflects the real `emailVerified`
+  // flag on the session user instead of being hard-coded.
+  const { user } = useAuth();
+  const isVerified = user?.emailVerified !== false;
+
   const [isEditing, setIsEditing] = useState(false);
   const [newEmail, setNewEmail] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
+  const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
 
-  // Countdown timer for resending verification code
+  // Countdown timer for resending the confirmation link
   useEffect(() => {
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -30,8 +40,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   const handleStartEditing = () => {
     setIsEditing(true);
     setNewEmail("");
-    setCodeSent(false);
-    setVerificationCode("");
+    setSent(false);
     setError(null);
     setSuccess(null);
   };
@@ -39,14 +48,13 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   const handleCancel = () => {
     setIsEditing(false);
     setNewEmail("");
-    setCodeSent(false);
-    setVerificationCode("");
+    setSent(false);
     setError(null);
     setSuccess(null);
     setCountdown(0);
   };
 
-  const handleSendCode = async (e?: React.FormEvent) => {
+  const handleSendLink = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const cleanEmail = newEmail.trim();
 
@@ -69,47 +77,14 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     setLoading(true);
 
     try {
-      // Simulate sending verification code
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setCodeSent(true);
+      const { message } = await requestEmailChange(cleanEmail);
+      setSent(true);
+      setSuccess(message);
       setCountdown(60);
-    } catch {
-      setError("Failed to send verification code. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyAndConfirm = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const cleanCode = verificationCode.trim();
-
-    if (!cleanCode) {
-      setError("Please enter the verification code.");
-      return;
-    }
-
-    if (cleanCode.length < 4 || cleanCode.length > 8) {
-      setError("Please enter a valid verification code.");
-      return;
-    }
-
-    setError(null);
-    setLoading(true);
-
-    try {
-      // Simulate code verification
-      await new Promise((resolve) => setTimeout(resolve, 900));
-
-      const updated = newEmail.trim();
-      onEmailUpdated(updated);
-      setSuccess("Your email address has been successfully updated!");
-      setIsEditing(false);
-      setCodeSent(false);
-      setNewEmail("");
-      setVerificationCode("");
-    } catch {
-      setError("Invalid verification code. Please check and try again.");
+    } catch (err: unknown) {
+      const serverMessage =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(serverMessage || "Failed to start the email change. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -131,9 +106,18 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-code-sm text-code-sm bg-secondary/15 text-secondary border border-secondary/30">
-          <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-          Verified
+        {/* Real verification state, not a hard-coded badge. */}
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-code-sm text-code-sm border ${
+            isVerified
+              ? "bg-secondary/15 text-secondary border-secondary/30"
+              : "bg-error/10 text-error border-error/30"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${isVerified ? "bg-secondary" : "bg-error"}`}
+          />
+          {isVerified ? "Verified" : "Unverified"}
         </span>
       </div>
 
@@ -181,9 +165,9 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
       {/* Modify Email Form & Verification Prompt */}
       {isEditing && (
         <div className="p-4 rounded-xl bg-surface-container-high/60 border border-primary/20 space-y-4 animate-fadeIn">
-          {!codeSent ? (
+          {!sent ? (
             /* Step 1: Input New Email */
-            <form onSubmit={handleSendCode} className="space-y-3">
+            <form onSubmit={handleSendLink} className="space-y-3">
               <label className="block font-label-md text-label-md text-text-main font-medium">
                 Enter New Email Address
               </label>
@@ -223,52 +207,30 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {loading ? (
                     <>
                       <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                      Sending Code...
+                      Sending Link...
                     </>
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-base">send</span>
-                      Send Verification Code
+                      Send Confirmation Link
                     </>
                   )}
                 </button>
               </div>
             </form>
           ) : (
-            /* Step 2: Verification Code Prompt */
-            <form onSubmit={handleVerifyAndConfirm} className="space-y-4">
+            /* Step 2: Awaiting confirmation from the emailed link */
+            <div className="space-y-4">
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-1">
                 <div className="flex items-center gap-2 text-primary font-medium text-xs sm:text-sm">
                   <span className="material-symbols-outlined text-base">outgoing_mail</span>
-                  <span>Confirmation Code Required</span>
+                  <span>Confirm from your inbox</span>
                 </div>
                 <p className="text-xs text-text-muted">
-                  We've sent a verification code to <span className="font-semibold text-text-main">{newEmail}</span>. Enter it below to confirm this change.
+                  We sent a confirmation link to{" "}
+                  <span className="font-semibold text-text-main">{newEmail}</span>. Open it to
+                  finish the change; until then your current address stays active.
                 </p>
-              </div>
-
-              <div>
-                <label className="block font-label-md text-label-md text-text-main font-medium mb-1.5">
-                  Verification Code
-                </label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg">
-                    pin
-                  </span>
-                  <input
-                    type="text"
-                    value={verificationCode}
-                    onChange={(e) => {
-                      setVerificationCode(e.target.value.replace(/\s+/g, ""));
-                      if (error) setError(null);
-                    }}
-                    placeholder="Enter 6-digit code"
-                    maxLength={8}
-                    autoFocus
-                    disabled={loading}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-md text-code-md tracking-wider placeholder:text-text-muted/60"
-                  />
-                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -277,55 +239,39 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {countdown > 0 ? (
                     <span className="flex items-center gap-1 text-text-muted">
                       <span className="material-symbols-outlined text-xs">timer</span>
-                      Resend code in {countdown}s
+                      Resend link in {countdown}s
                     </span>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleSendCode()}
+                      onClick={() => handleSendLink()}
                       disabled={loading}
                       className="text-primary hover:underline font-medium cursor-pointer inline-flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-xs">refresh</span>
-                      Resend Verification Code
+                      Resend Confirmation Link
                     </button>
                   )}
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={loading}
-                    className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading || !verificationCode.trim()}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 text-xs sm:text-sm font-semibold transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {loading ? (
-                      <>
-                        <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                        Verifying...
-                      </>
-                    ) : (
-                      <>
-                        <span className="material-symbols-outlined text-base">verified</span>
-                        Verify &amp; Confirm
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onEmailUpdated(currentEmail);
+                    handleCancel();
+                  }}
+                  disabled={loading}
+                  className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+                >
+                  Done
+                </button>
               </div>
-            </form>
+            </div>
           )}
         </div>
       )}
     </div>
   );
 }
+
 
