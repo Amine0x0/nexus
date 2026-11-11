@@ -9,41 +9,21 @@ export function MyWelcome({ user }: WelcomeProps) {
     const navigate = useNavigate();
 
     return (
-        <div
-            className="relative overflow-hidden rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl">
-            <div
-                className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-primary-container/15 blur-3xl">
-            </div>
-            <div
-                className="pointer-events-none absolute -left-20 -bottom-20 h-72 w-72 rounded-full bg-secondary/10 blur-3xl">
-            </div>
+        <div className="rounded-xl bg-surface-container/80 p-space-lg shadow-xl">
             <div
                 className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
                 <div className="flex flex-col gap-space-xs">
                     <div className="flex flex-wrap items-center gap-space-sm">
-                        <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-highest text-secondary font-code-sm text-code-sm">
-                            <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
-                            {user.role}
+                        <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm font-medium">
+                            {user.email}
                         </span>
-                        <div
-                            className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm">
-                            <span className="">🔥</span>
-                            <span className="font-semibold text-tertiary">{user.email}</span>
-                        </div>
                     </div>
                     <h1 className="font-headline-xl text-headline-xl text-text-main tracking-tight mt-1">
                         Welcome back, {user.username}
                     </h1>
-                    <div className="flex items-center gap-space-md font-body-md text-body-md text-text-muted">
-                        <span className="flex items-center gap-1">
-                            <span
-                                className="material-symbols-outlined text-label-md text-primary">schedule</span>
-                            <span className="font-code-md text-code-md text-primary font-medium tracking-wide">Your personal study planner</span>
-                        </span>
-                        <span className="">•</span>
-                        <span className="text-on-surface-variant">Your schedule and tasks</span>
-                    </div>
+                    <p className="font-body-md text-body-md text-text-muted mt-0.5">
+                        Track your study sessions, tasks, and daily progress.
+                    </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-space-sm shrink-0">
                     <button
