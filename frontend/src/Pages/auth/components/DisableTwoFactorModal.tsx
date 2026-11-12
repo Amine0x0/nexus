@@ -79,16 +79,18 @@ export const DisableTwoFactorModal = ({
           </p>
 
           <label className="block text-left text-xs text-text-muted mb-1 font-medium">
-            Current password
+            Current password (if your account uses one)
           </label>
           <input
             type="password"
-            required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter current password"
+            placeholder="Enter current password, or leave empty for OAuth-only"
             className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
           />
+          <p className="mt-1 text-[10px] text-text-muted">
+            OAuth-only accounts have no password; the server skips this check for them.
+          </p>
 
           <label className="block text-left text-xs text-text-muted mt-4 mb-1 font-medium">
             6-digit code or backup code
@@ -112,7 +114,7 @@ export const DisableTwoFactorModal = ({
             </button>
             <button
               type="submit"
-              disabled={loading || code.length < 6 || password.length === 0}
+              disabled={loading || code.length < 6}
               className="w-1/2 rounded-xl bg-red-500/90 py-3 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
             >
               {loading ? 'Disabling...' : 'Disable 2FA'}

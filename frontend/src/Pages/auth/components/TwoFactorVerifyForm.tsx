@@ -61,7 +61,6 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
       }, 1000);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        console.error('FRONTEND: Axios error response data:', err.response?.data);
         setError(err.response?.data?.message || 'Invalid code or backup code.');
       } else {
         setError('An unexpected network error occurred.');
@@ -83,7 +82,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
 
       <p className="text-sm text-text-muted leading-relaxed mb-7">
         {useBackupCode
-          ? 'Enter one of your 10-character backup codes (e.g. 4f666-875db).'
+          ? 'Enter one of your 23-character backup codes (e.g. 4f666-875db-1a2b3-4c5d6).'
           : 'Open your authenticator app and enter the code.'}
       </p>
 
@@ -114,7 +113,8 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
               type="text"
               value={backupCodeInput}
               onChange={(e) => setBackupCodeInput(e.target.value)}
-              placeholder="e.g. 4f666-875db"
+              placeholder="4f666-875db-1a2b3-4c5d6"
+              maxLength={23}
               className="w-full h-12 px-4 text-center font-mono text-lg text-white bg-[#070c18] border border-amber-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
             />
           </div>

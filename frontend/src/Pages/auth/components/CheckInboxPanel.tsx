@@ -46,8 +46,8 @@ export default function CheckInboxPanel({ email, reason = 'signup', onBackToSign
         <p className="font-body-md text-body-md text-text-muted">
           {reason === 'signin' ? (
             <>
-              Your email is not verified yet. We sent a confirmation link to{' '}
-              <span className="font-semibold text-text-main">{email}</span>.
+              Your email is not verified yet. Use the resend button below if you need a new
+              confirmation link for <span className="font-semibold text-text-main">{email}</span>.
             </>
           ) : (
             <>

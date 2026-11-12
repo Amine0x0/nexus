@@ -144,16 +144,18 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
             {/* Password confirmation input for H4 re-authentication */}
             <div className="w-full mb-4">
               <label className="block text-left text-xs text-text-muted mb-1 font-medium">
-                Confirm your password to continue:
+                Confirm your password (if your account uses one):
               </label>
               <input
                 type="password"
-                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder="Enter current password, or leave empty for OAuth-only"
                 className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
               />
+              <p className="mt-1 text-[10px] text-text-muted text-left">
+                OAuth-only accounts have no password; the server skips this check for them.
+              </p>
             </div>
 
             <button

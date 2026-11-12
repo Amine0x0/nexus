@@ -30,6 +30,9 @@ const errorMapping: Record<string, string> = {
   github_cancelled: 'GitHub sign-in was cancelled or failed.',
   google_cancelled: 'Google sign-in was cancelled or failed.',
   intra_cancelled: 'Intra42 sign-in was cancelled or failed.',
+  oauth_failed: 'Sign-in failed on our side. Please try again.',
+  oauth_conflict:
+    'This email is already linked to another sign-in method. Use that method instead.',
   default: 'Authentication failed. Please try again.',
 };
 

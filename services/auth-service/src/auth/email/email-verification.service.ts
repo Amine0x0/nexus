@@ -199,7 +199,14 @@ export class EmailVerificationService {
     return { ok: true as const, email: newEmail };
   }
 
+  private get usesLocalMailCatcher(): boolean {
+    const host = this.config.get<string>('SMTP_HOST')?.trim().toLowerCase();
+    return host === 'mailpit' || host === 'localhost' || host === '127.0.0.1';
+  }
+
   async isDeliverableDomain(email: string): Promise<boolean> {
+    if (this.usesLocalMailCatcher) return true;
+
     const domain = domainOf(email);
     if (!domain) return false;
     const result = await checkMailDomain(domain);
