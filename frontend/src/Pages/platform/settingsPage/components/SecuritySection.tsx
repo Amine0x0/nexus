@@ -1,11 +1,11 @@
 interface SecuritySectionProps {
   twoFactorAuth: boolean;
-  onChangeTwoFactor: (enabled: boolean) => void;
+  onEnableTwoFactor: () => void;
 }
 
 export function SecuritySection({
   twoFactorAuth,
-  onChangeTwoFactor,
+  onEnableTwoFactor,
 }: SecuritySectionProps) {
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
@@ -47,12 +47,14 @@ export function SecuritySection({
             Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login
           </span>
         </div>
-        <input
-          type="checkbox"
-          checked={twoFactorAuth}
-          onChange={(e) => onChangeTwoFactor(e.target.checked)}
-          className="h-5 w-5 rounded accent-primary cursor-pointer shrink-0 ml-3"
-        />
+        <button
+          type="button"
+          onClick={onEnableTwoFactor}
+          disabled={twoFactorAuth}
+          className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer disabled:cursor-default disabled:bg-surface-container-highest disabled:text-text-muted bg-primary-container text-on-primary-container hover:bg-primary"
+        >
+          {twoFactorAuth ? "Enabled" : "Enable 2FA"}
+        </button>
       </div>
     </div>
   );

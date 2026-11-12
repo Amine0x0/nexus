@@ -8,6 +8,7 @@ import { AppearanceSection } from "./components/AppearanceSection";
 import { SecuritySection } from "./components/SecuritySection";
 import { NotificationsSection } from "./components/NotificationsSection";
 import { LanguageSection } from "./components/LanguageSection";
+import { TwoFactorModal } from "../../auth/components/TwoFactorModal";
 import type { ProfileFormState, SettingsFormState } from "./components/types";
 
 const DEFAULT_SETTINGS: SettingsFormState = {
@@ -44,6 +45,7 @@ export function MySettings() {
   });
 
   const [settings, setSettings] = useState<SettingsFormState>(DEFAULT_SETTINGS);
+  const [isTwoFactorModalOpen, setTwoFactorModalOpen] = useState(false);
 
   // Sync profile when auth user arrives
   useEffect(() => {
@@ -57,6 +59,14 @@ export function MySettings() {
       }));
     }
   }, [user]);
+
+  // The auth-service is the source of truth for whether 2FA is on; the
+  // dashboard-settings copy can be stale, so trust the session user.
+  useEffect(() => {
+    if (typeof user?.twoFactorEnabled === "boolean") {
+      setSettings((prev) => ({ ...prev, twoFactorAuth: user.twoFactorEnabled! }));
+    }
+  }, [user?.twoFactorEnabled]);
 
   // Load saved settings from API on mount
   useEffect(() => {
@@ -240,13 +250,21 @@ export function MySettings() {
             {/* 2FA Security */}
             <SecuritySection
               twoFactorAuth={settings.twoFactorAuth}
-              onChangeTwoFactor={(twoFactorAuth) =>
-                setSettings((prev) => ({ ...prev, twoFactorAuth }))
-              }
+              onEnableTwoFactor={() => setTwoFactorModalOpen(true)}
             />
           </div>
         </div>
       )}
+
+      <TwoFactorModal
+        isOpen={isTwoFactorModalOpen}
+        onClose={() => setTwoFactorModalOpen(false)}
+        onSuccess={() => {
+          setSettings((prev) => ({ ...prev, twoFactorAuth: true }));
+          void refresh();
+          showToast("Two-factor authentication enabled!");
+        }}
+      />
     </div>
   );
 }

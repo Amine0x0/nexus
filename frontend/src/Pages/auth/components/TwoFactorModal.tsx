@@ -32,6 +32,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
     setError('');
     setCopiedSecret(false);
     setCopiedCodes(false);
+    setPassword('');
   };
 
   const handleClose = () => {
