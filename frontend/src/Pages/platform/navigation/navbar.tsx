@@ -18,6 +18,7 @@ const SEARCH_TARGETS: SearchItem[] = [
     { title: 'Live Study Rooms', path: '/live-study-rooms', icon: 'meeting_room', category: 'Social' },
     { title: 'AI Learning Roadmap', path: '/ai-roadmap', icon: 'alt_route', category: 'Learning' },
     { title: 'Account Settings', path: '/settings', icon: 'settings', category: 'Preferences' },
+    { title: 'Privacy & Data', path: '/privacy-and-data', icon: 'privacy_tip', category: 'Preferences' },
     { title: 'Help & Documentation', path: '/help-and-documentation', icon: 'help', category: 'Support' },
 ];
 

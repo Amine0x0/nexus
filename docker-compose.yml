@@ -28,7 +28,13 @@ services:
       - db-net
       - dev-host
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # -h 127.0.0.1 is REQUIRED, not cosmetic: during first-time init the
+      # postgres entrypoint runs a temp server with listen_addresses='' (unix
+      # socket only). A bare `pg_isready` (no -h) is answered by that socket, so
+      # Docker reports the container healthy BEFORE the real TCP listener on
+      # :5432 exists. migrate (depends_on: service_healthy) then connects over
+      # TCP and dies with exit 2. Forcing -h makes "healthy" mean TCP is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 10
@@ -99,6 +105,31 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: nexus_mailpit
+    restart: unless-stopped
+    environment:
+      # Accept any SMTP credentials: the service is only reachable on the
+      # internal network, and this removes a config footgun in dev.
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      MP_MAX_MESSAGES: 500
+      MP_MAX_MESSAGE_SIZE: 10
+      MP_WEBROOT: /mailpit
+      MP_API_CORS: localhost:8443,127.0.0.1:8443,nexuscampus.local:8443,localhost:8025,127.0.0.1:8025
+      # DNS-rebinding guard (Mailpit logs a warning without it). Requests arrive
+      # with Host = $host (port stripped) through the gateway, and as host:port
+      # when hitting the loopback publish directly, so list both forms.
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1,nexuscampus.local,localhost:8443,127.0.0.1:8025,nexuscampus.local:8443
+    ports:
+      # Web UI on the loopback only (dev convenience); the graded path is the
+      # gateway at https://localhost:8443/mailpit/. SMTP stays internal.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - nexus-net
+      - dev-host
 
   kafka:
     image: apache/kafka:3.9.0
@@ -245,11 +276,9 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
       ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
-      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123!}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-placeholder}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-placeholder}
       GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://localhost:8443/api/auth/github/callback}
@@ -269,6 +298,10 @@ services:
       # the kind of accident that stops being safe after one GRANT. Pin it.
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      # Email verification confirmation mail. Points at the Mailpit dev
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}
     depends_on:
       postgres:
         condition: service_healthy
@@ -377,6 +410,8 @@ services:
       dashboard-settings:
         condition: service_started
       frontend:
+        condition: service_started
+      mailpit:
         condition: service_started
     networks:
       - nexus-net
