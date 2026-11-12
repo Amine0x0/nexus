@@ -9,12 +9,19 @@ import {
   Res,
   Req,
   Get,
+  Query,
   UseGuards,
+  ForbiddenException,
+  StreamableFile,
+  Header,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
+import { GdprService } from './gdpr/gdpr.service.js';
+import { isExportFormat } from './gdpr/gdpr-export.util.js';
+import { RequestDeletionDto } from './gdpr/dto/request-deletion.dto.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { ChangeEmailDto } from './email/dto/change-email.dto.js';
@@ -35,6 +42,7 @@ export class AuthController {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly gdpr: GdprService,
     private readonly config: ConfigService,
   ) {}
 
@@ -115,6 +123,61 @@ export class AuthController {
     return {
       message:
         'Check the new inbox to confirm the change. The address stays pending until then.',
+    };
+  }
+
+  // --- GDPR (auth-only scope) ------------------------------------------------
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Get('gdpr/export')
+  @Header('Cache-Control', 'no-store')
+  async gdprExport(
+    @Req() req: any,
+    @Res({ passthrough: true }) res: Response,
+    @Query('format') format?: string,
+  ): Promise<StreamableFile> {
+    const data = await this.gdpr.exportData(req.user.sub);
+    const chosen = isExportFormat(format) ? format : 'json';
+    const file = await this.gdpr.serializeExport(data, chosen);
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="nexuscampus-my-data.${file.extension}"`,
+    );
+
+    await this.gdpr.notifyExportReady(req.user.sub, chosen);
+    // StreamableFile writes the raw bytes. Returning a bare Buffer would let
+    // Nest JSON-serialize it (a PDF would arrive as {"type":"Buffer",...}).
+    return new StreamableFile(file.body);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Post('gdpr/delete/request')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async gdprDeleteRequest(@Req() req: any, @Body() dto: RequestDeletionDto) {
+    const result = await this.gdpr.requestDeletion(req.user.sub, dto?.password);
+    if (!result.ok) {
+      if (result.reason === 'password_required') {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'PASSWORD_REQUIRED',
+          message: 'Enter your password to confirm the deletion.',
+        });
+      }
+      const messages: Record<string, string> = {
+        not_found: 'Account not found.',
+        invalid_password: 'That password is not correct.',
+        last_admin:
+          'The last administrator account cannot be deleted. Promote another administrator first.',
+      };
+      throw new ConflictException(messages[result.reason] ?? 'Request failed.');
+    }
+    return {
+      message:
+        'Confirmation sent. Open the link in your email to delete the account. Nothing is removed until then.',
     };
   }
 

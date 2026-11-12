@@ -1,0 +1,283 @@
+import { useState } from 'react';
+import { useAuth } from '../../context/auth/AuthContext';
+import {
+  downloadMyData,
+  requestAccountDeletion,
+  type ExportFormat,
+} from '../../api/auth/gdprApi';
+
+const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
+  { value: 'pdf', label: 'PDF', hint: 'Readable document' },
+  { value: 'csv', label: 'CSV', hint: 'Open in a spreadsheet' },
+  { value: 'json', label: 'JSON', hint: 'Machine-readable' },
+];
+
+export function GdprPage() {
+  const { user } = useAuth();
+  const [format, setFormat] = useState<ExportFormat>('pdf');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportDone, setExportDone] = useState(false);
+
+  // Delete flow: 'idle' -> 'warned' (second chance) -> 'password' -> 'sent'
+  const [deleteStep, setDeleteStep] = useState<'idle' | 'warned' | 'password' | 'sent'>('idle');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteRequesting, setDeleteRequesting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError(null);
+    setExportDone(false);
+    try {
+      await downloadMyData(format);
+      setExportDone(true);
+    } catch {
+      setExportError('Could not build your export. Please try again in a moment.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const resetDelete = () => {
+    setDeleteStep('idle');
+    setDeletePassword('');
+    setDeleteError(null);
+    setNeedsPassword(false);
+  };
+
+  const handleDeleteRequest = async (password: string) => {
+    setDeleteRequesting(true);
+    setDeleteError(null);
+    try {
+      await requestAccountDeletion(password);
+      setDeleteStep('sent');
+      setDeletePassword('');
+    } catch (err: unknown) {
+      const data = (
+        err as { response?: { data?: { code?: string; message?: string } } }
+      )?.response?.data;
+      // The account has a password but none was sent: move to the password step.
+      if (data?.code === 'PASSWORD_REQUIRED') {
+        setNeedsPassword(true);
+        setDeleteStep('password');
+      } else {
+        setDeleteError(
+          typeof data?.message === 'string'
+            ? data.message
+            : 'Could not start the deletion. Please try again.',
+        );
+      }
+    } finally {
+      setDeleteRequesting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-6 p-space-lg">
+      <header className="space-y-1">
+        <h1 className="font-headline-md text-headline-md font-semibold text-text-main">
+          Privacy &amp; data
+        </h1>
+        <p className="font-body-sm text-body-sm text-text-muted">
+          Download a copy of your account data, or delete your account.
+        </p>
+      </header>
+
+      {/* Export */}
+      <section className="rounded-xl border border-white/5 bg-surface-container/80 p-space-lg shadow-xl backdrop-blur-md space-y-4">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-primary text-2xl">download</span>
+          <div>
+            <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
+              Export my data
+            </h2>
+            <p className="font-body-sm text-body-sm text-text-muted">
+              Your profile, linked sign-in methods and session history, in the format you pick.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">Format</span>
+          <div className="flex flex-wrap gap-2">
+            {FORMATS.map((option) => {
+              const active = format === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setFormat(option.value)}
+                  aria-pressed={active}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${
+                    active
+                      ? 'border-primary/60 bg-primary/15 text-primary'
+                      : 'border-white/10 bg-surface-container-high/40 text-text-muted hover:border-primary/30'
+                  }`}
+                >
+                  <span className="block font-semibold">{option.label}</span>
+                  <span className="block text-[10px] opacity-80">{option.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {exportDone && (
+          <div className="flex items-start gap-2 rounded-lg border border-secondary/20 bg-secondary/10 p-3 text-xs text-secondary">
+            <span className="material-symbols-outlined shrink-0 text-base">check_circle</span>
+            <span>
+              Your download has started. We also emailed you a confirmation that the export was
+              requested.
+            </span>
+          </div>
+        )}
+        {exportError && (
+          <div className="flex items-start gap-2 rounded-lg border border-error/20 bg-error/10 p-3 text-xs text-error">
+            <span className="material-symbols-outlined shrink-0 text-base">error</span>
+            <span>{exportError}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={exporting}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-md transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+        >
+          <span className="material-symbols-outlined text-base">
+            {exporting ? 'progress_activity' : 'download'}
+          </span>
+          {exporting ? 'Preparing…' : `Download my data (${format.toUpperCase()})`}
+        </button>
+      </section>
+
+      {/* Deletion */}
+      <section className="space-y-4 rounded-xl border border-error/20 bg-surface-container/80 p-space-lg shadow-xl backdrop-blur-md">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-error text-2xl">delete_forever</span>
+          <div>
+            <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
+              Delete my account
+            </h2>
+            <p className="font-body-sm text-body-sm text-text-muted">
+              Removes your account and personal data. This cannot be undone.
+            </p>
+          </div>
+        </div>
+
+        {deleteError && (
+          <div className="flex items-start gap-2 rounded-lg border border-error/20 bg-error/10 p-3 text-xs text-error">
+            <span className="material-symbols-outlined shrink-0 text-base">error</span>
+            <span>{deleteError}</span>
+          </div>
+        )}
+
+        {deleteStep === 'idle' && (
+          <button
+            type="button"
+            onClick={() => setDeleteStep('warned')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-error/40 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-all hover:bg-error/20 sm:text-sm"
+          >
+            <span className="material-symbols-outlined text-base">delete_forever</span>
+            Delete my account
+          </button>
+        )}
+
+        {/* First confirmation: the warning + a second chance to back out. */}
+        {deleteStep === 'warned' && (
+          <div className="space-y-3 rounded-lg border border-error/30 bg-error/5 p-4">
+            <div className="flex items-start gap-2 text-xs text-error">
+              <span className="material-symbols-outlined shrink-0 text-base">warning</span>
+              <p>
+                <strong>This is permanent.</strong> Deleting your account erases your profile,
+                linked sign-in methods, two-factor settings and sessions. You will be signed out and
+                will not be able to recover the account. We will email you a confirmation link — the
+                account is only deleted once you open it.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteStep('password')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 sm:text-sm"
+              >
+                <span className="material-symbols-outlined text-base">arrow_forward</span>
+                I understand, continue
+              </button>
+              <button
+                type="button"
+                onClick={resetDelete}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm"
+              >
+                Keep my account
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Second confirmation: prove it is you with the account password. */}
+        {deleteStep === 'password' && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleDeleteRequest(deletePassword);
+            }}
+            className="space-y-3 rounded-lg border border-error/30 bg-error/5 p-4"
+          >
+            <label
+              htmlFor="delete-password"
+              className="block text-xs font-medium text-text-main"
+            >
+              Confirm with your password
+            </label>
+            <p className="text-xs text-text-muted">
+              {needsPassword
+                ? 'Enter your account password to continue.'
+                : 'For accounts without a password, leave this empty.'}
+            </p>
+            <input
+              id="delete-password"
+              type="password"
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(event) => setDeletePassword(event.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-surface-container-high/60 px-3 py-2 text-sm text-text-main outline-none focus:border-error/60"
+              placeholder="Your password"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={deleteRequesting}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+              >
+                <span className="material-symbols-outlined text-base">
+                  {deleteRequesting ? 'progress_activity' : 'delete_forever'}
+                </span>
+                {deleteRequesting ? 'Sending confirmation…' : 'Email me the confirmation link'}
+              </button>
+              <button
+                type="button"
+                onClick={resetDelete}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {deleteStep === 'sent' && (
+          <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/10 p-3 text-xs text-primary">
+            <span className="material-symbols-outlined shrink-0 text-base">outgoing_mail</span>
+            <span>
+              Confirmation sent to <strong>{user?.email}</strong>. Open the link in that email to
+              finish deleting your account. Nothing is removed until you do.
+            </span>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -138,17 +138,21 @@ export function deletionDoneEmail(username: string): EmailContent {
   };
 }
 
-export function exportReadyEmail(username: string): EmailContent {
+export function exportReadyEmail(
+  username: string,
+  format: 'json' | 'csv' | 'pdf' = 'json',
+): EmailContent {
   const name = escapeHtml(username);
+  const label = format.toUpperCase();
   return {
     subject: 'Your NexusCampus data export is ready',
     html: layout(
       `<p>Hi ${name},</p>
-       <p>You requested a copy of your account data. It is ready to download.</p>
+       <p>You requested a copy of your account data. It is ready to download as a
+       <strong>${escapeHtml(label)}</strong> file.</p>
        <p>For your security the file is not attached to this email. Sign in and open
-       <strong>Settings &rsaquo; Privacy &amp; data</strong> to download it. The download is a
-       readable JSON file.</p>`,
+       <strong>Settings &rsaquo; Privacy &amp; data</strong> to download it.</p>`,
     ),
-    text: `Hi ${username},\n\nYou requested a copy of your account data. It is ready to download.\n\nFor your security the file is not attached to this email. Sign in and open Settings > Privacy & data to download it. The download is a readable JSON file.`,
+    text: `Hi ${username},\n\nYou requested a copy of your account data. It is ready to download as a ${label} file.\n\nFor your security the file is not attached to this email. Sign in and open Settings > Privacy & data to download it.`,
   };
 }

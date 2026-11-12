@@ -13,9 +13,10 @@ import { IntraStrategy } from './strategies/intra42.strategy.js';
 import { TwoFactorController } from './two-factor/two-factor.controller.js';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { EmailModule } from './email/email.module.js';
+import { GdprModule } from './gdpr/gdpr.module.js';
 
 @Module({
-  imports: [PrismaModule, SeedingModule, PassportModule, EmailModule],
+  imports: [PrismaModule, SeedingModule, PassportModule, EmailModule, GdprModule],
   controllers: [AuthController, TwoFactorController],
   providers: [
     AuthService,
