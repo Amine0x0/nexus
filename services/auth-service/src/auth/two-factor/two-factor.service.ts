@@ -106,6 +106,40 @@ export class TwoFactorService {
     return { message: '2FA has been successfully verified and enabled.' };
   }
 
+  async disableTwoFactor(userId: number, code: string, password?: string) {
+    const user = await this.prisma.user.findUnique({ where: { userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found.');
+    }
+
+    if (user.passwordHash) {
+      if (!password) {
+        throw new BadRequestException('Password confirmation is required to disable 2FA.');
+      }
+      const isPasswordValid = await this.passwordHasher.verify(password, user.passwordHash);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Incorrect password. Please re-enter your password to disable 2FA.');
+      }
+    }
+
+    const record = await this.prisma.twoFactor.findUnique({ where: { userId } });
+    if (!record || !record.isEnabled) {
+      throw new BadRequestException('2FA is not enabled for this account.');
+    }
+
+    // Verifies the code (TOTP or backup) and applies the same lockout policy as
+    // login. Runs before any mutation so a bad code changes nothing.
+    await this.checkCode(userId, code, 'login');
+
+    await this.prisma.$transaction([
+      this.prisma.twoFactor.delete({ where: { userId } }),
+      // Any half-finished sign-in challenge is meaningless once 2FA is off.
+      this.prisma.twoFactorChallenge.deleteMany({ where: { userId } }),
+    ]);
+
+    return { message: '2FA has been successfully disabled.' };
+  }
+
   async authenticateWithTwoFactor(userId: number, code: string) {
     await this.checkCode(userId, code, 'login');
     return { message: '2FA authentication successful.' };

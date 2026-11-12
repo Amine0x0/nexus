@@ -9,6 +9,7 @@ import { SecuritySection } from "./components/SecuritySection";
 import { NotificationsSection } from "./components/NotificationsSection";
 import { LanguageSection } from "./components/LanguageSection";
 import { TwoFactorModal } from "../../auth/components/TwoFactorModal";
+import { DisableTwoFactorModal } from "../../auth/components/DisableTwoFactorModal";
 import type { ProfileFormState, SettingsFormState } from "./components/types";
 
 const DEFAULT_SETTINGS: SettingsFormState = {
@@ -46,6 +47,7 @@ export function MySettings() {
 
   const [settings, setSettings] = useState<SettingsFormState>(DEFAULT_SETTINGS);
   const [isTwoFactorModalOpen, setTwoFactorModalOpen] = useState(false);
+  const [isDisableModalOpen, setDisableModalOpen] = useState(false);
 
   // Sync profile when auth user arrives
   useEffect(() => {
@@ -112,7 +114,9 @@ export function MySettings() {
           setSettings((prev) => ({
             ...prev,
             theme: data.settings.theme || prev.theme,
-            twoFactorAuth: data.settings.twoFactorAuth ?? prev.twoFactorAuth,
+            // twoFactorAuth is deliberately NOT taken from here: the auth-service
+            // session is the source of truth, and the dashboard-settings copy can
+            // be stale (it would flip the toggle back off and re-offer "Enable").
             language: data.settings.language || prev.language,
             appNotifications:
               (data.settings as any).appNotifications ??
@@ -251,6 +255,7 @@ export function MySettings() {
             <SecuritySection
               twoFactorAuth={settings.twoFactorAuth}
               onEnableTwoFactor={() => setTwoFactorModalOpen(true)}
+              onDisableTwoFactor={() => setDisableModalOpen(true)}
             />
           </div>
         </div>
@@ -263,6 +268,16 @@ export function MySettings() {
           setSettings((prev) => ({ ...prev, twoFactorAuth: true }));
           void refresh();
           showToast("Two-factor authentication enabled!");
+        }}
+      />
+
+      <DisableTwoFactorModal
+        isOpen={isDisableModalOpen}
+        onClose={() => setDisableModalOpen(false)}
+        onSuccess={() => {
+          setSettings((prev) => ({ ...prev, twoFactorAuth: false }));
+          void refresh();
+          showToast("Two-factor authentication disabled.");
         }}
       />
     </div>

@@ -11,6 +11,7 @@ import {
 } from "../cookie.config.js";
 import { Throttle } from '@nestjs/throttler';
 import { TwoFactorSetupDto } from "./dto/two-factor-setup.dto.js";
+import { TwoFactorDisableDto } from "./dto/two-factor-disable.dto.js";
 interface RequestWithUser extends Request {
     user: {
         sub: number;
@@ -38,6 +39,13 @@ export class TwoFactorController {
     @UseGuards(SessionAuthGuard)
     async turnOnTwoFactor(@Req() req: RequestWithUser, @Body() body: TwoFactorCodeDto) {
         return this.twoFactorService.turnOnTwoFactor(req.user.sub, body.code);
+    }
+
+    @Throttle({ default: { limit: 5, ttl: 60_000 } })
+    @Post('disable')
+    @UseGuards(SessionAuthGuard)
+    async disableTwoFactor(@Req() req: RequestWithUser, @Body() body: TwoFactorDisableDto) {
+        return this.twoFactorService.disableTwoFactor(req.user.sub, body.code, body.password);
     }
 
     @Throttle({ default: { limit: 5, ttl: 60_000 } })

@@ -1,11 +1,13 @@
 interface SecuritySectionProps {
   twoFactorAuth: boolean;
   onEnableTwoFactor: () => void;
+  onDisableTwoFactor: () => void;
 }
 
 export function SecuritySection({
   twoFactorAuth,
   onEnableTwoFactor,
+  onDisableTwoFactor,
 }: SecuritySectionProps) {
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
@@ -44,17 +46,28 @@ export function SecuritySection({
             Two-Factor Authentication (2FA)
           </span>
           <span className="font-body-sm text-body-sm text-text-muted text-xs block">
-            Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login
+            {twoFactorAuth
+              ? "Enabled. You'll be asked for a verification code from your authenticator app on login."
+              : "Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login"}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onEnableTwoFactor}
-          disabled={twoFactorAuth}
-          className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer disabled:cursor-default disabled:bg-surface-container-highest disabled:text-text-muted bg-primary-container text-on-primary-container hover:bg-primary"
-        >
-          {twoFactorAuth ? "Enabled" : "Enable 2FA"}
-        </button>
+        {twoFactorAuth ? (
+          <button
+            type="button"
+            onClick={onDisableTwoFactor}
+            className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer border border-red-500/40 text-red-400 hover:bg-red-500/10"
+          >
+            Disable 2FA
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onEnableTwoFactor}
+            className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer bg-primary-container text-on-primary-container hover:bg-primary"
+          >
+            Enable 2FA
+          </button>
+        )}
       </div>
     </div>
   );
