@@ -29,6 +29,17 @@ CREATE TABLE "guild" (
 );
 
 -- CreateTable
+CREATE TABLE "guild_ban" (
+    "guild_id" BIGINT NOT NULL,
+    "user_id" BIGINT NOT NULL,
+    "banned_by_id" BIGINT NOT NULL,
+    "reason" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "guild_ban_pkey" PRIMARY KEY ("guild_id","user_id")
+);
+
+-- CreateTable
 CREATE TABLE "channel" (
     "channel_id" BIGSERIAL NOT NULL,
     "guild_id" BIGINT NOT NULL,
@@ -175,6 +186,9 @@ CREATE UNIQUE INDEX "user_username_key" ON "user"("username");
 CREATE INDEX "guild_owner_id_idx" ON "guild"("owner_id");
 
 -- CreateIndex
+CREATE INDEX "guild_ban_user_id_idx" ON "guild_ban"("user_id");
+
+-- CreateIndex
 CREATE INDEX "channel_guild_id_position_idx" ON "channel"("guild_id", "position");
 
 -- CreateIndex
@@ -230,6 +244,15 @@ CREATE INDEX "direct_channel_member_channel_id_idx" ON "direct_channel_member"("
 
 -- AddForeignKey
 ALTER TABLE "guild" ADD CONSTRAINT "guild_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "user"("user_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "guild_ban" ADD CONSTRAINT "guild_ban_guild_id_fkey" FOREIGN KEY ("guild_id") REFERENCES "guild"("guild_id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "guild_ban" ADD CONSTRAINT "guild_ban_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "guild_ban" ADD CONSTRAINT "guild_ban_banned_by_id_fkey" FOREIGN KEY ("banned_by_id") REFERENCES "user"("user_id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "channel" ADD CONSTRAINT "channel_guild_id_fkey" FOREIGN KEY ("guild_id") REFERENCES "guild"("guild_id") ON DELETE CASCADE ON UPDATE CASCADE;

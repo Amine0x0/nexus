@@ -85,9 +85,9 @@ function AuthPanel({ error, onSubmit }) {
 // }
 export function LiveStudyRooms() {
     const users = {
-        dev:  { id: 'dev',  username: 'dev',  tag: '5oUeFZw-hE7W4DmzM042M' },
-        test: { id: 'test', username: 'jassim', tag: '1234567890345678945678' },
-        test1: { id: 'test1', username: 'test1', tag: '123456789123456789sdfghjk' },
+        jassim:  { id: '1',  username: 'jassim',  tag: '741852963123456987' },
+        test: { id: '2', username: 'test', tag: 'xcvbnm,dfghjkrtyuivbnm,' },
+        // test1: { id: 'test1', username: 'test1', tag: '123456789123456789sdfghjk' },
 
         // test1: { id: 'test1', username: 'test1', tag: '74185296385274185296352' },
     };
@@ -541,7 +541,8 @@ function ChatPage({ me, onSignOut }) {
     // the user comes from the card's list, so the ids are known; resync() refreshes the roster and the member counts
     const inviteUser = user => chatApi.addMember(collective.id, user.id).then(resync);
     const kickUser = user => {
-        if (user.id === me.id) return Promise.reject(new Error('You cannot remove yourself'));
+        if (user.id === me.id)
+            return Promise.reject(new Error('You cannot remove yourself'));
         return chatApi.removeMember(collective.id, user.id).then(resync);
     };
 

@@ -14,6 +14,7 @@ enum ChannelType {
   TEXT
   VOICE
   CATEGORY
+
   @@schema("chat")
 }
 
@@ -47,25 +48,45 @@ model User {
   requestsReceived FriendRequest[] @relation("RequestTo")
   blocksMade       Block[]         @relation("BlockMaker")
   blocksReceived   Block[]         @relation("BlockTarget")
-  
+
+  bansReceived GuildBan[] @relation("BanTarget")
+  bansIssued   GuildBan[] @relation("BanIssuer")
+
   @@map("user")
   @@schema("chat")
 }
 
 model Guild {
-  guildId     BigInt    @id @default(autoincrement()) @map("guild_id")
+  guildId     BigInt     @id @default(autoincrement()) @map("guild_id")
   name        String
-  iconUrl     String?   @map("icon_url")
-  ownerId     BigInt    @map("owner_id")
-  memberCount Int       @default(0) @map("member_count")
-  owner       User      @relation("GuildOwner", fields: [ownerId], references: [userId])
+  iconUrl     String?    @map("icon_url")
+  ownerId     BigInt     @map("owner_id")
+  memberCount Int        @default(0) @map("member_count")
+  owner       User       @relation("GuildOwner", fields: [ownerId], references: [userId])
   channels    Channel[]
   members     Member[]
   roles       Role[]
   invites     Invite[]
+  bans        GuildBan[]
 
   @@index([ownerId])
   @@map("guild")
+  @@schema("chat")
+}
+
+model GuildBan {
+  guildId    BigInt   @map("guild_id")
+  userId     BigInt   @map("user_id")
+  bannedById BigInt   @map("banned_by_id")
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  guild      Guild    @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+  user       User     @relation("BanTarget", fields: [userId], references: [userId], onDelete: Cascade)
+  bannedBy   User     @relation("BanIssuer", fields: [bannedById], references: [userId])
+
+  @@id([guildId, userId])
+  @@index([userId])
+  @@map("guild_ban")
   @@schema("chat")
 }
 
@@ -121,23 +142,23 @@ model Role {
 }
 
 model Message {
-  messageId   BigInt         @id @default(autoincrement()) @map("message_id")
-  channelId   BigInt?        @map("channel_id")
-  dmChannelId BigInt?        @map("dm_channel_id")
-  authorId    BigInt         @map("author_id")
+  messageId   BigInt    @id @default(autoincrement()) @map("message_id")
+  channelId   BigInt?   @map("channel_id")
+  dmChannelId BigInt?   @map("dm_channel_id")
+  authorId    BigInt    @map("author_id")
   content     String
   embeds      Json?
-  replyToId   BigInt?        @map("reply_to_id")
-  createdAt   DateTime       @default(now()) @map("created_at")
-  editedAt    DateTime?      @map("edited_at")
+  replyToId   BigInt?   @map("reply_to_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  editedAt    DateTime? @map("edited_at")
 
-  channel     Channel?       @relation("ChannelMessages", fields: [channelId], references: [channelId], onDelete: Cascade, map: "message_channel_id_fkey")
-  dmChannel   DirectChannel? @relation("DmChannelMessages", fields: [dmChannelId], references: [channelId], onDelete: Cascade, map: "message_dm_channel_id_fkey")
-  author      User           @relation(fields: [authorId], references: [userId])
-  replyTo     Message?       @relation("MessageReply", fields: [replyToId], references: [messageId], onDelete: SetNull)
-  replies     Message[]      @relation("MessageReply")
-  reactions   Reaction[]
-  files       File[]
+  channel   Channel?       @relation("ChannelMessages", fields: [channelId], references: [channelId], onDelete: Cascade, map: "message_channel_id_fkey")
+  dmChannel DirectChannel? @relation("DmChannelMessages", fields: [dmChannelId], references: [channelId], onDelete: Cascade, map: "message_dm_channel_id_fkey")
+  author    User           @relation(fields: [authorId], references: [userId])
+  replyTo   Message?       @relation("MessageReply", fields: [replyToId], references: [messageId], onDelete: SetNull)
+  replies   Message[]      @relation("MessageReply")
+  reactions Reaction[]
+  files     File[]
 
   @@index([channelId, messageId])
   @@index([dmChannelId, messageId])

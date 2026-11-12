@@ -118,6 +118,9 @@ export const chatApi = {
     unblockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'DELETE' }),
 
     updateCollective: (id: string, patch: { name: string }) => request<Collective>(`/api/collectives/${id}`, withJson('PATCH', patch)),
-    addMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members`, withJson('POST', { userId })),
+    // addMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members`, withJson('POST', { userId })),
     removeMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members/${userId}`, { method: 'DELETE' }),
+    getBans: (collectiveId: string) => request<User[]>(`/api/collectives/${collectiveId}/bans`),  
+    unbanMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/bans/${userId}`, { method: 'DELETE' }),  
+
 };

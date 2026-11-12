@@ -88,10 +88,10 @@ export class AppController {
     return this.chat.Direct_addMember(id, userId, tag);  
   }  
     
-  @Delete('collectives/:id/members/:userId')  
-  DirectremoveMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-    return this.chat.Direct_removeMember(id, userId, tag);  
-  }
+  // @Delete('collectives/:id/members/:userId')  
+  // DirectremoveMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+  //   return this.chat.Direct_removeMember(id, userId, tag);  
+  // }
   
   @Post('invites/:code/join')
   joinInvite(@Param('code') code: string, @UserTag() tag: string) {
@@ -243,13 +243,17 @@ export class AppController {
     return this.social.updateCollective(tag, id, body.name);
   }
  
-  @Post('collectives/:id/members')
-  addMember(@Param('id') id: string, @UserTag() tag: string, @Body() body: { userId: string }) {
-    return this.social.addCollectiveMember(tag, id, body.userId);
-  }
- 
-  // @Delete('collectives/:id/members/:userId')
-  // removeMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {
-  //   return this.social.removeCollectiveMember(tag, id, userId);
+  // @Post('collectives/:id/members')
+  // addMember(@Param('id') id: string, @UserTag() tag: string, @Body() body: { userId: string }) {
+  //   return this.social.addCollectiveMember(tag, id, body.userId);
   // }
+ 
+  @Delete('collectives/:id/members/:userId')
+  removeMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {
+    return this.social.removeCollectiveMember(tag, id, userId);
+  }
+  @Delete('collectives/:id/bans/:userId')  
+  unbanMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+      return this.social.unbanCollectiveMember(tag, id, userId);  
+  }  
 }

@@ -381,11 +381,14 @@ export class ChatService {
     const gid = parseId(collectiveId, 'collectiveId');
     await this.assertMember(gid, uid);
     const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: gid } });
-    if (guild.memberCount >= 20) throw new ConflictException(`${guild.name} is full (20/20)`);
+    if (guild.memberCount >= 20)
+      throw new ConflictException(`${guild.name} is full (20/20)`);
     const invite = await this.prisma.invite.create({
       data: { guildId: gid, code: randomCode(), createdById: uid },
     });
-    return { code: invite.code };
+    return {
+      code: invite.code
+    };
   }
 
   async Direct_addMember(collectiveId: string, targetUserId: string, userTagId: string) {  
@@ -441,36 +444,59 @@ export class ChatService {
 
 
 
-  async joinByInvite(token: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });
-    if (!invite) throw new NotFoundException('This invite code is not valid');
-    const existing = await this.prisma.member.findUnique({
-      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },
-    });
-    if (!existing) {
-      try {
-        await this.prisma.$transaction(async (tx) => {
-          const guild = await tx.guild.updateMany({
-            where: { guildId: invite.guildId, memberCount: { lt: 20 } },
-            data: { memberCount: { increment: 1 } },
-          });
-          if (guild.count !== 1) {
-            const full = await tx.guild.findUniqueOrThrow({ where: { guildId: invite.guildId }, select: { name: true } });
-            throw new ConflictException(`${full.name} is full`);
-          }
-          await tx.member.create({ data: { guildId: invite.guildId, userId: uid } });
-        });
-      } catch (error) {
-        if (error instanceof ConflictException) throw error;
-        throw error;
-      }
-    }
-    const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: invite.guildId } });
-    const members = await this.prisma.member.findMany({ where: { guildId: invite.guildId }, select: { userId: true } });
-    await this.publishMembership(members.map((m) => m.userId));
-    return this.shapeCollective(guild);
-  }
+  async joinByInvite(token: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });  
+    if (!invite) throw new NotFoundException('This invite code is not valid');  
+  
+    // (b) expired invites are dead — clean them up and reject  
+    if (invite.expiresAt && invite.expiresAt < new Date()) {  
+      await this.prisma.invite.delete({ where: { code: invite.code } }).catch(() => {});  
+      throw new ForbiddenException('This invite code has expired');  
+    }  
+  
+    // (a) banned users can never join this collective, even with a fresh code  
+    const banned = await this.prisma.guildBan.findUnique({  
+      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },  
+      select: { guildId: true },  
+    });  
+    if (banned) throw new ForbiddenException('You are banned from this collective');  
+  
+    const existing = await this.prisma.member.findUnique({  
+      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },  
+    });  
+    if (!existing) {  
+      try {  
+        await this.prisma.$transaction(async (tx) => {  
+          // (c) consume the invite atomically — only succeeds if still unused.  
+          // If two requests race, one gets count=0 and fails.  
+          const consumed = await tx.invite.updateMany({  
+            where: { code: invite.code, usedAt: null },  
+            data: { usedAt: new Date() },  
+          });  
+          if (consumed.count !== 1) {  
+            throw new ConflictException('This invite code has already been used');  
+          }  
+          const guild = await tx.guild.updateMany({  
+            where: { guildId: invite.guildId, memberCount: { lt: 20 } },  
+            data: { memberCount: { increment: 1 } },  
+          });  
+          if (guild.count !== 1) {  
+            const full = await tx.guild.findUniqueOrThrow({ where: { guildId: invite.guildId }, select: { name: true } });  
+            throw new ConflictException(`${full.name} is full`);  
+          }  
+          await tx.member.create({ data: { guildId: invite.guildId, userId: uid } });  
+        });  
+      } catch (error) {  
+        if (error instanceof ConflictException) throw error;  
+        throw error;  
+      }  
+    }  
+    const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: invite.guildId } });  
+    const members = await this.prisma.member.findMany({ where: { guildId: invite.guildId }, select: { userId: true } });  
+    await this.publishMembership(members.map((m) => m.userId));  
+    return this.shapeCollective(guild);  
+  }  
 
   // ---------- messages ----------
   /**

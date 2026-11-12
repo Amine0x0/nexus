@@ -245,18 +245,33 @@ export class SocialService {
     return OK;
   }
 
-  async removeCollectiveMember(tag: string, collectiveId: string, userId: string) {
-    const { guild } = await this.ownedGuild(tag, collectiveId);
-    const other = parseId(userId, 'userId');
-    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');
-    const existing = await this.prisma.member.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });
-    if (!existing) throw new NotFoundException('Not a member');
-    await this.prisma.$transaction([
-      this.prisma.member.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } }),
-      this.prisma.guild.update({ where: { guildId: guild.guildId }, data: { memberCount: { decrement: 1 } } }),
-    ]);
-    // the removed user is told too: their client fetches the collectives again and drops this one
-    await this.notify([other, ...(await this.memberIds(guild.guildId))]);
-    return OK;
-  }
+  async removeCollectiveMember(tag: string, collectiveId: string, userId: string) {  
+    const { me, guild } = await this.ownedGuild(tag, collectiveId);  
+    const other = parseId(userId, 'userId');  
+    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');  
+    const existing = await this.prisma.member.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
+    if (!existing) throw new NotFoundException('Not a member');  
+    await this.prisma.$transaction([  
+      this.prisma.member.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } }),  
+      this.prisma.guild.update({ where: { guildId: guild.guildId }, data: { memberCount: { decrement: 1 } } }),  
+      // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)  
+      this.prisma.guildBan.upsert({  
+        where: { guildId_userId: { guildId: guild.guildId, userId: other } },  
+        create: { guildId: guild.guildId, userId: other, bannedById: me },  
+        update: { bannedById: me, createdAt: new Date() },  
+      }),  
+    ]);  
+    // the removed user is told too: their client fetches the collectives again and drops this one  
+    await this.notify([other, ...(await this.memberIds(guild.guildId))]);  
+    return OK;  
+  }  
+
+  async unbanCollectiveMember(tag: string, collectiveId: string, userId: string) {  
+    const { guild } = await this.ownedGuild(tag, collectiveId);  
+    const other = parseId(userId, 'userId');  
+    const ban = await this.prisma.guildBan.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
+    if (!ban) throw new NotFoundException('Not banned');  
+    await this.prisma.guildBan.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
+    return OK;  
+  }  
 }

@@ -85,9 +85,8 @@ function ColumnHead({ children }) {
 
 function Modal({ title, onClose, wide = false, children }) {  
     const box = useRef(null);  
-    const opener = useRef(document.activeElement);   // read while rendering, before autoFocus moves the focus  
-    const controls = () => [...box.current.querySelectorAll(focusable)];  
-    // open: focus moves in; close: it goes back to what opened the dialog  
+    const opener = useRef(document.activeElement);  
+    const controls = () => [...box.current.querySelectorAll(focusable)];   
     useEffect(() => {  
         if (!box.current.contains(document.activeElement)) controls()[0]?.focus();  
         return () => opener.current?.focus();  
@@ -96,7 +95,6 @@ function Modal({ title, onClose, wide = false, children }) {
         const onKey = event => {  
             if (event.key === 'Escape') return onClose();  
             if (event.key !== 'Tab') return;  
-            // Tab past the last control goes to the first, Shift+Tab past the first goes to the last  
             const list = controls();  
             const [edge, next] = event.shiftKey ? [list[0], list.at(-1)] : [list.at(-1), list[0]];  
             if (document.activeElement === edge || !box.current.contains(document.activeElement)) { event.preventDefault(); next.focus(); }  
@@ -105,7 +103,7 @@ function Modal({ title, onClose, wide = false, children }) {
         return () => document.removeEventListener('keydown', onKey);  
     }, [onClose]);  
     return <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}  
-        className="fixed inset-0 z-50 grid place-items-center bg-app/70 p-3 backdrop-blur-sm">  
+        className="fixed inset-0 z-50 grid place-items-center bg-app/30 p-3 backdrop-blur-sm">  
         <div ref={box} onClick={event => event.stopPropagation()}  
             className={cx('max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl bg-cont shadow-2xl ring-1 ring-border', wide ? 'max-w-4xl' : 'max-w-sm')}>  
             {children}  
