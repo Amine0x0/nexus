@@ -121,9 +121,14 @@ export function MyPrivacyPolicy() {
       <Section heading="Your choices">
         <p>
           You can review and update your profile and preferences in Settings, remove friends and
-          delete messages or files you own. To request a copy or deletion of your account data,
-          contact the project maintainers. Some records may be retained where required for security
-          or to resolve abuse reports.
+          delete messages or files you own. You can also download a copy of your account data or
+          delete your account yourself from the{' '}
+          <Link className="text-primary hover:underline" to="/privacy-and-data">
+            Privacy &amp; data
+          </Link>{' '}
+          page. Account deletion is confirmed by an emailed link and removes your account and
+          personal data; some records may be retained where required for security or to resolve
+          abuse reports.
         </p>
       </Section>
 

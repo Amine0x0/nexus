@@ -6,4 +6,7 @@ export type AuthUser = {
   email: string;
   role: Role;
   avatarUrl: string | null;
+  emailVerified?: boolean;
+  twoFactorEnabled?: boolean;
+  hasPassword?: boolean;
 };

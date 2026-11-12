@@ -39,6 +39,7 @@ server {
 
     include /etc/nginx/snippets/api-locations.conf;
     include /etc/nginx/snippets/ws-locations.conf;
+    include /etc/nginx/snippets/mailpit-locations.conf;
 
     # SPA served by the Vite dev server; its HMR websocket rides the same
     # Upgrade handshake, hence the ws-headers include here too.
