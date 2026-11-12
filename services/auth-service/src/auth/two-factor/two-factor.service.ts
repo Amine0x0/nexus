@@ -136,7 +136,7 @@ export class TwoFactorService {
       });
     }
 
-    if (code.includes('-') || code.length > 6) {
+    if (!/^\d{6}$/.test(code)) {
       const inputHash = hashBackupCode(code, this.backupCodePepper);
       const backupCodeIndex = record.backupCodes.indexOf(inputHash);
 
@@ -159,15 +159,8 @@ export class TwoFactorService {
       }
     }
 
-    // otplib.verify() throws (TokenFormatError / TokenLengthError) on anything
-    // that is not exactly 6 digits, which would surface as a 500 and skip the
-    // failed-attempt counter. Validate the shape ourselves first so a bad code is
-    // a clean 400 that still counts against the lockout.
-    if (!/^\d{6}$/.test(code)) {
-      await this.registerFailure(userId);
-      throw new BadRequestException('The 2FA code must be exactly 6 digits.');
-    }
-
+    // Anything that is not exactly 6 digits is handled by the backup-code
+    // branch above, so `code` is guaranteed to be 6 digits here.
     const decryptedSecret = decryptSecret(record.secret, this.encryptionKey);
 
     const totpResult = await verify({ token: code, secret: decryptedSecret });

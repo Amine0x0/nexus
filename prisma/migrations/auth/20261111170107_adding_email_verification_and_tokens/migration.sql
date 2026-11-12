@@ -5,6 +5,9 @@ CREATE TYPE "AuthTokenPurpose" AS ENUM ('EMAIL_VERIFICATION', 'EMAIL_CHANGE', 'A
 ALTER TABLE "users" ADD COLUMN     "email_verified_at" TIMESTAMP(3),
 ADD COLUMN     "pending_email" TEXT;
 
+-- sign-in gate. New rows created after this migration start NULL.
+UPDATE "users" SET "email_verified_at" = CURRENT_TIMESTAMP WHERE "email_verified_at" IS NULL;
+
 -- CreateTable
 CREATE TABLE "auth_tokens" (
     "id" TEXT NOT NULL,

@@ -167,7 +167,6 @@ export class EmailVerificationService {
     // Capture the narrowed value: inside the transaction closure TS would widen
     // it back to `string | null`.
     const newEmail = user.pendingEmail;
-    console.log('!!!!!!new email ====>', newEmail);
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.user.update({
@@ -202,7 +201,6 @@ export class EmailVerificationService {
 
   async isDeliverableDomain(email: string): Promise<boolean> {
     const domain = domainOf(email);
-    console.log('domain ===> ', domain);
     if (!domain) return false;
     const result = await checkMailDomain(domain);
     return result !== 'no_mail_domain';

@@ -15,7 +15,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   // link emailed to that address. The badge below reflects the real `emailVerified`
   // flag on the session user instead of being hard-coded.
   const { user } = useAuth();
-  const isVerified = user?.emailVerified !== false;
+  const isVerified = user?.emailVerified === true;
 
   const [isEditing, setIsEditing] = useState(false);
   const [newEmail, setNewEmail] = useState("");

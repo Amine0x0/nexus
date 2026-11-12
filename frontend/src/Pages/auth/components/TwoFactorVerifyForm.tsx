@@ -54,8 +54,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
 
 
     try {
-      const response = await axiosInstance.post('/api/auth/2fa/authenticate', { code });
-      console.log('FRONTEND: Success response:', response.data);
+      await axiosInstance.post('/api/auth/2fa/authenticate', { code });
       setVerified(true);
       setTimeout(() => {
         onSuccess();
