@@ -42,8 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await axiosInstance.post('/api/auth/signout');
-    } catch (error) {
-      console.error('Logout error:', error);
+    } catch {
+      // The local session is cleared either way; a failed sign-out request must
+      // not leave a stale user or write an avoidable console error.
     } finally {
       setUser(null);
       setUserTag(null);

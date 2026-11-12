@@ -6,9 +6,10 @@ interface TwoFactorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  hasPassword?: boolean;
 }
 
-export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalProps) => {
+export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true }: TwoFactorModalProps) => {
   const [step, setStep] = useState<'idle' | 'qr' | 'verify' | 'success'>('idle');
   const [loading, setLoading] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
@@ -148,6 +149,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
               </label>
               <input
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter current password, or leave empty for OAuth-only"
@@ -160,7 +162,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (hasPassword && password.length === 0)}
               className="w-full rounded-xl bg-primary-container py-3 text-sm font-semibold text-on-primary-container transition hover:bg-primary disabled:opacity-50 cursor-pointer"
             >
               {loading ? 'Generating QR Code...' : 'Enable Two-Factor Authentication'}

@@ -263,6 +263,7 @@ export function MySettings() {
 
       <TwoFactorModal
         isOpen={isTwoFactorModalOpen}
+        hasPassword={user?.hasPassword !== false}
         onClose={() => setTwoFactorModalOpen(false)}
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: true }));
@@ -273,6 +274,7 @@ export function MySettings() {
 
       <DisableTwoFactorModal
         isOpen={isDisableModalOpen}
+        hasPassword={user?.hasPassword !== false}
         onClose={() => setDisableModalOpen(false)}
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: false }));

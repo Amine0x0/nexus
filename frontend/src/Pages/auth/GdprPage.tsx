@@ -12,8 +12,24 @@ const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
   { value: 'json', label: 'JSON', hint: 'Machine-readable' },
 ];
 
+/**
+ * "Privacy & data" — the session-guarded home of the GDPR module.
+ *
+ * Two operations:
+ *   - Export my data: downloads the identity snapshot as PDF, CSV or JSON, and
+ *     emails a notice.
+ *   - Delete my account: a two-step, password-confirmed flow. Step 1 is a
+ *     warning + a first confirm; step 2 asks for the password. The backend then
+ *     emails a single-use link, and nothing is removed until that link is opened.
+ *
+ * Scope: auth-service only. The export/download contains the identity data this
+ * service owns; workspace content held by the other services is not included.
+ */
 export function GdprPage() {
   const { user } = useAuth();
+  // Old cached sessions may not carry the flag; requiring a password is the
+  // safer default, and OAuth-only accounts report false explicitly.
+  const hasPassword = user?.hasPassword !== false;
   const [format, setFormat] = useState<ExportFormat>('pdf');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -24,7 +40,6 @@ export function GdprPage() {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteRequesting, setDeleteRequesting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [needsPassword, setNeedsPassword] = useState(false);
 
   const handleExport = async () => {
     setExporting(true);
@@ -44,7 +59,6 @@ export function GdprPage() {
     setDeleteStep('idle');
     setDeletePassword('');
     setDeleteError(null);
-    setNeedsPassword(false);
   };
 
   const handleDeleteRequest = async (password: string) => {
@@ -60,7 +74,6 @@ export function GdprPage() {
       )?.response?.data;
       // The account has a password but none was sent: move to the password step.
       if (data?.code === 'PASSWORD_REQUIRED') {
-        setNeedsPassword(true);
         setDeleteStep('password');
       } else {
         setDeleteError(
@@ -233,7 +246,7 @@ export function GdprPage() {
               Confirm with your password
             </label>
             <p className="text-xs text-text-muted">
-              {needsPassword
+              {hasPassword
                 ? 'Enter your account password to continue.'
                 : 'For accounts without a password, leave this empty.'}
             </p>
@@ -249,7 +262,7 @@ export function GdprPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
-                disabled={deleteRequesting}
+                disabled={deleteRequesting || (hasPassword && deletePassword.trim().length === 0)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
               >
                 <span className="material-symbols-outlined text-base">

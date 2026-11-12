@@ -8,4 +8,5 @@ export type AuthUser = {
   avatarUrl: string | null;
   emailVerified?: boolean;
   twoFactorEnabled?: boolean;
+  hasPassword?: boolean;
 };

@@ -141,6 +141,7 @@ export class AuthService implements OnModuleInit {
     role: string;
     avatarUrl: string | null;
     emailVerifiedAt?: Date | null;
+    passwordHash?: string | null;
     twoFactor?: { isEnabled: boolean } | null;
   }) {
     return {
@@ -149,6 +150,7 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       role: user.role,
       avatarUrl: user.avatarUrl,
+      hasPassword: Boolean(user.passwordHash),
       // Exposed so the frontend can render a real "verified" state instead of
       // assuming it (the settings page used to hardcode a fake badge).
       emailVerified: Boolean(user.emailVerifiedAt),

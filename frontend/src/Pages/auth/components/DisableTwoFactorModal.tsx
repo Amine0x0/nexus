@@ -6,12 +6,14 @@ interface DisableTwoFactorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  hasPassword?: boolean;
 }
 
 export const DisableTwoFactorModal = ({
   isOpen,
   onClose,
   onSuccess,
+  hasPassword = true,
 }: DisableTwoFactorModalProps) => {
   const [loading, setLoading] = useState(false);
   const [code, setCode] = useState('');
@@ -83,6 +85,7 @@ export const DisableTwoFactorModal = ({
           </label>
           <input
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter current password, or leave empty for OAuth-only"
@@ -114,7 +117,7 @@ export const DisableTwoFactorModal = ({
             </button>
             <button
               type="submit"
-              disabled={loading || code.length < 6}
+              disabled={loading || code.length < 6 || (hasPassword && password.length === 0)}
               className="w-1/2 rounded-xl bg-red-500/90 py-3 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
             >
               {loading ? 'Disabling...' : 'Disable 2FA'}
