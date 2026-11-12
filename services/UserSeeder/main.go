@@ -1,572 +1,3 @@
-// package main
-
-// import (
-// 	"context"
-// 	"errors"
-// 	"fmt"
-// 	"log"
-// 	"net"
-// 	"net/url"
-// 	"os"
-// 	"strings"
-
-// 	"github.com/gofiber/fiber/v2"
-// 	"github.com/google/uuid"
-// 	"github.com/jackc/pgx/v5"
-// 	"github.com/jackc/pgx/v5/pgconn"
-// 	"github.com/jackc/pgx/v5/pgxpool"
-// )
-
-// type UserPayload struct {
-// 	UserTagID string  `json:"userTagId"`
-// 	Username  string  `json:"username"`
-// 	Email     string  `json:"email"`
-// 	AvatarURL *string `json:"avatarUrl"`
-// }
-
-// type userTable struct {
-// 	schema string
-// 	name   string
-// }
-
-// type sqlLiteral string
-
-// func quoteIdentifier(value string) string {
-// 	return `"` + strings.ReplaceAll(value, `"`, `""`) + `"`
-// }
-
-// func findUserTables(ctx context.Context, dbPool *pgxpool.Pool) ([]userTable, error) {
-// 	rows, err := dbPool.Query(ctx, `
-// 		SELECT DISTINCT table_schema, table_name
-// 		FROM information_schema.columns
-// 		WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
-// 			AND column_name IN ('user_tag_id', 'username')
-// 		GROUP BY table_schema, table_name
-// 		HAVING COUNT(DISTINCT column_name) = 2
-// 		ORDER BY table_schema, table_name
-// 	`)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer rows.Close()
-
-// 	var tables []userTable
-// 	for rows.Next() {
-// 		var table userTable
-// 		if err := rows.Scan(&table.schema, &table.name); err != nil {
-// 			return nil, err
-// 		}
-// 		tables = append(tables, table)
-// 	}
-// 	if err := rows.Err(); err != nil {
-// 		return nil, err
-// 	}
-// 	return tables, nil
-// }
-
-// func filterUserTables(tables []userTable, schemas, names []string) ([]userTable, error) {
-// 	schemaFilter := make(map[string]bool, len(schemas))
-// 	for _, schema := range schemas {
-// 		schemaFilter[schema] = true
-// 	}
-// 	nameFilter := make(map[string]bool, len(names))
-// 	qualifiedFilter := make(map[userTable]bool)
-// 	for _, name := range names {
-// 		parts := strings.Split(name, ".")
-// 		if len(parts) == 1 {
-// 			nameFilter[name] = true
-// 			continue
-// 		}
-// 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-// 			return nil, fmt.Errorf("invalid table selector %q; use tableName or schema.table", name)
-// 		}
-// 		if len(schemaFilter) > 0 && !schemaFilter[parts[0]] {
-// 			return nil, fmt.Errorf("table selector %q conflicts with the selected schema", name)
-// 		}
-// 		qualifiedFilter[userTable{schema: parts[0], name: parts[1]}] = true
-// 	}
-
-// 	filtered := make([]userTable, 0, len(tables))
-// 	for _, table := range tables {
-// 		if len(qualifiedFilter) > 0 && qualifiedFilter[table] {
-// 			filtered = append(filtered, table)
-// 			continue
-// 		}
-// 		if len(qualifiedFilter) > 0 && len(nameFilter) == 0 {
-// 			continue
-// 		}
-// 		if len(schemaFilter) > 0 && !schemaFilter[table.schema] {
-// 			continue
-// 		}
-// 		if len(nameFilter) > 0 && !nameFilter[table.name] {
-// 			continue
-// 		}
-// 		filtered = append(filtered, table)
-// 	}
-// 	return filtered, nil
-// }
-
-// func queryList(c *fiber.Ctx, names ...string) []string {
-// 	seen := make(map[string]bool)
-// 	var values []string
-// 	for _, name := range names {
-// 		for _, value := range strings.Split(c.Query(name), ",") {
-// 			value = strings.TrimSpace(value)
-// 			if value != "" && !seen[value] {
-// 				seen[value] = true
-// 				values = append(values, value)
-// 			}
-// 		}
-// 	}
-// 	return values
-// }
-
-// func tableColumns(ctx context.Context, dbPool *pgxpool.Pool, table userTable) (map[string]bool, error) {
-// 	rows, err := dbPool.Query(ctx, `
-// 		SELECT column_name
-// 		FROM information_schema.columns
-// 		WHERE table_schema = $1 AND table_name = $2
-// 	`, table.schema, table.name)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer rows.Close()
-
-// 	columns := make(map[string]bool)
-// 	for rows.Next() {
-// 		var column string
-// 		if err := rows.Scan(&column); err != nil {
-// 			return nil, err
-// 		}
-// 		columns[column] = true
-// 	}
-// 	if err := rows.Err(); err != nil {
-// 		return nil, err
-// 	}
-// 	return columns, nil
-// }
-
-// var payloadColumns = map[string]string{
-// 	"userTagId": "user_tag_id",
-// 	"username":  "username",
-// 	"email":     "email",
-// 	"avatarUrl": "avatar_url",
-// }
-
-// func readUserTable(ctx context.Context, dbPool *pgxpool.Pool, table userTable, identityColumn, identityValue string, requestedFields []string) (map[string]any, error) {
-// 	columns, err := tableColumns(ctx, dbPool, table)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	var selected []string
-// 	if len(requestedFields) == 0 {
-// 		for _, column := range payloadColumns {
-// 			if columns[column] {
-// 				selected = append(selected, column)
-// 			}
-// 		}
-// 	} else {
-// 		for _, field := range requestedFields {
-// 			column, ok := payloadColumns[field]
-// 			if !ok {
-// 				return nil, fmt.Errorf("unsupported user payload member %q", field)
-// 			}
-// 			if columns[column] {
-// 				selected = append(selected, column)
-// 			}
-// 		}
-// 	}
-// 	if len(selected) == 0 {
-// 		return nil, fmt.Errorf("no requested user payload members exist in %s.%s", table.schema, table.name)
-// 	}
-
-// 	quotedColumns := make([]string, len(selected))
-// 	rawValues := make([]any, len(selected))
-// 	scanTargets := make([]any, len(selected))
-// 	for i, column := range selected {
-// 		quotedColumns[i] = quoteIdentifier(column)
-// 		scanTargets[i] = &rawValues[i]
-// 	}
-// 	query := fmt.Sprintf(
-// 		`SELECT %s FROM %s WHERE %s = $1`,
-// 		strings.Join(quotedColumns, ", "),
-// 		quoteIdentifier(table.schema)+"."+quoteIdentifier(table.name),
-// 		quoteIdentifier(identityColumn),
-// 	)
-// 	row := dbPool.QueryRow(ctx, query, identityValue)
-// 	if err := row.Scan(scanTargets...); err != nil {
-// 		if err == pgx.ErrNoRows {
-// 			return nil, pgx.ErrNoRows
-// 		}
-// 		return nil, err
-// 	}
-
-// 	result := make(map[string]any, len(selected))
-// 	for i, column := range selected {
-// 		var field string
-// 		for jsonField, dbColumn := range payloadColumns {
-// 			if dbColumn == column {
-// 				field = jsonField
-// 				break
-// 			}
-// 		}
-// 		rawValue := rawValues[i]
-// 		switch value := rawValue.(type) {
-// 		case []byte:
-// 			result[field] = string(value)
-// 		default:
-// 			result[field] = value
-// 		}
-// 	}
-// 	return result, nil
-// }
-
-// func upsertUser(ctx context.Context, dbPool *pgxpool.Pool, table userTable, payload UserPayload, conflictOnUsername bool) (bool, string, error) {
-// 	columns, err := tableColumns(ctx, dbPool, table)
-// 	if err != nil {
-// 		return false, "", err
-// 	}
-
-// 	userTagID := payload.UserTagID
-// 	conflictColumn := "user_tag_id"
-// 	if conflictOnUsername {
-// 		conflictColumn = "username"
-// 	}
-
-// 	insertColumns := []string{"user_tag_id", "username"}
-// 	values := []any{userTagID, payload.Username}
-// 	updateColumns := []string{"username"}
-
-// 	if columns["id"] {
-// 		insertColumns = append([]string{"id"}, insertColumns...)
-// 		values = append([]any{uuid.NewString()}, values...)
-// 	}
-// 	if columns["email"] {
-// 		insertColumns = append(insertColumns, "email")
-// 		values = append(values, payload.Email)
-// 		updateColumns = append(updateColumns, "email")
-// 	}
-// 	if columns["avatar_url"] {
-// 		insertColumns = append(insertColumns, "avatar_url")
-// 		values = append(values, payload.AvatarURL)
-// 		updateColumns = append(updateColumns, "avatar_url")
-// 	}
-// 	if columns["updated_at"] {
-// 		insertColumns = append(insertColumns, "updated_at")
-// 		values = append(values, sqlLiteral("CURRENT_TIMESTAMP"))
-// 		updateColumns = append(updateColumns, "updated_at")
-// 	}
-
-// 	quotedTable := quoteIdentifier(table.schema) + "." + quoteIdentifier(table.name)
-// 	quotedColumns := make([]string, len(insertColumns))
-// 	for i, column := range insertColumns {
-// 		quotedColumns[i] = quoteIdentifier(column)
-// 	}
-// 	updates := make([]string, len(updateColumns))
-// 	for i, column := range updateColumns {
-// 		quotedColumn := quoteIdentifier(column)
-// 		updates[i] = quotedColumn + " = EXCLUDED." + quotedColumn
-// 	}
-// 	placeholders := make([]string, len(values))
-// 	queryValues := make([]any, 0, len(values))
-// 	for i, value := range values {
-// 		if literal, ok := value.(sqlLiteral); ok {
-// 			placeholders[i] = string(literal)
-// 			continue
-// 		}
-// 		queryValues = append(queryValues, value)
-// 		placeholders[i] = fmt.Sprintf("$%d", len(queryValues))
-// 	}
-
-// 	query := fmt.Sprintf(
-// 		`INSERT INTO %s (%s) VALUES (%s)
-// 		 ON CONFLICT (%s) DO UPDATE SET %s
-// 		 RETURNING (xmax = 0), %s`,
-// 		quotedTable,
-// 		strings.Join(quotedColumns, ", "),
-// 		strings.Join(placeholders, ", "),
-// 		quoteIdentifier(conflictColumn),
-// 		strings.Join(updates, ", "),
-// 		quoteIdentifier("user_tag_id"),
-// 	)
-// 	var created bool
-// 	var actualUserTagID string
-// 	err = dbPool.QueryRow(ctx, query, queryValues...).Scan(&created, &actualUserTagID)
-// 	return created, actualUserTagID, err
-// }
-
-// type seedTableResult struct {
-// 	Schema string `json:"schema"`
-// 	Table  string `json:"table"`
-// 	Status string `json:"status"`
-// }
-
-// func isDatabaseUnavailable(err error) bool {
-// 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-// 		return true
-// 	}
-// 	var connectError *pgconn.ConnectError
-// 	if errors.As(err, &connectError) {
-// 		return true
-// 	}
-// 	var networkError net.Error
-// 	return errors.As(err, &networkError)
-// }
-
-// func databaseErrorStatus(err error) int {
-// 	if isDatabaseUnavailable(err) {
-// 		return fiber.StatusServiceUnavailable
-// 	}
-// 	return fiber.StatusInternalServerError
-// }
-
-// func databaseErrorCode(err error) string {
-// 	if isDatabaseUnavailable(err) {
-// 		return "database_unavailable"
-// 	}
-// 	return "database_operation_failed"
-// }
-
-// func databaseErrorMessage(err error) string {
-// 	if isDatabaseUnavailable(err) {
-// 		return "The database is unavailable"
-// 	}
-// 	return "The database operation failed"
-// }
-
-
-// func databaseDSN() string {
-// 	dsn := strings.TrimSpace(os.Getenv("SEEDER_DATABASE_URL"))
-// 	if dsn == "" {
-// 		log.Fatal("SEEDER_DATABASE_URL is not set; refusing to start on a hardcoded credential")
-// 	}
-// 	return dsn
-// }
-//  // [fahd]see this clarification 
-// func logDatabaseTarget(ctx context.Context, dsn string, dbPool *pgxpool.Pool) {
-// 	target, err := url.Parse(dsn)
-// 	if err != nil {
-// 		log.Printf("SEEDER_DATABASE_URL is not a valid URL: %v", err)
-// 		return
-// 	}
-// 	who := "unknown"
-// 	if target.User != nil {
-// 		who = target.User.Username()
-// 	}
-// 	where := target.Host + target.Path
-// 	if err := dbPool.Ping(ctx); err != nil {
-// 		log.Printf("database %s unreachable at startup as %q: %v; /seed answers 503 until it recovers", where, who, err)
-// 		return
-// 	}
-// 	log.Printf("database %s ready as %q", where, who)
-// }
-
-// func main() {
-// 	ctx := context.Background()
-
-// 	dsn := databaseDSN()
-// 	dbPool, err := pgxpool.New(ctx, dsn)
-// 	if err != nil {
-// 		log.Fatalf("Failed to create database pool: %v", err)
-// 	}
-// 	defer dbPool.Close()
-// 	logDatabaseTarget(ctx, dsn, dbPool)
-
-// 	app := fiber.New()
-
-// 	app.Post("/seed", func(c *fiber.Ctx) error {
-// 		/*
-// 			request ==> header ==? hash
-// 			value = dec(had);
-// 			check value ? valid ==> pass : not valid refuse
-// 			this should make sure that the caller for creation is the auth service.
-// 			pay attention to the DELETE we will need it 
-// 		*/
-// 		var payload UserPayload
-// 		if err := c.BodyParser(&payload); err != nil {
-// 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 				"status": "error", "code": "invalid_request",
-// 				"message": "Request body must be valid JSON", "error": err.Error(),
-// 			})
-// 		}
-// 		if strings.TrimSpace(payload.Username) == "" {
-// 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 				"status": "error", "code": "invalid_request",
-// 				"message": "username is required",
-// 			})
-// 		}
-// 		conflictOnUsername := payload.UserTagID == ""
-// 		if conflictOnUsername {
-// 			payload.UserTagID = uuid.NewString()
-// 		}
-// 		seedIdentityField, seedIdentityValue := "userTagId", payload.UserTagID
-// 		if conflictOnUsername {
-// 			seedIdentityField, seedIdentityValue = "username", payload.Username
-// 		}
-
-// 		tables, err := findUserTables(ctx, dbPool)
-// 		if err != nil {
-// 			return c.Status(databaseErrorStatus(err)).JSON(fiber.Map{
-// 				"status":  "error",
-// 				"code":    databaseErrorCode(err),
-// 				"message": databaseErrorMessage(err),
-// 				"error":   err.Error(),
-// 			})
-// 		}
-// 		tables, err = filterUserTables(tables, queryList(c, "schema", "schemas"), queryList(c, "table", "tables"))
-// 		if err != nil {
-// 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 				"status": "error", "code": "invalid_request", "message": err.Error(),
-// 			})
-// 		}
-// 		if len(tables) == 0 {
-// 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-// 				"status": "error", "code": "no_user_tables",
-// 				"message": "No user tables found",
-// 			})
-// 		}
-
-// 		results := make([]seedTableResult, 0, len(tables))
-// 		createdCount := 0
-// 		actualUserTagID := payload.UserTagID
-// 		if conflictOnUsername {
-// 			actualUserTagID = ""
-// 		}
-// 		for _, table := range tables {
-// 			created, tableUserTagID, err := upsertUser(ctx, dbPool, table, payload, conflictOnUsername)
-// 			if err != nil {
-// 				return c.Status(databaseErrorStatus(err)).JSON(fiber.Map{
-// 					"status":  "error",
-// 					"code":    databaseErrorCode(err),
-// 					"message": fmt.Sprintf("Failed updating %s.%s", table.schema, table.name),
-// 					"error":   err.Error(),
-// 				})
-// 			}
-// 			if actualUserTagID == "" {
-// 				actualUserTagID = tableUserTagID
-// 			}
-// 			status := "updated"
-// 			if created {
-// 				status = "created"
-// 				createdCount++
-// 			}
-// 			results = append(results, seedTableResult{Schema: table.schema, Table: table.name, Status: status})
-// 		}
-
-// 		statusCode := fiber.StatusOK
-// 		if createdCount > 0 {
-// 			statusCode = fiber.StatusCreated
-// 		}
-// 		return c.Status(statusCode).JSON(fiber.Map{
-// 			"status":    "success",
-// 			"code":      "user_seeded",
-// 			"message":   "User data was seeded successfully",
-// 			"userTagId": actualUserTagID,
-// 			"identity": fiber.Map{
-// 				"field": seedIdentityField,
-// 				"value": seedIdentityValue,
-// 			},
-// 			"tables": fiber.Map{
-// 				"total":   len(results),
-// 				"created": createdCount,
-// 				"updated": len(results) - createdCount,
-// 				"results": results,
-// 			},
-// 		})
-// 	})
-
-// 	app.Get("/user", func(c *fiber.Ctx) error {
-// 		userTagID := strings.TrimSpace(c.Query("userTagId"))
-// 		username := strings.TrimSpace(c.Query("username"))
-// 		if userTagID == "" && username == "" {
-// 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 				"status": "error", "code": "invalid_request",
-// 				"message": "userTagId or username is required",
-// 			})
-// 		}
-// 		identityColumn, identityValue := "user_tag_id", userTagID
-// 		if identityValue == "" {
-// 			identityColumn, identityValue = "username", username
-// 		}
-
-// 		tables, err := findUserTables(ctx, dbPool)
-// 		if err != nil {
-// 			return c.Status(databaseErrorStatus(err)).JSON(fiber.Map{
-// 				"status":  "error",
-// 				"code":    databaseErrorCode(err),
-// 				"message": databaseErrorMessage(err),
-// 				"error":   err.Error(),
-// 			})
-// 		}
-// 		tables, err = filterUserTables(tables, queryList(c, "schema", "schemas"), queryList(c, "table", "tables"))
-// 		if err != nil {
-// 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 				"status": "error", "code": "invalid_request", "message": err.Error(),
-// 			})
-// 		}
-// 		if len(tables) == 0 {
-// 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-// 				"status": "error", "code": "no_user_tables",
-// 				"message": "No user tables found",
-// 			})
-// 		}
-
-// 		fields := queryList(c, "field", "fields")
-// 		for _, field := range fields {
-// 			if _, ok := payloadColumns[field]; !ok {
-// 				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-// 					"status": "error", "code": "invalid_request",
-// 					"message": fmt.Sprintf("unsupported user payload member %q", field),
-// 				})
-// 			}
-// 		}
-// 		data := make(map[string]map[string]any, len(tables))
-// 		for _, table := range tables {
-// 			value, err := readUserTable(ctx, dbPool, table, identityColumn, identityValue, fields)
-// 			if err == pgx.ErrNoRows {
-// 				continue
-// 			}
-// 			if err != nil {
-// 				return c.Status(databaseErrorStatus(err)).JSON(fiber.Map{
-// 					"status":  "error",
-// 					"code":    databaseErrorCode(err),
-// 					"message": fmt.Sprintf("Failed reading %s.%s", table.schema, table.name),
-// 					"error":   err.Error(),
-// 				})
-// 			}
-// 			data[table.schema+"."+table.name] = value
-// 		}
-// 		if len(data) == 0 {
-// 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-// 				"status": "error", "code": "user_not_found",
-// 				"message": "User not found",
-// 			})
-// 		}
-
-// 		return c.JSON(fiber.Map{
-// 			"status":  "success",
-// 			"code":    "user_found",
-// 			"message": "User data was found successfully",
-// 			"identity": fiber.Map{
-// 				"field": identityColumn,
-// 				"value": identityValue,
-// 			},
-// 			"tables": len(data),
-// 			"data":   data,
-// 		})
-// 	})
-
-// 	// 
-// 	port := strings.TrimSpace(os.Getenv("SEEDER_PORT"))
-// 	if port == "" {
-// 		port = "6969"
-// 	}
-// 	log.Fatal(app.Listen(":" + port))
-// }
-
-
-
 package main
 
 import (
@@ -580,9 +11,11 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -867,8 +300,9 @@ func isImmutable(col string) bool {
 }
 
 // resolveFields: spec -> concrete (table, column) pairs.
-//   bare:   avatar_url          -> every scoped table having the column
-//   path:   schema.table.column -> that table only
+//
+//	bare:   avatar_url          -> every scoped table having the column
+//	path:   schema.table.column -> that table only
 func resolveFields(cat catalog, scoped []userTable, specs []string, write bool) (map[userTable][]fieldRef, error) {
 	out := make(map[userTable][]fieldRef)
 	seen := make(map[userTable]map[string]bool)
@@ -1356,6 +790,293 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
+// ---------- dashboard ----------
+
+const dashboardQuery = `
+WITH requested AS (
+  SELECT trim(leading '@' FROM $1::text) AS user_tag_id
+),
+peer_candidates AS (
+  SELECT
+    COALESCE(su.id, friend.user_id::text) AS id,
+    friend.user_tag_id,
+    friend.username,
+    su.email,
+    friend.avatar_url,
+    COALESCE(ss.role_title, friend.role_title) AS role_title,
+    COALESCE(ss.status, friend.last_presence) AS status,
+    au.role::text AS auth_role
+  FROM chat.friendship f
+  JOIN chat."user" requester ON requester.user_id = f.user_id
+  JOIN chat."user" friend ON friend.user_id = f.friend_id
+  CROSS JOIN requested r
+  LEFT JOIN settings.users su
+    ON trim(leading '@' FROM su.user_tag_id) = trim(leading '@' FROM friend.user_tag_id)
+  LEFT JOIN settings.settings ss ON ss.user_id = su.id
+  LEFT JOIN auth.users au
+    ON trim(leading '@' FROM au.user_tag_id) = trim(leading '@' FROM friend.user_tag_id)
+  WHERE trim(leading '@' FROM requester.user_tag_id) = r.user_tag_id
+    AND friend.user_id <> requester.user_id
+    AND EXISTS (
+      SELECT 1
+      FROM chat.friendship reciprocal
+      WHERE reciprocal.user_id = friend.user_id
+        AND reciprocal.friend_id = requester.user_id
+    )
+),
+visible_peers AS (
+  SELECT *
+  FROM peer_candidates
+  WHERE lower(COALESCE(username, '')) NOT LIKE '%admin%'
+    AND lower(COALESCE(role_title, '')) NOT LIKE '%admin%'
+    AND lower(COALESCE(auth_role, '')) NOT LIKE '%admin%'
+  ORDER BY username
+  LIMIT 10
+)
+SELECT jsonb_build_object(
+  'profile', (
+    SELECT jsonb_build_object(
+      'username', COALESCE(NULLIF(cu.username, ''), NULLIF(su.username, ''), NULLIF(schu.username, ''), NULLIF(au.username, ''), ''),
+      'email', COALESCE(NULLIF(su.email, ''), NULLIF(schu.email, ''), NULLIF(au.email, ''), ''),
+      'avatarUrl', COALESCE(cu.avatar_url, su.avatar_url, schu.avatar_url, au.avatar_url, ''),
+      'roleTitle', COALESCE(ss.role_title, cu.role_title, ''),
+      'currentActivity', COALESCE(cu.current_activity, 'Online'),
+      'status', COALESCE(ss.status, cu.last_presence, 'online')
+    )
+    FROM requested r
+    LEFT JOIN auth.users au ON au.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+    LEFT JOIN settings.users su ON su.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+    LEFT JOIN settings.settings ss ON ss.user_id = su.id
+    LEFT JOIN chat.user cu ON cu.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+    LEFT JOIN schedule.users schu ON schu.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+  ),
+  'schedules', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id', s.id,
+      'name', s.name,
+      'title', s.name,
+      'description', COALESCE(s.description, ''),
+      'date', s.date,
+      'startTime', s."startTime",
+      'start_time', s."startTime",
+      'duration', s.duration,
+      'status', s.status::text,
+      'tag', s.tag,
+      'createdAt', s.created_at,
+      'updatedAt', s.updated_at
+    ) ORDER BY s.created_at DESC), '[]'::jsonb)
+    FROM schedule.schedules s
+    JOIN schedule.users u ON u.id = s.user_id
+    CROSS JOIN requested r
+    WHERE u.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+  ),
+  'notes', (
+    SELECT COALESCE(jsonb_agg(items.node ORDER BY items.section_order, items.created_at), '[]'::jsonb)
+    FROM (
+      SELECT
+        0 AS section_order,
+        f."createdAt" AS created_at,
+        jsonb_build_object(
+          'id', f.id,
+          'name', f.name,
+          'type', 'folder',
+          'parentId', f."parentId"
+        ) AS node
+      FROM study."Folder" f
+      CROSS JOIN requested r
+      WHERE f."userId" IN (r.user_tag_id, '@' || r.user_tag_id)
+      UNION ALL
+      SELECT
+        1 AS section_order,
+        n."createdAt" AS created_at,
+        jsonb_build_object(
+          'id', n.id,
+          'name', n.name,
+          'type', 'note',
+          'parentId', n."parentId",
+          'content', left(n.content, 120),
+          'createdAt', n."createdAt",
+          'updatedAt', n."updatedAt"
+        ) AS node
+      FROM study."Note" n
+      CROSS JOIN requested r
+      WHERE n."userId" IN (r.user_tag_id, '@' || r.user_tag_id)
+    ) items
+  ),
+  'peers', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id', p.id,
+      'name', p.username,
+      'username', p.username,
+      'email', COALESCE(p.email, ''),
+      'avatarUrl', COALESCE(p.avatar_url, ''),
+      'avatar_url', COALESCE(p.avatar_url, ''),
+      'status', COALESCE(p.status, 'online')
+    ) ORDER BY p.username), '[]'::jsonb)
+    FROM visible_peers p
+  ),
+  'roomsCount', (
+    SELECT count(DISTINCT m.guild_id)
+    FROM chat.member m
+    JOIN chat.user cu ON cu.user_id = m.user_id
+    CROSS JOIN requested r
+    WHERE cu.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+  )
+)`
+
+type dashboardSnapshot struct {
+	Profile    map[string]any   `json:"profile"`
+	Schedules  []map[string]any `json:"schedules"`
+	Notes      []map[string]any `json:"notes"`
+	Peers      []map[string]any `json:"peers"`
+	RoomsCount int              `json:"roomsCount"`
+}
+
+type dashboardResponse struct {
+	Profile   map[string]any   `json:"profile"`
+	Schedules []map[string]any `json:"schedules"`
+	Notes     []map[string]any `json:"notes"`
+	Peers     []map[string]any `json:"peers"`
+	Metrics   map[string]int   `json:"metrics"`
+	Cached    bool             `json:"cached"`
+}
+
+var dashboardDurationParts = regexp.MustCompile(`^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$`)
+
+func dashboardDurationMinutes(value string) int {
+	value = strings.ToLower(strings.TrimSpace(value))
+	for _, suffix := range []string{" minutes", " minute", " mins", " min"} {
+		if strings.HasSuffix(value, suffix) {
+			value = strings.TrimSpace(strings.TrimSuffix(value, suffix))
+			break
+		}
+	}
+	if mins, err := strconv.Atoi(value); err == nil && mins > 0 {
+		return mins
+	}
+	parts := dashboardDurationParts.FindStringSubmatch(value)
+	if parts == nil || (parts[1] == "" && parts[2] == "") {
+		return 60
+	}
+	hours, _ := strconv.Atoi(parts[1])
+	minutes, _ := strconv.Atoi(parts[2])
+	if hours*60+minutes == 0 {
+		return 60
+	}
+	return hours*60 + minutes
+}
+
+func dashboardScheduleStart(dateValue, timeValue string, location *time.Location) (time.Time, bool) {
+	timeValue = strings.ToUpper(strings.TrimSpace(timeValue))
+	var clock time.Time
+	var err error
+	for _, layout := range []string{"3:04 PM", "03:04 PM", "15:04"} {
+		clock, err = time.Parse(layout, timeValue)
+		if err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return time.Time{}, false
+	}
+	dateValue = strings.TrimSpace(dateValue)
+	if len(dateValue) < len("2006-01-02") {
+		return time.Time{}, false
+	}
+	day, err := time.ParseInLocation("2006-01-02", dateValue[:10], location)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, location), true
+}
+
+func calculateDashboardScheduleStatus(dateValue, startTime, duration string, now time.Time) (string, string) {
+	start, ok := dashboardScheduleStart(dateValue, startTime, now.Location())
+	if !ok {
+		return "upcoming", "Upcoming"
+	}
+	end := start.Add(time.Duration(dashboardDurationMinutes(duration)) * time.Minute)
+	if now.Before(start) {
+		return "upcoming", "Upcoming"
+	}
+	if !now.After(end) {
+		return "now", "In Progress"
+	}
+	return "finished", "Finished"
+}
+
+func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		userTagID := strings.TrimSpace(c.Query("userTagId"))
+		if userTagID == "" {
+			return respondError(c, apiErr(fiber.StatusBadRequest, "invalid_request", "userTagId is required"))
+		}
+
+		ctx, cancel := context.WithTimeout(c.UserContext(), 3*time.Second)
+		defer cancel()
+
+		var raw []byte
+		if err := pool.QueryRow(ctx, dashboardQuery, userTagID).Scan(&raw); err != nil {
+			return respondError(c, fmt.Errorf("load dashboard: %w", err))
+		}
+		var snapshot dashboardSnapshot
+		if err := json.Unmarshal(raw, &snapshot); err != nil {
+			return respondError(c, fmt.Errorf("decode dashboard query: %w", err))
+		}
+		if snapshot.Profile == nil {
+			snapshot.Profile = map[string]any{}
+		}
+		if snapshot.Schedules == nil {
+			snapshot.Schedules = []map[string]any{}
+		}
+		if snapshot.Notes == nil {
+			snapshot.Notes = []map[string]any{}
+		}
+		if snapshot.Peers == nil {
+			snapshot.Peers = []map[string]any{}
+		}
+
+		completedTasks, upcomingTasks := 0, 0
+		now := time.Now()
+		for _, schedule := range snapshot.Schedules {
+			dateValue, _ := schedule["date"].(string)
+			startTime, _ := schedule["startTime"].(string)
+			duration, _ := schedule["duration"].(string)
+			status, badge := calculateDashboardScheduleStatus(dateValue, startTime, duration, now)
+			schedule["status"] = status
+			schedule["badge_label"] = badge
+			if status == "finished" {
+				completedTasks++
+			}
+			if status == "upcoming" || status == "now" {
+				upcomingTasks++
+			}
+		}
+
+		noteCount := 0
+		for _, note := range snapshot.Notes {
+			if note["type"] == "note" || note["type"] == nil {
+				noteCount++
+			}
+		}
+		return c.JSON(dashboardResponse{
+			Profile:   snapshot.Profile,
+			Schedules: snapshot.Schedules,
+			Notes:     snapshot.Notes,
+			Peers:     snapshot.Peers,
+			Metrics: map[string]int{
+				"totalTasks":     len(snapshot.Schedules),
+				"completedTasks": completedTasks,
+				"upcomingTasks":  upcomingTasks,
+				"totalNotes":     noteCount,
+				"peersCount":     len(snapshot.Peers),
+				"roomsCount":     snapshot.RoomsCount,
+			},
+			Cached: false,
+		})
+	}
+}
+
 // ---------- startup ----------
 
 func mustEnv(name string) string {
@@ -1414,6 +1135,7 @@ func main() {
 
 	app.Post("/seed", user, seedHandler(dbPool))
 	app.Get("/user", user, readHandler(dbPool))
+	app.Get("/dashboard", user, dashboardHandler(dbPool))
 	app.Patch("/user", user, patchHandler(dbPool))
 	app.Delete("/user", admin, deleteHandler(dbPool))
 

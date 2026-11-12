@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SettingsAPI, DashboardAPI, ScheduleAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
+import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
 
@@ -174,22 +174,11 @@ function NotificationDropdown() {
         if (!userTagId) return;
 
         try {
-            const [dashRes, schedRes, notesRes] = await Promise.allSettled([
-                DashboardAPI.get(userTagId, true),
-                ScheduleAPI.getAll(userTagId),
-                fetch('/api/study/notes', { headers: { 'x-user-tag': userTagId } }).then((r) => r.ok ? r.json() : []),
-            ]);
-
-            const dashboard = dashRes.status === 'fulfilled' ? dashRes.value : null;
-            const schedules: ScheduleItem[] =
-                schedRes.status === 'fulfilled' && Array.isArray(schedRes.value)
-                    ? schedRes.value
-                    : dashboard?.schedules || [];
-            const directNotes =
-                notesRes.status === 'fulfilled' && Array.isArray(notesRes.value)
-                    ? notesRes.value
-                    : [];
-            const notes = directNotes.length > 0 ? directNotes : dashboard?.notes || [];
+            const dashboard = await DashboardAPI.get(userTagId, true);
+            const schedules: ScheduleItem[] = Array.isArray(dashboard.schedules)
+                ? dashboard.schedules
+                : [];
+            const notes = Array.isArray(dashboard.notes) ? dashboard.notes : [];
             const roomsCount = dashboard?.metrics?.roomsCount ?? 0;
 
             const now = new Date();

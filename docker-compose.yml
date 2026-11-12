@@ -349,9 +349,10 @@ services:
       - nexus-net
     healthcheck:
       # [fahd]: this probed /health, which the service does not serve (the
-      # contract in services/UserSeeder/README.md only exposes POST /seed and
-      # GET /user), so the container was permanently "unhealthy" and blocked
-      # `docker compose up --wait`. A process probe needs no route of theirs.
+      # contract in the UserSeeder README exposes application routes (POST
+      # /seed, GET /user, GET /dashboard), so the container was permanently
+      # unhealthy and blocked `docker compose up --wait`. A process probe needs
+      # no route of theirs.
       test: ["CMD", "pidof", "user-seeder"]
       interval: 5s
       timeout: 3s

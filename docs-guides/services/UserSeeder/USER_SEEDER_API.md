@@ -28,6 +28,7 @@ Missing or wrong key: `401`.
 | POST | `/seed` | auth | create or upsert the user in every user table |
 | PATCH | `/user` | settings | update fields across tables |
 | GET | `/user` | dashboard | read selected fields |
+| GET | `/dashboard` | dashboard-settings | return the dashboard projection in one database query |
 | DELETE | `/user` | admin | delete rows, with dry run |
 
 All writes run in one transaction: all tables change or none. Every call is written to `seeder.audit`.
@@ -141,7 +142,26 @@ curl -s "$U/user?userTagId=$ID&fields=avatar_url&schema=chat" -H "$K" | jq
 
 `fields` is required. Same field can differ between tables; the caller decides which one to use.
 
-## 4. Delete (admin)
+## 4. Dashboard projection
+
+The dashboard-settings service calls this endpoint internally. It returns the
+profile, schedules, note previews, peers, and metrics using the same response
+shape as `/api/dashboard`. Note content is limited to a 120-character preview.
+Peers are drawn only from the requesting user's chat friendships; other users
+present in the database are not included.
+The projection omits user-tag identifiers from the profile and peer records.
+The endpoint performs one SQL statement; it is not intended for direct browser
+access.
+
+```bash
+curl -s "$U/dashboard?userTagId=$ID" \
+  -H "$K" -H 'X-Seeder-Caller: dashboard' | jq
+```
+
+The endpoint uses the same `X-Seeder-Key` authorization as `GET /user`; keep
+that key in service configuration, never frontend code.
+
+## 5. Delete (admin)
 
 ```bash
 # preview, nothing deleted
