@@ -182,7 +182,6 @@ services:
       - /usr/src/app/node_modules
     ports:
       - "3010:3000"
-      - "3011:3001"
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -192,6 +191,38 @@ services:
         condition: service_healthy
     networks:
       - nexus-net
+
+  chat-gateway-dev:  
+    image: node:24-alpine  
+    container_name: nexus_chat_gateway_dev  
+    restart: unless-stopped  
+    working_dir: /usr/src/app  
+    command: sh -c "npm ci && npm run start:dev:gateway"  
+    environment:  
+      - NODE_ENV=development  
+      - CHOKIDAR_USEPOLLING=true  
+      - DATABASE_URL=postgresql://chat_user:${CHAT_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=chat&pgbouncer=true&connection_limit=10  
+      - REDIS_URL=redis://redis:6379  
+      - KAFKA_BROKERS=kafka:29092  
+      - GATEWAY_PORT=3001  
+      - CHAT_SERVICE_URL=http://chat-system-dev:3000  
+      - FRONTEND_ORIGIN=${FRONTEND_URL:-http://localhost:5180}  
+      - GATEWAY_PUBLIC_URL=${GATEWAY_PUBLIC_URL:-ws://localhost:3011/gateway}  
+    volumes:  
+      - ./services/chat_system/src:/usr/src/app  
+      - /usr/src/app/node_modules  
+    ports:  
+      - "3011:3001"  
+    depends_on:  
+      pgbouncer:  
+        condition: service_healthy  
+      redis:  
+        condition: service_healthy  
+      kafka:  
+        condition: service_healthy  
+    networks:  
+      - nexus-net  
+
 
 
 

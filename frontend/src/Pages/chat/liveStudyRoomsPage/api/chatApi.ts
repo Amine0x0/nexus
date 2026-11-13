@@ -11,8 +11,8 @@ import type {
     User
 } from './types';
 
-// export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3010').replace(/\/$/, '');
+// export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 // the team's login writes the tag here; the chat only reads it (ADR 0002)
 export const TAG_KEY = 'chatsystem.user-tag-id';
 

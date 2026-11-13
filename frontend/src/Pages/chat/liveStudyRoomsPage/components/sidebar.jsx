@@ -76,7 +76,7 @@ function CollectiveHeader({ collective, isOwner, room, onAction }) {
             {isOwner  
                 ? item('delete-collective', 'delete_forever', 'Delete collective', { danger: true })  
                 : item('leave', 'logout', 'Leave collective', { danger: true })}  
-            {item('manage-members', 'group', 'Invite / Kick members')}  
+            {item('manage-members', 'group', 'Kick members')}  
         </div>}  
     </div>;  
 }  
