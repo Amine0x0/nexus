@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { SettingsAPI, DashboardAPI, ScheduleAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
+import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
 
@@ -19,6 +19,7 @@ const SEARCH_TARGETS: SearchItem[] = [
     { title: 'Live Study Rooms', path: '/live-study-rooms', icon: 'meeting_room', category: 'Social' },
     { title: 'AI Learning Roadmap', path: '/ai-roadmap', icon: 'alt_route', category: 'Learning' },
     { title: 'Account Settings', path: '/settings', icon: 'settings', category: 'Preferences' },
+    { title: 'Privacy & Data', path: '/privacy-and-data', icon: 'privacy_tip', category: 'Preferences' },
     { title: 'Help & Documentation', path: '/help-and-documentation', icon: 'help', category: 'Support' },
 ];
 
@@ -147,6 +148,7 @@ interface NotificationItem {
 }
 
 function NotificationDropdown() {
+    const { t } = useTranslation();
     const { user } = useAuth();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
@@ -175,22 +177,11 @@ function NotificationDropdown() {
         if (!userTagId) return;
 
         try {
-            const [dashRes, schedRes, notesRes] = await Promise.allSettled([
-                DashboardAPI.get(userTagId, true),
-                ScheduleAPI.getAll(userTagId),
-                fetch('/api/study/notes', { headers: { 'x-user-tag': userTagId } }).then((r) => r.ok ? r.json() : []),
-            ]);
-
-            const dashboard = dashRes.status === 'fulfilled' ? dashRes.value : null;
-            const schedules: ScheduleItem[] =
-                schedRes.status === 'fulfilled' && Array.isArray(schedRes.value)
-                    ? schedRes.value
-                    : dashboard?.schedules || [];
-            const directNotes =
-                notesRes.status === 'fulfilled' && Array.isArray(notesRes.value)
-                    ? notesRes.value
-                    : [];
-            const notes = directNotes.length > 0 ? directNotes : dashboard?.notes || [];
+            const dashboard = await DashboardAPI.get(userTagId, true);
+            const schedules: ScheduleItem[] = Array.isArray(dashboard.schedules)
+                ? dashboard.schedules
+                : [];
+            const notes = Array.isArray(dashboard.notes) ? dashboard.notes : [];
             const roomsCount = dashboard?.metrics?.roomsCount ?? 0;
 
             const now = new Date();
@@ -411,7 +402,7 @@ function NotificationDropdown() {
                         <div className="flex items-center justify-between">
                             <span className="font-label-sm text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1">
                                 <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
-                                Task Time Arrived
+                                {t('nav.taskTimeArrived', 'Task Time Arrived')}
                             </span>
                             <button
                                 onClick={() => setActiveToast(null)}
@@ -437,15 +428,15 @@ function NotificationDropdown() {
                                 className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 shadow-sm"
                                 type="button"
                             >
-                                Open Schedule
-                                <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                                {t('nav.openSchedule', 'Open Schedule')}
+                                <span className="material-symbols-outlined text-xs rtl:rotate-180">arrow_forward</span>
                             </button>
                             <button
                                 onClick={() => setActiveToast(null)}
                                 className="px-2 py-1 text-xs text-text-muted hover:text-text-main cursor-pointer"
                                 type="button"
                             >
-                                Dismiss
+                                {t('nav.dismiss', 'Dismiss')}
                             </button>
                         </div>
                     </div>
@@ -456,7 +447,7 @@ function NotificationDropdown() {
                 <button
                     onClick={() => setIsOpen(!isOpen)}
                     className="relative p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
-                    title="Notifications"
+                    title={t('nav.notifications', 'Notifications')}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">
@@ -471,13 +462,13 @@ function NotificationDropdown() {
                 </button>
 
                 {isOpen && (
-                    <div className="absolute right-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
+                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
                         <div className="flex items-center justify-between pb-2 border-b border-white/5">
                             <div className="flex items-center gap-1.5">
-                                <h3 className="font-headline-sm text-headline-sm text-text-main">Notifications</h3>
+                                <h3 className="font-headline-sm text-headline-sm text-text-main">{t('nav.notifications', 'Notifications')}</h3>
                                 {unreadCount > 0 && (
                                     <span className="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-code-sm text-code-sm">
-                                        {unreadCount} new
+                                        {unreadCount} {t('nav.new', 'new')}
                                     </span>
                                 )}
                             </div>
@@ -487,7 +478,7 @@ function NotificationDropdown() {
                                     className="font-label-sm text-label-sm text-primary hover:underline cursor-pointer"
                                     type="button"
                                 >
-                                    Mark all as read
+                                    {t('nav.markAllRead', 'Mark all as read')}
                                 </button>
                             )}
                         </div>
@@ -498,7 +489,7 @@ function NotificationDropdown() {
                                     <span className="material-symbols-outlined text-3xl opacity-40 block mb-1">
                                         notifications_none
                                     </span>
-                                    <p className="font-body-sm text-xs">No notifications right now</p>
+                                    <p className="font-body-sm text-xs">{t('nav.noNotifications', 'No notifications right now')}</p>
                                 </div>
                             ) : (
                                 notifications.map((item) => (

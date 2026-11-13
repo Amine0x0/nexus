@@ -2,12 +2,14 @@ import { useTranslation } from "react-i18next";
 
 interface SecuritySectionProps {
   twoFactorAuth: boolean;
-  onChangeTwoFactor: (enabled: boolean) => void;
+  onEnableTwoFactor: () => void;
+  onDisableTwoFactor: () => void;
 }
 
 export function SecuritySection({
   twoFactorAuth,
-  onChangeTwoFactor,
+  onEnableTwoFactor,
+  onDisableTwoFactor,
 }: SecuritySectionProps) {
   const { t } = useTranslation();
 
@@ -48,15 +50,28 @@ export function SecuritySection({
             {t("settings.security.twoFactorLabel")}
           </span>
           <span className="font-body-sm text-body-sm text-text-muted text-xs block">
-            {t("settings.security.twoFactorDesc")}
+            {twoFactorAuth
+              ? t("settings.security.twoFactorDescEnabled", "Enabled. You'll be asked for a verification code from your authenticator app on login.")
+              : t("settings.security.twoFactorDescDisabled", "Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login")}
           </span>
         </div>
-        <input
-          type="checkbox"
-          checked={twoFactorAuth}
-          onChange={(e) => onChangeTwoFactor(e.target.checked)}
-          className="h-5 w-5 rounded accent-primary cursor-pointer shrink-0 ml-3"
-        />
+        {twoFactorAuth ? (
+          <button
+            type="button"
+            onClick={onDisableTwoFactor}
+            className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer border border-red-500/40 text-red-400 hover:bg-red-500/10"
+          >
+            {t("settings.security.disableBtn", "Disable 2FA")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onEnableTwoFactor}
+            className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer bg-primary-container text-on-primary-container hover:bg-primary"
+          >
+            {t("settings.security.enableBtn", "Enable 2FA")}
+          </button>
+        )}
       </div>
     </div>
   );

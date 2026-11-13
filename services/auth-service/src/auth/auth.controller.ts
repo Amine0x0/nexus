@@ -1,5 +1,4 @@
 import {
-  All,
   ConflictException,
   Controller,
   Logger,
@@ -10,14 +9,22 @@ import {
   Res,
   Req,
   Get,
+  Query,
   UseGuards,
+  ForbiddenException,
+  StreamableFile,
+  Header,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
+import { GdprService } from './gdpr/gdpr.service.js';
+import { isExportFormat } from './gdpr/gdpr-export.util.js';
+import { RequestDeletionDto } from './gdpr/dto/request-deletion.dto.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
+import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
@@ -35,20 +42,16 @@ export class AuthController {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly gdpr: GdprService,
     private readonly config: ConfigService,
   ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
-  async signup(
-    @Body() signupDto: SignUpDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.authService.signup(signupDto, sessionMeta(req));
-    res.cookie('session', result.session_token, cookieOptions);
-    return { message: result.message, user: result.user };
+  async signup(@Body() signupDto: SignUpDto) {
+    const result = await this.authService.signup(signupDto);
+    return { message: result.message };
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -89,14 +92,93 @@ export class AuthController {
     }
   }
 
-  @SkipThrottle()
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
-  @All('verify')
+  @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const profile = await this.authService.getDataProfile(req.user.sub);
     res.setHeader('X-User-Tag', profile.user.userTagId);
     res.setHeader('Cache-Control', 'no-store');
     return profile;
+  }
+
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Post('email/change')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async changeEmail(@Req() req: any, @Body() dto: ChangeEmailDto) {
+    const result = await this.authService.requestEmailChange(
+      req.user.sub,
+      dto.email,
+    );
+    if (!result.ok) {
+      const messages: Record<string, string> = {
+        not_found: 'Account not found.',
+        same_email: 'That is already your email address.',
+        email_taken: 'That email address is already in use.',
+      };
+      throw new ConflictException(messages[result.reason] ?? 'Request failed.');
+    }
+    return {
+      message:
+        'Check the new inbox to confirm the change. The address stays pending until then.',
+    };
+  }
+
+  // --- GDPR (auth-only scope) ------------------------------------------------
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Get('gdpr/export')
+  @Header('Cache-Control', 'no-store')
+  async gdprExport(
+    @Req() req: any,
+    @Res({ passthrough: true }) res: Response,
+    @Query('format') format?: string,
+  ): Promise<StreamableFile> {
+    const data = await this.gdpr.exportData(req.user.sub);
+    const chosen = isExportFormat(format) ? format : 'json';
+    const file = await this.gdpr.serializeExport(data, chosen);
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="nexuscampus-my-data.${file.extension}"`,
+    );
+
+    await this.gdpr.notifyExportReady(req.user.sub, chosen);
+    // StreamableFile writes the raw bytes. Returning a bare Buffer would let
+    // Nest JSON-serialize it (a PDF would arrive as {"type":"Buffer",...}).
+    return new StreamableFile(file.body);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(SessionAuthGuard)
+  @Post('gdpr/delete/request')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async gdprDeleteRequest(@Req() req: any, @Body() dto: RequestDeletionDto) {
+    const result = await this.gdpr.requestDeletion(req.user.sub, dto?.password);
+    if (!result.ok) {
+      if (result.reason === 'password_required') {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'PASSWORD_REQUIRED',
+          message: 'Enter your password to confirm the deletion.',
+        });
+      }
+      const messages: Record<string, string> = {
+        not_found: 'Account not found.',
+        invalid_password: 'That password is not correct.',
+        last_admin:
+          'The last administrator account cannot be deleted. Promote another administrator first.',
+      };
+      throw new ConflictException(messages[result.reason] ?? 'Request failed.');
+    }
+    return {
+      message:
+        'Confirmation sent. Open the link in your email to delete the account. Nothing is removed until then.',
+    };
   }
 
   @Post('signout')

@@ -2,6 +2,8 @@ import {
   Injectable,
   ConflictException,
   UnauthorizedException,
+  ForbiddenException,
+  BadRequestException,
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
@@ -19,6 +21,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { ConfigService } from '@nestjs/config';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
+import { EmailVerificationService } from './email/email-verification.service.js';
 import {
   isUniqueViolation,
   uniqueViolationFields,
@@ -40,6 +43,12 @@ const OAUTH_EMAIL_CONFLICT_MESSAGE =
   'This email is already used by another sign-in method. Use that method instead.';
 const OAUTH_CREATE_FAILED_MESSAGE =
   'Could not complete sign-in. Please try again.';
+const EMAIL_NOT_VERIFIED_MESSAGE =
+  'Please verify your email address before signing in. Check your inbox for the link.';
+const EMAIL_DOMAIN_MESSAGE =
+  'This email domain cannot receive mail. Please use a different address.';
+const SIGNUP_PENDING_MESSAGE =
+  'Account created. Check your inbox to verify your email before signing in.';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (
@@ -61,6 +70,7 @@ export class AuthService implements OnModuleInit {
     private readonly config: ConfigService,
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
+    private readonly emailVerification: EmailVerificationService,
   ) {}
 
   async onModuleInit() {
@@ -103,6 +113,8 @@ export class AuthService implements OnModuleInit {
             email,
             passwordHash,
             role: Role.ADMIN,
+            // The bootstrap admin never receives a verification email, marking it verified upfront so the signin would not lock it out
+            emailVerifiedAt: new Date(),
           },
         });
         await this.seedEvents.enqueue(
@@ -128,6 +140,9 @@ export class AuthService implements OnModuleInit {
     email: string;
     role: string;
     avatarUrl: string | null;
+    emailVerifiedAt?: Date | null;
+    passwordHash?: string | null;
+    twoFactor?: { isEnabled: boolean } | null;
   }) {
     return {
       userTagId: user.userTagId,
@@ -135,6 +150,13 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       role: user.role,
       avatarUrl: user.avatarUrl,
+      hasPassword: Boolean(user.passwordHash),
+      // Exposed so the frontend can render a real "verified" state instead of
+      // assuming it (the settings page used to hardcode a fake badge).
+      emailVerified: Boolean(user.emailVerifiedAt),
+      // Source of truth for the settings 2FA toggle; the dashboard-settings
+      // copy is not authoritative.
+      twoFactorEnabled: Boolean(user.twoFactor?.isEnabled),
     };
   }
 
@@ -226,50 +248,98 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  async signup(dto: SignUpDto, meta: SessionMeta = {}) {
-    // Both unique columns are checked, not just email: otherwise a duplicate
-    // username only fails later, inside the insert, as an opaque 500.
-    const existingUser = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.email }, { username: dto.username }] },
-      select: { userId: true },
+  async signup(dto: SignUpDto) {
+    // Cheap domain filter. Rejects a domain that clearly cannot receive mail
+    // (e.g. notvaliddomain.com) before we write anything. A DNS timeout is not a
+    // rejection, so a flaky resolver never blocks a real user.
+    if (!(await this.emailVerification.isDeliverableDomain(dto.email))) {
+      throw new BadRequestException(EMAIL_DOMAIN_MESSAGE);
+    }
+
+    const existingEmail = await this.prisma.user.findUnique({
+      where: { email: dto.email },
     });
-    if (existingUser) throw new ConflictException(ACCOUNT_EXISTS_MESSAGE);
+    const existingUsername = await this.prisma.user.findUnique({
+      where: { username: dto.username },
+    });
+
+    // A username owned by a different account is a plain conflict. Usernames are
+    // public (they show up in chat), so this does not leak anything secret; the
+    // enumeration concern is about email addresses, handled below.
+    if (existingUsername && existingUsername.userId !== existingEmail?.userId) {
+      throw new ConflictException(ACCOUNT_EXISTS_MESSAGE);
+    }
 
     const passwordHash = await this.passwordHasher.hash(dto.password);
 
+    // // Policy check before any DB write. Best-effort: fails open if the HIBP
+    // // range service is unreachable, but always rejects common/derived passwords.
+    // await this.passwordPolicy.assertAcceptable(dto.password, {
+    //   username: dto.username,
+    //   email: dto.email,
+    // });
+
+    if (existingEmail) {
+      const isReplaceableUnverified =
+        !existingEmail.emailVerifiedAt && Boolean(existingEmail.passwordHash);
+      if (!isReplaceableUnverified) {
+        await this.emailVerification.notifySignupAttempt(
+          existingEmail.email,
+          existingEmail.username,
+        );
+        return { message: SIGNUP_PENDING_MESSAGE };
+      }
+
+      await this.prisma.user.update({
+        where: { userId: existingEmail.userId },
+        data: { username: dto.username, passwordHash },
+      });
+      await this.emailVerification.notifySuperseded(
+        existingEmail.email,
+        existingEmail.username,
+      );
+      await this.emailVerification.sendVerification(
+        existingEmail.userId,
+        existingEmail.email,
+        dto.username,
+      );
+      return { message: SIGNUP_PENDING_MESSAGE };
+    }
+
     try {
-      // User row + outbox row + session in one transaction: no account without
-      // a seed job, no account created when the session cannot be persisted.
-      const { user, sessionToken } = await this.prisma.$transaction(
-        async (tx) => {
-          const created = await tx.user.create({
-            data: {
-              userTagId: newTag(),
-              username: dto.username,
-              email: dto.email,
-              passwordHash,
-            },
-          });
-          await this.seedEvents.enqueue(
-            tx,
-            created.userId,
-            created.userTagId,
-            'created',
-          );
-          const token = await this.createSession(created.userId, meta, tx);
-          return { user: created, sessionToken: token };
+      const created = await this.prisma.user.create({
+        data: {
+          userTagId: newTag(),
+          username: dto.username,
+          email: dto.email,
+          passwordHash,
         },
+      });
+
+      await this.emailVerification.sendVerification(
+        created.userId,
+        created.email,
+        created.username,
       );
 
-      return {
-        message: 'User registered successfully',
-        session_token: sessionToken,
-        user: this.publicUser(user),
-      };
+      return { message: SIGNUP_PENDING_MESSAGE };
     } catch (error) {
       // The pre-check is not atomic; two concurrent signups can both pass it.
-      // The loser of the unique index now gets the same 409 as the pre-check.
+      // The loser of the unique index must answer like the pre-check would: a
+      // generic 201 with an owner notice when the clash is on the email, or the
+      // plain username conflict otherwise.
       if (isUniqueViolation(error)) {
+        const clash = await this.prisma.user.findUnique({
+          where: { email: dto.email },
+          select: { email: true, username: true },
+        });
+        if (clash) {
+          await this.emailVerification.notifySignupAttempt(
+            clash.email,
+            clash.username,
+          );
+          return { message: SIGNUP_PENDING_MESSAGE };
+        }
         throw new ConflictException(ACCOUNT_EXISTS_MESSAGE);
       }
       throw error;
@@ -292,6 +362,17 @@ export class AuthService implements OnModuleInit {
     );
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // Verification gate (decision D1): a correct password is not enough while
+    // the address is unproven. 403 with a machine-readable code so the frontend
+    // can show the "check your inbox / resend" screen instead of a generic error.
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: EMAIL_NOT_VERIFIED_MESSAGE,
+      });
     }
 
     if (user.twoFactor?.isEnabled) {
@@ -341,6 +422,7 @@ export class AuthService implements OnModuleInit {
 
     const user = await this.prisma.user.findUnique({
       where: { userId: challenge.userId },
+      include: { twoFactor: true },
     });
     if (!user) throw expired();
 
@@ -352,11 +434,18 @@ export class AuthService implements OnModuleInit {
   }
 
   async getDataProfile(userId: number) {
-    const user = await this.prisma.user.findUnique({ where: { userId } });
+    const user = await this.prisma.user.findUnique({
+      where: { userId },
+      include: { twoFactor: true },
+    });
     if (!user) {
       throw new UnauthorizedException('Invalid user');
     }
     return { user: this.publicUser(user) };
+  }
+
+  async requestEmailChange(userId: number, newEmail: string) {
+    return this.emailVerification.requestEmailChange(userId, newEmail);
   }
 
   async loginWithOAuth(profile: OAuthProfile, meta: SessionMeta = {}) {
@@ -406,7 +495,14 @@ export class AuthService implements OnModuleInit {
       user = await this.prisma.$transaction(async (tx) => {
         const updated = await tx.user.update({
           where: { userId: existing.userId },
-          data: { avatarUrl: profile.avatarUrl ?? existing.avatarUrl },
+          data: {
+            avatarUrl: profile.avatarUrl ?? existing.avatarUrl,
+            // Provider-verified login can promote an unverified local account
+            // (e.g. someone who signed up by email and later used OAuth).
+            ...(profile.emailVerified && !existing.emailVerifiedAt
+              ? { emailVerifiedAt: new Date() }
+              : {}),
+          },
           include: { twoFactor: true },
         });
         // Only fan out when a projection field actually moved; a plain repeat
@@ -453,6 +549,9 @@ export class AuthService implements OnModuleInit {
               username,
               email: profile.email,
               avatarUrl: profile.avatarUrl,
+              // OAuth signup: the provider already proved control of the address
+              // (see each strategy), so the account is verified from the start.
+              emailVerifiedAt: new Date(),
               accounts: {
                 create: {
                   provider: profile.provider,

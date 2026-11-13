@@ -35,8 +35,9 @@ corresponding column.
 |---|---|---|
 | `POST` | `/seed` | Upsert a user payload into all discovered user tables |
 | `GET` | `/user` | Read a user payload from all discovered user tables |
+| `GET` | `/dashboard` | Read the narrow dashboard projection for one user |
 
-Both endpoints support optional schema and table selectors:
+The seed and user endpoints support optional schema and table selectors:
 
 | Parameter aliases | Format | Behavior |
 |---|---|---|
@@ -390,3 +391,20 @@ and `error` details.
   schema. Use `table=schema.table` when one exact table is required.
 - A selector does not create or target arbitrary tables; only discovered user
   tables are eligible.
+
+## `GET /dashboard`
+
+Returns the profile, schedules, note previews, peer list, and metrics consumed
+by the dashboard in one database query. The endpoint is intended for
+service-to-service use with `X-Seeder-Key`; do not expose that key to the
+browser.
+
+```bash
+curl 'http://localhost:6969/dashboard?userTagId=user-123' \
+  -H 'X-Seeder-Key: dev-key'
+```
+
+The response preserves the dashboard service contract: `profile`, `schedules`,
+`notes`, `peers`, `metrics`, and `cached`. Note content is limited to a
+120-character preview. Schedule status and metrics are calculated in the
+seeder response.

@@ -1,4 +1,6 @@
 
+import { useTranslation } from 'react-i18next';
+
 export type OAuthProvider = 'github' | 'google' | 'intra42';
 
 type OAuthButtonsProps = {
@@ -6,6 +8,8 @@ type OAuthButtonsProps = {
 };
 
 export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-col gap-space-xs">
       <button
@@ -23,7 +27,7 @@ export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
             fillRule="evenodd"
           ></path>
         </svg>
-        <span>Continue with GitHub</span>
+        <span>{t('auth.oauth.github', 'Continue with GitHub')}</span>
         <span className="auth-provider-badge">OAuth 2.0</span>
       </button>
 
@@ -51,7 +55,7 @@ export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
               fill="#EA4335"
             ></path>
           </svg>
-          <span>Google SSO</span>
+          <span>{t('auth.oauth.google', 'Google SSO')}</span>
         </button>
 
         <button
@@ -60,7 +64,7 @@ export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
           onClick={() => onProviderClick('intra42')}
         >
           <span className="material-symbols-outlined text-label-md text-primary">domain</span>
-          <span>Authenticate with 42</span>
+          <span>{t('auth.oauth.intra42', 'Authenticate with 42')}</span>
         </button>
       </div>
     </div>

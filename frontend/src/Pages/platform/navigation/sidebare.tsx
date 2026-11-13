@@ -107,6 +107,7 @@ export function MySidebare({
             <div className="space-y-space-xs pt-space-md">
                 <div className="flex flex-col gap-1">
                     <NavItem icon="settings" label={t("nav.settings", "Settings")} path="/settings" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="privacy_tip" label={t("nav.privacyData", "Privacy & Data")} path="/privacy-and-data" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="help" label={t("nav.help", "Help & Docs")} path="/help-and-documentation" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                 </div>
             </div>

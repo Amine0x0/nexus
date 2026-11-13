@@ -1,34 +1,37 @@
+import { useTranslation } from 'react-i18next';
+
 export default function AuthBranding() {
+  const { t } = useTranslation();
   const features = [
     {
       icon: 'forum',
-      title: 'Real-time study rooms',
-      desc: 'Chat, presence and friends, live across every connected browser.',
+      title: t('auth.branding.feat1Title', 'Real-time study rooms'),
+      desc: t('auth.branding.feat1Desc', 'Chat, presence and friends, live across every connected browser.'),
     },
     {
       icon: 'auto_awesome',
-      title: 'AI note copilot',
-      desc: 'Streamed answers, summaries and flashcards next to your notes.',
+      title: t('auth.branding.feat2Title', 'AI note copilot'),
+      desc: t('auth.branding.feat2Desc', 'Streamed answers, summaries and flashcards next to your notes.'),
     },
     {
       icon: 'corporate_fare',
-      title: 'Organizations and roles',
-      desc: 'Create cohorts, manage members, and control access by role.',
+      title: t('auth.branding.feat3Title', 'Organizations and roles'),
+      desc: t('auth.branding.feat3Desc', 'Create cohorts, manage members, and control access by role.'),
     },
     {
       icon: 'folder_special',
-      title: 'Resource vault',
-      desc: 'Upload, preview and manage your study files.',
+      title: t('auth.branding.feat4Title', 'Resource vault'),
+      desc: t('auth.branding.feat4Desc', 'Upload, preview and manage your study files.'),
     },
     {
       icon: 'terminal',
-      title: 'Public API',
-      desc: 'Build on your data with an API key and documentation.',
+      title: t('auth.branding.feat5Title', 'Public API'),
+      desc: t('auth.branding.feat5Desc', 'Build on your data with an API key and documentation.'),
     },
     {
       icon: 'lock',
-      title: 'Secure sign-in',
-      desc: 'OAuth providers and two-factor authentication.',
+      title: t('auth.branding.feat6Title', 'Secure sign-in'),
+      desc: t('auth.branding.feat6Desc', 'OAuth providers and two-factor authentication.'),
     },
   ];
 
@@ -47,10 +50,10 @@ export default function AuthBranding() {
 
       <div className="mt-12">
         <h1 className="mb-4 text-4xl font-extrabold leading-[1.15] tracking-tight text-text-main lg:text-5xl">
-          Study together, think faster.
+          {t('auth.branding.title', 'Study together, think faster.')}
         </h1>
         <p className="mb-10 max-w-xl text-base font-normal leading-relaxed text-text-muted lg:text-lg">
-          Real-time rooms, AI-assisted notes and organizations for your cohort, in one workspace.
+          {t('auth.branding.subtitle', 'Real-time rooms, AI-assisted notes and organizations for your cohort, in one workspace.')}
         </p>
       </div>
 

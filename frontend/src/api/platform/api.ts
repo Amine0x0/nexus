@@ -173,7 +173,6 @@ export const SEED_ONLINE_PEERS: SeedUser[] = [];
 export interface DashboardPayload {
   profile: {
     username: string;
-    userTag: string;
     email: string;
     avatarUrl: string;
     roleTitle: string;

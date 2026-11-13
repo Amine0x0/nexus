@@ -3,11 +3,13 @@ import SignInForm from './SignInForm';
 import OAuthButtons from './OAuthButtons';
 import CreateAccountForm from './CreateAccountForm';
 import AuthFooter from './AuthFooter';
+import CheckInboxPanel from './CheckInboxPanel';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 import type { OAuthProvider } from './OAuthButtons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../context/auth/AuthContext';
 import TwoFactorVerifyForm from './TwoFactorVerifyForm';
 
@@ -29,10 +31,14 @@ const errorMapping: Record<string, string> = {
   github_cancelled: 'GitHub sign-in was cancelled or failed.',
   google_cancelled: 'Google sign-in was cancelled or failed.',
   intra_cancelled: 'Intra42 sign-in was cancelled or failed.',
+  oauth_failed: 'Sign-in failed on our side. Please try again.',
+  oauth_conflict:
+    'This email is already linked to another sign-in method. Use that method instead.',
   default: 'Authentication failed. Please try again.',
 };
 
 export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   // [fahd] refresh the session to publishes the new userTagId to chat,study.
   const { refresh } = useAuth();
@@ -47,13 +53,28 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   // State to track if 2FA code input is required during sign-in
   const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
 
+  // When set, the card is replaced by the "check your inbox" screen. `reason`
+  // only changes the wording (signup vs blocked sign-in).
+  const [pendingVerification, setPendingVerification] = useState<{
+    email: string;
+    reason: 'signup' | 'signin';
+  } | null>(null);
+
   useEffect(() => {
     const errCode = searchParams.get('error');
     if (errCode) {
-      setError(errorMapping[errCode] || errorMapping.default);
+      const translatedMap: Record<string, string> = {
+        github_cancelled: t('auth.errors.github_cancelled', errorMapping.github_cancelled),
+        google_cancelled: t('auth.errors.google_cancelled', errorMapping.google_cancelled),
+        intra_cancelled: t('auth.errors.intra_cancelled', errorMapping.intra_cancelled),
+        oauth_failed: t('auth.errors.oauth_failed', errorMapping.oauth_failed),
+        oauth_conflict: t('auth.errors.oauth_conflict', errorMapping.oauth_conflict),
+        default: t('auth.errors.default', errorMapping.default),
+      };
+      setError(translatedMap[errCode] || translatedMap.default);
       setSearchParams({}, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, t]);
 
   useEffect(() => {
     if (searchParams.get('2fa') === 'required') {
@@ -82,10 +103,19 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
       navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        const serverMessage = err.response?.data?.message;
-        setError(serverMessage || 'SignIn Failed, Please try again');
+        const data = err.response?.data as
+          | { code?: string; message?: string }
+          | undefined;
+        // The account exists but the email is not confirmed yet: send the user
+        // to the resend screen instead of showing a bare error.
+        if (data?.code === 'EMAIL_NOT_VERIFIED') {
+          setPendingVerification({ email, reason: 'signin' });
+          setLoading(false);
+          return;
+        }
+        setError(data?.message || t('auth.errors.signInFailed', 'SignIn Failed, Please try again'));
       } else {
-        setError('An unexpected Network error occurred');
+        setError(t('auth.errors.networkError', 'An unexpected Network error occurred'));
       }
       setLoading(false);
     }
@@ -102,15 +132,17 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         password,
       });
 
-      await refresh();
-      setRegisteredCredentials({ email, password });
-      onTabChange('signin');
+      // Signup no longer creates a session (the account is inert until the
+      // emailed link is clicked), so there is nothing to refresh here. Show the
+      // "check your inbox" screen instead of pre-filling the sign-in form.
+      setRegisteredCredentials(null);
+      setPendingVerification({ email, reason: 'signup' });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const serverMessage = err.response?.data?.message;
-        setError(serverMessage || 'Registration Failed. Please try again.');
+        setError(serverMessage || t('auth.errors.regFailed', 'Registration Failed. Please try again.'));
       } else {
-        setError('An unexpected Network error occurred.');
+        setError(t('auth.errors.networkError', 'An unexpected Network error occurred.'));
       }
     } finally {
       setLoading(false);
@@ -125,44 +157,58 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   return (
     <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-space-md sm:p-space-lg lg:p-space-xl bg-bg-surface/70 backdrop-blur-xl">
       <div className="w-full max-w-md flex flex-col space-y-space-md rounded-2xl bg-surface-container/90 p-space-lg sm:p-space-xl shadow-2xl relative">
-        <AuthSwitchTab activeTab={activeTab} onTabChange={onTabChange} />
-
-        <OAuthButtons onProviderClick={handleOAuth} />
-
-        <div className="relative flex items-center justify-center my-space-xs">
-          <div className="w-full h-px bg-surface-container-highest"></div>
-          <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
-            Or developer credentials
-          </span>
-        </div>
-
-        {/* Conditionally render 2FA code verification view or normal forms */}
-        {isTwoFactorRequired ? (
-          <TwoFactorVerifyForm
-            onSuccess={async () => {
-              await refresh();
-              navigate('/', { replace: true });
+        {pendingVerification ? (
+          <CheckInboxPanel
+            email={pendingVerification.email}
+            reason={pendingVerification.reason}
+            onBackToSignIn={() => {
+              setPendingVerification(null);
+              setError(null);
+              onTabChange('signin');
             }}
-            onBack={() => setIsTwoFactorRequired(false)}
           />
         ) : (
           <>
-            {activeTab === 'signin' && (
-              <SignInForm
-                onSubmit={handleSignIn}
-                loading={loading}
-                error={error}
-                initialValues={registeredCredentials}
+            <AuthSwitchTab activeTab={activeTab} onTabChange={onTabChange} />
+
+            <OAuthButtons onProviderClick={handleOAuth} />
+
+            <div className="relative flex items-center justify-center my-space-xs">
+              <div className="w-full h-px bg-surface-container-highest"></div>
+              <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
+                {t('auth.card.orDevCredentials', 'Or developer credentials')}
+              </span>
+            </div>
+
+            {/* Conditionally render 2FA code verification view or normal forms */}
+            {isTwoFactorRequired ? (
+              <TwoFactorVerifyForm
+                onSuccess={async () => {
+                  await refresh();
+                  navigate('/', { replace: true });
+                }}
+                onBack={() => setIsTwoFactorRequired(false)}
               />
+            ) : (
+              <>
+                {activeTab === 'signin' && (
+                  <SignInForm
+                    onSubmit={handleSignIn}
+                    loading={loading}
+                    error={error}
+                    initialValues={registeredCredentials}
+                  />
+                )}
+
+                {activeTab === 'signup' && (
+                  <CreateAccountForm onSubmit={handleRegister} loading={loading} error={error} />
+                )}
+              </>
             )}
 
-            {activeTab === 'signup' && (
-              <CreateAccountForm onSubmit={handleRegister} loading={loading} error={error} />
-            )}
+            <AuthFooter />
           </>
         )}
-
-        <AuthFooter />
       </div>
     </div>
   );

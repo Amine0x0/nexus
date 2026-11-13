@@ -1,0 +1,18 @@
+https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html
+https://nodemailer.com/guides
+
+
+
+- [Overview](https://docs.nestjs.com/microservices/basics.md): In addition to traditional (sometimes called monolithic) application architectures, Nest natively supports the microservice architectural style of development.
+- [Redis](https://docs.nestjs.com/microservices/redis.md): The Redis transporter implements the publish/subscribe messaging paradigm and uses the Pub/Sub feature of Redis.
+- [MQTT](https://docs.nestjs.com/microservices/mqtt.md): MQTT (Message Queuing Telemetry Transport) is an open source, lightweight messaging protocol optimized for low latency.
+- [NATS](https://docs.nestjs.com/microservices/nats.md): NATS is a simple, secure, and high-performance open source messaging system for cloud native applications, IoT messaging, and microservices architectures.
+- [RabbitMQ](https://docs.nestjs.com/microservices/rabbitmq.md): RabbitMQ is an open-source, lightweight message broker that supports multiple messaging protocols.
+- [Kafka](https://docs.nestjs.com/microservices/kafka.md): Kafka is an open source, distributed streaming platform with three key capabilities.
+- [gRPC](https://docs.nestjs.com/microservices/grpc.md): gRPC is a modern, open source, high-performance RPC framework that can run in any environment.
+- [Custom transporters](https://docs.nestjs.com/microservices/custom-transport.md): Nest provides a variety of transporters out of the box, as well as an API for building custom transport strategies.
+- [Exception filters](https://docs.nestjs.com/microservices/exception-filters.md): The only difference between the HTTP exception filter layer and the corresponding microservices layer is that microservices should throw RpcException instead of HttpException.
+- [Pipes](https://docs.nestjs.com/microservices/pipes.md): Microservice pipes work the same way as regular pipes.
+- [Pre-request hooks](https://docs.nestjs.com/microservices/pre-request-hooks.md): Pre-request hooks are functions that run before all enhancers (guards, interceptors, and pipes) on every invocation of a pattern handler.
+- [Guards](https://docs.nestjs.com/microservices/guards.md): Microservice guards work the same way as regular HTTP application guards.
+- [Interceptors](https://docs.nestjs.com/microservices/interceptors.md): Microservice interceptors work the same way as regular interceptors.

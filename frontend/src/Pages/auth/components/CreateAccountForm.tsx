@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import type { SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,6 +34,7 @@ type SignUpProps = {
 };
 
 export default function CreateAccountForm({ onSubmit, loading, error }: SignUpProps) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -54,13 +56,13 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="username"
         >
-          <span>Username</span>
+          <span>{t('auth.signUp.usernameLabel', 'Username')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
             person
           </span>
-          <input {...register('username')} className="auth-input" placeholder="Falco" type="text" />
+          <input {...register('username')} autoComplete="username" className="auth-input" placeholder="Falco" type="text" />
         </div>
         <FieldError message={errors.username?.message} />
       </div>
@@ -70,7 +72,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="campus-id"
         >
-          <span>Campus Email</span>
+          <span>{t('auth.signUp.emailLabel', 'Campus Email')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
@@ -78,6 +80,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           </span>
           <input
             {...register('email')}
+            autoComplete="email"
             className="auth-input"
             placeholder="name@nexus.com"
             type="text"
@@ -88,7 +91,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
       <div className="flex flex-col space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="font-label-md text-label-md text-text-main" htmlFor="master-pwd">
-            Master Password
+            {t('auth.signUp.passwordLabel', 'Master Password')}
           </label>
         </div>
         <div className="relative flex items-center">
@@ -98,6 +101,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           <input
             className="auth-input auth-input--password"
             {...register('password')}
+            autoComplete="new-password"
             id="password"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}
@@ -120,7 +124,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
           {loading ? 'progress_activity' : 'person_add'}
         </span>
-        <span id="btn-text">{loading ? 'Creating Account...' : 'Create Workspace Account'}</span>
+        <span id="btn-text">{loading ? t('auth.signUp.creatingAccount', 'Creating Account...') : t('auth.signUp.submitBtn', 'Create Workspace Account')}</span>
       </button>
       {/* <!-- ************************************************************************************************************************************************************************************************************************************************************************************************************************************** --> */}
     </form>

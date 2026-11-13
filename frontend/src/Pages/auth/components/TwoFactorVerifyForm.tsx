@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Shield, ArrowLeft, AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 import axios from 'axios';
@@ -9,6 +10,7 @@ interface TwoFactorVerifyFormProps {
 }
 
 export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVerifyFormProps) {
+  const { t } = useTranslation();
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [backupCodeInput, setBackupCodeInput] = useState('');
@@ -40,12 +42,12 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
     const code = useBackupCode ? backupCodeInput.trim() : digits.join('');
 
     if (!useBackupCode && code.length !== 6) {
-      setError('Please enter all 6 digits.');
+      setError(t('auth.twoFactor.errAllDigits', 'Please enter all 6 digits.'));
       return;
     }
 
     if (useBackupCode && !code) {
-      setError('Please enter a valid backup code.');
+      setError(t('auth.twoFactor.errValidBackup', 'Please enter a valid backup code.'));
       return;
     }
 
@@ -54,15 +56,13 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
 
 
     try {
-      const response = await axiosInstance.post('/api/auth/2fa/authenticate', { code });
-      console.log('FRONTEND: Success response:', response.data);
+      await axiosInstance.post('/api/auth/2fa/authenticate', { code });
       setVerified(true);
       setTimeout(() => {
         onSuccess();
       }, 1000);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        console.error('FRONTEND: Axios error response data:', err.response?.data);
         setError(err.response?.data?.message || 'Invalid code or backup code.');
       } else {
         setError('An unexpected network error occurred.');
@@ -79,13 +79,13 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
       </div>
 
       <h2 className="text-2xl font-bold text-white tracking-tight mb-2">
-        {useBackupCode ? 'Use an Emergency Backup Code' : 'Enter your 6-digit code'}
+        {useBackupCode ? t('auth.twoFactor.useBackupTitle', 'Use an Emergency Backup Code') : t('auth.twoFactor.enterCodeTitle', 'Enter your 6-digit code')}
       </h2>
 
       <p className="text-sm text-text-muted leading-relaxed mb-7">
         {useBackupCode
-          ? 'Enter one of your 10-character backup codes (e.g. 4f666-875db).'
-          : 'Open your authenticator app and enter the code.'}
+          ? t('auth.twoFactor.backupDesc', 'Enter one of your 23-character backup codes (e.g. 4f666-875db-1a2b3-4c5d6).')
+          : t('auth.twoFactor.appDesc', 'Open your authenticator app and enter the code.')}
       </p>
 
       <form onSubmit={handleVerify} className="space-y-6">
@@ -115,7 +115,8 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
               type="text"
               value={backupCodeInput}
               onChange={(e) => setBackupCodeInput(e.target.value)}
-              placeholder="e.g. 4f666-875db"
+              placeholder="4f666-875db-1a2b3-4c5d6"
+              maxLength={23}
               className="w-full h-12 px-4 text-center font-mono text-lg text-white bg-[#070c18] border border-amber-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
             />
           </div>
@@ -131,7 +132,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
         {verified && (
           <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-400 font-medium">
             <CheckCircle size={14} />
-            <span>Verified successfully!</span>
+            <span>{t('auth.twoFactor.verifiedSuccess', 'Verified successfully!')}</span>
           </div>
         )}
 
@@ -140,7 +141,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
           disabled={loading}
           className="w-full py-3 px-4 bg-primary hover:bg-primary/90 active:scale-[0.99] text-on-primary-container font-semibold text-sm rounded-xl shadow-lg shadow-primary/30 transition-all cursor-pointer disabled:opacity-50"
         >
-          {loading ? 'Verifying...' : 'Verify'}
+          {loading ? t('auth.twoFactor.verifying', 'Verifying...') : t('auth.twoFactor.verifyBtn', 'Verify')}
         </button>
 
         {/* Toggle between OTP and Backup Code */}
@@ -156,8 +157,8 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
             <KeyRound size={14} />
             <span>
               {useBackupCode
-                ? 'Use 6-digit authenticator code instead'
-                : 'Lost your phone? Use an emergency backup code'}
+                ? t('auth.twoFactor.useOtpInstead', 'Use 6-digit authenticator code instead')
+                : t('auth.twoFactor.lostPhone', 'Lost your phone? Use an emergency backup code')}
             </span>
           </button>
 
@@ -167,7 +168,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
             className="inline-flex items-center justify-center gap-1.5 text-xs text-text-muted hover:text-white transition-colors font-medium cursor-pointer mt-1"
           >
             <ArrowLeft size={14} />
-            <span>Back to sign in</span>
+            <span>{t('auth.twoFactor.backToSignIn', 'Back to sign in')}</span>
           </button>
         </div>
       </form>

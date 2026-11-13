@@ -9,6 +9,9 @@ import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage
 import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
 import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom';
 import AuthPage from './Pages/auth/AuthPage';
+import VerifyEmailPage from './Pages/auth/VerifyEmailPage';
+import DeleteAccountPage from './Pages/auth/DeleteAccountPage';
+import { GdprPage } from './Pages/auth/GdprPage';
 import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 import { AuthProvider } from './context/auth/AuthContext';
 import { MyPrivacyPolicy, MyTermsOfService } from './Pages/legal/LegalPage';
@@ -22,6 +25,9 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: '/auth', element: <AuthPage /> },
+      { path: '/verify-email', element: <VerifyEmailPage mode="verify" /> },
+      { path: '/verify-email-change', element: <VerifyEmailPage mode="change" /> },
+      { path: '/delete-account', element: <DeleteAccountPage /> },
       { path: '/privacy', element: <MyPrivacyPolicy /> },
       { path: '/terms', element: <MyTermsOfService /> },
       {
@@ -33,6 +39,7 @@ const router = createBrowserRouter([
               { path: '/', element: <MyDashboard /> },
               { path: '/schedule', element: <MySchedule /> },
               { path: '/settings', element: <MySettings /> },
+              { path: '/privacy-and-data', element: <GdprPage /> },
 
               { path: '/ai-roadmap', element: <MyAiRoadmap /> },
               { path: '/notes', element: <NoteTakerPage /> },

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import type { SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +22,7 @@ type SignInFormProps = {
 type SignInFormValues = z.infer<typeof schemaSignIn>;
 
 export default function SignInForm({ onSubmit, loading, error, initialValues }: SignInFormProps) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -51,7 +53,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="campus-id"
         >
-          <span>Campus Email / Developer ID</span>
+          <span>{t('auth.signIn.emailLabel', 'Campus Email / Developer ID')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
@@ -59,8 +61,9 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           </span>
           <input
             {...register('email')}
+            autoComplete="username"
             className="auth-input"
-            placeholder="name@nexus.com or UID"
+            placeholder={t('auth.signIn.emailPlaceholder', 'name@nexus.com or UID')}
             type="text"
           />
         </div>
@@ -69,7 +72,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
       <div className="flex flex-col space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="font-label-md text-label-md text-text-main" htmlFor="master-pwd">
-            Master Password
+            {t('auth.signIn.passwordLabel', 'Master Password')}
           </label>
         </div>
         <div className="relative flex items-center">
@@ -78,6 +81,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           </span>
           <input
             {...register('password')}
+            autoComplete="current-password"
             className="auth-input auth-input--password"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}
@@ -100,7 +104,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
           {loading ? 'progress_activity' : 'login'} {/* You can animate rotation if you want! */}
         </span>
-        <span id="btn-text">{loading ? 'Signing In...' : 'Sign In to Workspace'}</span>
+        <span id="btn-text">{loading ? t('auth.signIn.signingIn', 'Signing In...') : t('auth.signIn.submitBtn', 'Sign In to Workspace')}</span>
       </button>
     </form>
   );
