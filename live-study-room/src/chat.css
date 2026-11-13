@@ -25,7 +25,32 @@
   --on-surface: #dce2f7;
   --border: rgba(255, 255, 255, .08);
 }
-
+/*
+:root {
+  --topbar: 4rem;
+  --text: #090D16;           
+  --muted: #4B5563;          
+  --subtle: #374151;         
+  --surface: #F8FAFC;        
+  --app: #F1F5F9;            
+  --rail: #E2E8F0;           
+  --lowest: #F8FAFC;         
+  --low: #F1F5F9;            
+  --cont: #E2E8F0;           
+  --high: #CBD5E1;           
+  --highest: #94A3B8;        
+  --primary: #3730A3;        
+  --primary-c: #4F46E5;      
+  --on-primary-c: #F8FAFC;   
+  --secondary: #047857;      
+  --on-secondary: #F8FAFC;   
+  --warning: #B45309;        
+  --danger: #DC2626;         
+  --on-danger: #FEF2F2;      
+  --on-surface: #111827;     
+  --border: rgba(15, 23, 42, 0.14); 
+}
+/*
 /* Tailwind reads the tokens above: bg-low, text-muted, bg-primary-c/20, border-border ... */
 @theme inline {
   --color-text: var(--text);

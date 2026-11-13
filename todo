@@ -47,3 +47,67 @@ Good news: `MODULES.md` is partially **outdated** — some of what it lists as m
 - **Advanced chat (minor, +1):** make `Block` effective — check blocks in `createRoomMessage`/DM send path and `getDirectMessageHistory`, plus a block/unblock button on the profile modal (endpoints already exist).
 - **Ban + single-use invites** — the plan from before, now folded in.
 One caveat: I couldn't read `social.service.ts` in full, so confirm `updateCollective` and `blockUser` implementations are complete before the agent starts — the endpoints are wired, but the service bodies weren't verified.
+
+
+=======================================================
+A. Bugs that break the chat right now
+
+1. GET /api/collectives/:id/bans doesn't exist — backend
+chatApi.getBans calls it (chatApi.ts:123) but app.controller.ts only has the DELETE unban route (line 255). Every call → 404. You need a getCollectiveBans in social.service.ts (owner-only via ownedGuild, guildBan.findMany + publicUsers) and a @Get('collectives/:id/bans') route.
+
+2. MemberManagementModal never receives bans/onUnban — frontend
+LiveStudyRoom.jsx:703-711 passes only collective, members, me, onClose, onInvite, onKick. So bans is always [] and onUnban is undefined — clicking Unban throws a TypeError that act swallows into "Action failed". Missing entirely: bans state, loadBans(), unbanUser, and the props.
+
+3. chatApi.addMember is commented out but still called — frontend
+inviteUser (LiveStudyRoom.jsx:542) and onAddToCollective (LiveStudyRoom.jsx:646) both call chatApi.addMember, which is commented out at chatApi.ts:121 → chatApi.addMember is not a function. The Invite button in the modal and "Add to collective" in the profile modal are both dead.
+
+4. inviteUser signature mismatch — frontend
+Even if addMember were restored, the modal's invite() passes a username string (onInvite(value), dialogs.jsx:114) while inviteUser expects a user object (user.id). Two mismatches stacked on the same dead path.
+
+5. unbanByName passes the ban row, not the user — frontend
+dialogs.jsx:125 calls act(onUnban, target, ...) where target is a bans entry. If the backend returns { userId, user: {...} } rows, user.id is undefined → unbanMember(collective.id, undefined). Fix: const user = target.user ?? target before calling act.
+
+6. POST /collectives/:id/members/:userId (DirectaddMember) is still live — backend
+app.controller.ts:86-89. You said direct-add is removed, but this route is active and Direct_addMember (chat.service.ts:394) has no guildBan check — the owner can re-add a banned user, bypassing the whole ban system. Either delete it or add the ban check.
+B. Backend logic bugs
+
+7. joinByInvite → P2002 → 500 on concurrent joins
+Two different invite codes, same user, racing: both pass the existing check, one member.create wins, the other throws a Prisma unique-constraint error → raw 500 instead of "Already a member". Catch P2002 in the tx and rethrow ConflictException (chat.service.ts:488).
+
+8. expiresAt is never set — dead code
+createInvite (chat.service.ts:386) never sets expiresAt, so the expiry check at line 453 can never trigger. Either set a default TTL (e.g. 7 days) or drop the check.
+
+9. Single-use invites break the InviteDialog's promise
+InviteDialog says "Whoever has it can join" (dialogs.jsx:219) but usedAt consume means exactly one person can ever use a code. If the intent is "one code per share", update the copy; if the intent is "reusable but not by banned/kicked users", usedAt is the wrong mechanism — use maxUses/useCount instead. This is a design decision, not just a bug.
+
+10. unbanCollectiveMember doesn't notify
+social.service.ts:269-276 — no notify() call, so other open clients keep a stale ban list until they refetch. Add await this.notify(await this.memberIds(guild.guildId)).
+
+11. addCollectiveMember (dead code) has no ban check
+social.service.ts:228 — route is commented out, but if you ever re-enable it, it bypasses guildBan. Add the check now or delete the method.
+
+12. joinByInvite catch block is a no-op
+chat.service.ts:490-493 — if (error instanceof ConflictException) throw error; throw error; does nothing. Harmless but dead.
+C. Frontend bugs / stale wiring
+
+13. Kick doesn't refresh the ban list
+kickUser (LiveStudyRoom.jsx:543) calls resync() only. After a kick-&-ban, the Bans tab is stale until reload. Chain loadBans() once it exists.
+
+14. manage-members doesn't load bans
+handleCollectiveHeaderAction (LiveStudyRoom.jsx:534) and collectiveActions['manage-members'] (line 524) open the modal without fetching bans — the Bans tab would be empty even with props wired.
+
+15. Kick confirmation text is wrong
+LiveStudyRoom.jsx:691 still says "They need a new invite to come back" — kick is now a ban. Should say they're banned until unbanned.
+
+16. Modal members = room members, not collective members
+members comes from getMembers(roomId) — a collective member who isn't in the currently open room can't be kicked from the modal. Either load collective members or document the limitation.
+
+17. Invite row in the modal is dead UI
+Since direct-add is removed, "Invite by username" can't work — there's no username→member endpoint. Remove it or repurpose it to generate an invite code (which duplicates InviteDialog).
+D. Module gaps (vs MODULES.md)
+
+18. Blocks don't filter room messages or presence
+blockUser kills friendship → DMs are gated by assertFriends (good), but a blocked user's messages still appear in shared rooms and their presence still shows. MODULES.md:104 requires filtering "DMs, room messages and presence" for the advanced-chat point.
+
+19. Organization module — mostly done, verify demo path
+PATCH /collectives/:id + rename dialog exist (LiveStudyRoom.jsx:677), member remove exists, but add-member is now impossible (direct-add removed, invites are single-use). The module needs a demonstrable "add member" path — invite codes count, but make sure the evaluator can see it work end-to-end.

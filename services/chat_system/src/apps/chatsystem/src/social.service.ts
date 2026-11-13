@@ -273,5 +273,16 @@ export class SocialService {
     if (!ban) throw new NotFoundException('Not banned');  
     await this.prisma.guildBan.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
     return OK;  
-  }  
+  }
+  async getCollectiveBans(tag: string, collectiveId: string) {  
+    const { guild } = await this.ownedGuild(tag, collectiveId);  
+    const bans = await this.prisma.guildBan.findMany({  
+      where: { guildId: guild.guildId },  
+      orderBy: { createdAt: 'desc' },  
+    });  
+    const users = await this.publicUsers(bans.map(b => b.userId));  
+    return bans.flatMap(b => users.has(b.userId)  
+      ? [{ ...users.get(b.userId), bannedAt: b.createdAt.toISOString(), reason: b.reason }]  
+      : []);  
+  }    
 }

@@ -153,6 +153,7 @@ CREATE TABLE "invite" (
     "created_by_id" BIGINT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expires_at" TIMESTAMP(3),
+    "used_at" TIMESTAMP(3),
 
     CONSTRAINT "invite_pkey" PRIMARY KEY ("invite_id")
 );

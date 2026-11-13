@@ -247,7 +247,7 @@ model Invite {
   expiresAt   DateTime? @map("expires_at")
   guild       Guild     @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
   createdBy   User      @relation(fields: [createdById], references: [userId])
-
+  usedAt      DateTime? @map("used_at")  
   @@index([guildId])
   @@map("invite")
   @@schema("chat")

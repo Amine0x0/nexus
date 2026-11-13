@@ -255,5 +255,10 @@ export class AppController {
   @Delete('collectives/:id/bans/:userId')  
   unbanMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
       return this.social.unbanCollectiveMember(tag, id, userId);  
+  }
+
+  @Get('collectives/:id/bans')  
+  getBans(@Param('id') id: string, @UserTag() tag: string) {  
+      return this.social.getCollectiveBans(tag, id);  
   }  
 }

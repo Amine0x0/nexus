@@ -85,11 +85,11 @@ function AuthPanel({ error, onSubmit }) {
 // }
 export function LiveStudyRooms() {
     const users = {
-        jassim:  { id: '1',  username: 'jassim',  tag: '741852963123456987' },
-        test: { id: '2', username: 'test', tag: 'xcvbnm,dfghjkrtyuivbnm,' },
-        // test1: { id: 'test1', username: 'test1', tag: '123456789123456789sdfghjk' },
+        jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
+        test: { id: '2', username: 'test', tag: '12345678912345678913,' },
+        uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
+        yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
 
-        // test1: { id: 'test1', username: 'test1', tag: '74185296385274185296352' },
     };
     const which = new URLSearchParams(window.location.search).get('user') ?? 'dev';
     const me = users[which] ?? users.dev;
@@ -491,7 +491,8 @@ function ChatPage({ me, onSignOut }) {
     const [dialog, setDialog] = useState(null);   // 'create-collective' | 'join' | 'invite' | 'rename' | 'create-room' | 'leave' | 'delete-collective' | 'delete-room' | 'kick'
     const [form, setForm] = useState({ name: '', topic: '', code: '' });
     const [showMemberModal, setShowMemberModal] = useState(false);
-
+    const [bans, setBans] = useState([]);  
+    const loadBans = () => collective && chatApi.getBans(collective.id).then(setBans).catch(() => setBans([]));  
 
     const setField = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
     const collective = collectives.find(c => c.id === collectiveId);
@@ -532,7 +533,7 @@ function ChatPage({ me, onSignOut }) {
     const profileCanAdd = !!profile && isOwner && profileIsFriend && !blockedIds.has(profile.id) && !members.some(m => m.id === profile.id);
     const handleCollectiveHeaderAction = (kind) => {
         if (kind === 'manage-members') {
-            setShowMemberModal(true);
+            setShowMemberModal(true); loadBans();
             return;
         }
 
@@ -540,11 +541,11 @@ function ChatPage({ me, onSignOut }) {
     };
     // the user comes from the card's list, so the ids are known; resync() refreshes the roster and the member counts
     const inviteUser = user => chatApi.addMember(collective.id, user.id).then(resync);
-    const kickUser = user => {
-        if (user.id === me.id)
-            return Promise.reject(new Error('You cannot remove yourself'));
-        return chatApi.removeMember(collective.id, user.id).then(resync);
-    };
+    const kickUser = user => {  
+        if (user.id === me.id) return Promise.reject(new Error('You cannot remove yourself'));  
+        return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });  
+    };  
+    const unbanUser = user => chatApi.unbanMember(collective.id, user.id).then(loadBans);  
 
 
     
@@ -701,14 +702,16 @@ function ChatPage({ me, onSignOut }) {
         </ActionDialog>}
 
         {showMemberModal && collective && (
-            <MemberManagementModal
-                collective={collective}
-                members={members}
-                me={me.id}
-                onClose={() => setShowMemberModal(false)}
-                onInvite={inviteUser}
-                onKick={kickUser}
-            />
+            <MemberManagementModal  
+                collective={collective}  
+                members={members}  
+                me={me.id}  
+                bans={bans}  
+                onClose={() => setShowMemberModal(false)}  
+                onInvite={inviteUser}  
+                onKick={kickUser}  
+                onUnban={unbanUser}  
+            />  
         )}
 
         {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">
