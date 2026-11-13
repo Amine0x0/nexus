@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleTaskListProps {
@@ -18,6 +19,7 @@ export function ScheduleTaskList({
   onShowDetail,
   onOpenNewTaskModal,
 }: ScheduleTaskListProps) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -46,7 +48,9 @@ export function ScheduleTaskList({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
           <div>
-            <span className="font-label-sm text-label-sm text-text-muted block">Active Now</span>
+            <span className="font-label-sm text-label-sm text-text-muted block">
+              {t("schedule.activeNow")}
+            </span>
             <span className="font-headline-lg text-headline-lg text-primary font-bold">
               {inProgressCount}
             </span>
@@ -57,7 +61,9 @@ export function ScheduleTaskList({
         </div>
         <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
           <div>
-            <span className="font-label-sm text-label-sm text-text-muted block">Completed</span>
+            <span className="font-label-sm text-label-sm text-text-muted block">
+              {t("schedule.completed")}
+            </span>
             <span className="font-headline-lg text-headline-lg text-secondary font-bold">
               {completedCount}
             </span>
@@ -68,7 +74,9 @@ export function ScheduleTaskList({
         </div>
         <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
           <div>
-            <span className="font-label-sm text-label-sm text-text-muted block">Upcoming</span>
+            <span className="font-label-sm text-label-sm text-text-muted block">
+              {t("schedule.upcoming")}
+            </span>
             <span className="font-headline-lg text-headline-lg text-text-main font-bold">
               {upcomingCount}
             </span>
@@ -89,7 +97,7 @@ export function ScheduleTaskList({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search schedule tasks or tags..."
+            placeholder={t("schedule.searchPlaceholder")}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 font-body-sm text-body-sm outline-none focus:border-primary"
           />
         </div>
@@ -100,17 +108,17 @@ export function ScheduleTaskList({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-white/10 font-label-md text-label-md outline-none"
           >
-            <option value="all">All Statuses</option>
-            <option value="active">Active Now</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="finished">Completed</option>
+            <option value="all">{t("schedule.allStatuses")}</option>
+            <option value="active">{t("schedule.activeNow")}</option>
+            <option value="upcoming">{t("schedule.upcoming")}</option>
+            <option value="finished">{t("schedule.completed")}</option>
           </select>
           <button
             onClick={onOpenNewTaskModal}
-            className="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center gap-1 shadow-sm"
+            className="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center gap-1 shadow-sm cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">add</span>
-            <span>Add Task</span>
+            <span>{t("schedule.addTask")}</span>
           </button>
         </div>
       </div>
@@ -119,7 +127,7 @@ export function ScheduleTaskList({
       <div className="space-y-3">
         {filteredItems.length === 0 ? (
           <div className="text-center py-10 rounded-xl bg-surface-container-lowest/40 text-text-muted font-body-md text-body-md">
-            No schedule tasks found matching your filter.
+            {t("schedule.noTasksFound")}
           </div>
         ) : (
           filteredItems.map((item) => {
@@ -138,7 +146,7 @@ export function ScheduleTaskList({
                 <div className="flex items-start gap-3 min-w-0">
                   <button
                     onClick={() => onToggleStatus(item)}
-                    className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 ${isFinished
+                    className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 cursor-pointer ${isFinished
                         ? "bg-secondary text-on-secondary border-secondary"
                         : isNow
                           ? "bg-primary text-on-primary border-primary animate-pulse"
@@ -175,7 +183,7 @@ export function ScheduleTaskList({
                               : "bg-surface-container-highest text-text-muted"
                           }`}
                       >
-                        {item.badge_label || item.status}
+                        {item.badge_label || (isFinished ? t("schedule.completed") : isNow ? t("schedule.inProgress") : t("schedule.upcoming"))}
                       </span>
                     </div>
 
@@ -192,15 +200,15 @@ export function ScheduleTaskList({
                       {item.start_time}
                     </span>
                     <span className="font-code-sm text-code-sm text-text-muted">
-                      {item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}
+                      {item.date ? new Date(item.date).toLocaleDateString() : t("schedule.dateUnavailable")}
                     </span>
                   </div>
 
                   {onEditItem && (
                     <button
                       onClick={() => onEditItem(item)}
-                      title="Edit task"
-                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                      title={t("common.edit")}
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">edit</span>
                     </button>
@@ -208,8 +216,8 @@ export function ScheduleTaskList({
 
                   <button
                     onClick={() => onDeleteItem(item.id)}
-                    title="Delete item"
-                    className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors"
+                    title={t("common.delete")}
+                    className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
                   </button>
@@ -217,8 +225,8 @@ export function ScheduleTaskList({
                   {onShowDetail && (
                     <button
                       onClick={() => onShowDetail(item)}
-                      title="details"
-                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                      title={t("schedule.detailsEventModal.title")}
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">visibility</span>
                     </button>

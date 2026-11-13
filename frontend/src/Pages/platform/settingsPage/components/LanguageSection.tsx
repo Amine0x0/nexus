@@ -1,6 +1,10 @@
+import { useTranslation } from "react-i18next";
+import { SettingsAPI } from "../../../../api/platform/api";
+
 interface LanguageSectionProps {
   language: string;
   onChangeLanguage: (lang: string) => void;
+  userTagId?: string;
 }
 
 const LANGUAGES = [
@@ -9,29 +13,43 @@ const LANGUAGES = [
   { code: "ar", name: "Arabic", nativeName: "العربية", flag: "🇲🇦" },
 ];
 
-export function LanguageSection({ language, onChangeLanguage }: LanguageSectionProps) {
+export function LanguageSection({ language, onChangeLanguage, userTagId }: LanguageSectionProps) {
+  const { t, i18n } = useTranslation();
+
+  const handleSelectLanguage = (code: string) => {
+    onChangeLanguage(code);
+    void i18n.changeLanguage(code);
+    if (userTagId) {
+      void SettingsAPI.update({ language: code }, userTagId).catch((err) => {
+        console.warn("Failed to persist language to settings backend:", err);
+      });
+    }
+  };
+
+  const currentLang = language || i18n.language || "en";
+
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
       <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
         <span className="material-symbols-outlined text-secondary text-2xl">language</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-            Language &amp; Region
+            {t("settings.languageRegion", "Language & Region")}
           </h2>
           <p className="font-body-sm text-body-sm text-text-muted">
-            Select your preferred display language for the interface
+            {t("settings.languageDesc", "Select your preferred display language for the interface")}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {LANGUAGES.map((lang) => {
-          const isSelected = language === lang.code;
+          const isSelected = currentLang === lang.code || currentLang.startsWith(lang.code);
           return (
             <button
               key={lang.code}
               type="button"
-              onClick={() => onChangeLanguage(lang.code)}
+              onClick={() => handleSelectLanguage(lang.code)}
               className={`flex items-center gap-2.5 p-3 rounded-lg border text-left transition-all cursor-pointer ${
                 isSelected
                   ? "bg-primary-container text-on-primary-container border-primary font-semibold shadow-sm"

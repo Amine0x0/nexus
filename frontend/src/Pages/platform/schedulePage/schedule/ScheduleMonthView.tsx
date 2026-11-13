@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleMonthViewProps {
@@ -6,10 +7,11 @@ interface ScheduleMonthViewProps {
 }
 
 export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps) {
+  const { t, i18n } = useTranslation();
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth();
 
-  const monthTitle = currentDate.toLocaleDateString(undefined, {
+  const monthTitle = currentDate.toLocaleDateString(i18n.language, {
     month: "long",
     year: "numeric",
   });
@@ -18,7 +20,13 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
   const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sun
 
   const daysInMonth = Array.from({ length: numDays }, (_, i) => i + 1);
-  const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // Generates Sunday - Saturday in the active locale
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    // 2023-01-01 was a Sunday
+    const d = new Date(2023, 0, 1 + i);
+    return d.toLocaleDateString(i18n.language, { weekday: "short" });
+  });
 
   const today = new Date();
   const isCurrentMonth =
@@ -29,24 +37,24 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
     <div className="rounded-xl bg-surface-container-low border border-white/5 p-6 shadow-xl space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
         <div>
-          <h3 className="font-headline-md text-headline-md text-text-main">
-            {monthTitle} Overview
+          <h3 className="font-headline-md text-headline-md text-text-main capitalize">
+            {monthTitle} {t("schedule.monthOverview")}
           </h3>
           <p className="font-body-sm text-body-sm text-text-muted">
-            Overview of scheduled tasks across the month
+            {t("schedule.monthDesc")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-code-sm text-code-sm">
-            Total Tasks: {items.length}
+            {t("schedule.totalTasks")} {items.length}
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-7 gap-2">
-        {weekDays.map((wd) => (
+        {weekDays.map((wd, idx) => (
           <div
-            key={wd}
+            key={idx}
             className="text-center font-label-sm text-label-sm text-text-muted py-1 uppercase"
           >
             {wd}
@@ -106,7 +114,7 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
                 ))}
                 {dayItems.length > 2 && (
                   <span className="text-[9px] text-text-muted block pl-1">
-                    +{dayItems.length - 2} more
+                    +{dayItems.length - 2} {t("schedule.more")}
                   </span>
                 )}
               </div>

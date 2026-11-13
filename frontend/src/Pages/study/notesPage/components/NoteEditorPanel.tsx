@@ -5,6 +5,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 const lowlight = createLowlight(common);
 type ViewMode = "raw" | "preview" | "split";
@@ -48,6 +49,7 @@ export default function NoteEditorPanel({
   activeNote,
   onUpdateContent,
 }: NoteEditorPanelProps) {
+  const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [rawMarkdown, setRawMarkdown] = useState(activeNote?.content || "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -81,7 +83,7 @@ export default function NoteEditorPanel({
   if (!activeNote || activeNote.type === 'folder') {
     return (
       <div className="flex h-full items-center justify-center text-sm text-slate-500 font-mono">
-        Select a note from the explorer to begin editing.
+        {t('notes.emptyPrompt', 'Select a note from the explorer to begin editing.')}
       </div>
     );
   }
@@ -135,7 +137,7 @@ export default function NoteEditorPanel({
         <div>
           <h2 className="truncate text-base font-semibold text-white">{activeNote.name}</h2>
           <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-            {rawMarkdown.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words &nbsp;·&nbsp; Markdown
+            {rawMarkdown.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} {t('notes.words', 'words')} &nbsp;·&nbsp; Markdown
           </p>
         </div>
 
@@ -144,13 +146,13 @@ export default function NoteEditorPanel({
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`rounded-md px-3 py-1 text-xs capitalize transition-colors ${
+              className={`rounded-md px-3 py-1 text-xs capitalize transition-colors cursor-pointer ${
                 viewMode === mode
                   ? "bg-indigo-500/20 text-indigo-300 font-medium"
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              {mode}
+              {t(`notes.${mode}`, mode)}
             </button>
           ))}
         </div>
@@ -186,7 +188,7 @@ export default function NoteEditorPanel({
                   updateMarkdown(nextMarkdown);
                 }}
                 spellCheck="false"
-                placeholder="Start writing Markdown..."
+                placeholder={t('notes.editor.placeholder', 'Start writing Markdown...')}
                 className="h-full min-h-128 w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600 [scrollbar-none] [&::-webkit-scrollbar]:hidden"
               />
             </div>

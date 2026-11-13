@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { ScheduleAPI, type ScheduleItem as ScheduleItemType, type PlatformUser } from "../../../../../api/platform/api";
 import type { AuthUser } from "../../../../../types/auth/auth";
 import { useAuth } from "../../../../../context/auth/AuthContext";
@@ -6,6 +7,7 @@ import { startOfWeek, addWeeks } from 'date-fns'
 import { applyDynamicStatus } from "../../../schedulePage/schedule/scheduleUtils";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
+    const { t } = useTranslation();
     const startTime = item.start_time || item.startTime || "10:00 AM";
     const duration = item.duration || "60 Mins";
     const badgeLabel = item.badge_label || item.badgeLabel || "Upcoming";
@@ -62,7 +64,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
             </div>
             <div className="hidden sm:flex items-center gap-space-md min-w-0">
                 <span className="font-code-sm text-code-sm text-text-muted">
-                    {item.date ? new Date(item.date).toLocaleDateString() : "Today"}
+                    {item.date ? new Date(item.date).toLocaleDateString() : t("common.today", "Today")}
                 </span>
             </div>
             {(item.status === "now" || item.status === "active") ? (
@@ -72,7 +74,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                         type="button"
                     >
                         <span className="material-symbols-outlined text-headline-sm">login</span>
-                        {badgeLabel}
+                        {badgeLabel === "Upcoming" ? t("schedule.upcoming", "Upcoming") : badgeLabel === "In Progress" ? t("schedule.inProgress", "In Progress") : badgeLabel === "Finished" ? t("schedule.completed", "Finished") : badgeLabel}
                     </button>
                 </div>
             ) : (item.status === "later" || item.status === "upcoming") ? (
@@ -84,7 +86,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                 </button>
             ) : (
                 <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary/10 text-secondary shrink-0 font-medium">
-                    {badgeLabel}
+                    {badgeLabel === "Upcoming" ? t("schedule.upcoming", "Upcoming") : badgeLabel === "In Progress" ? t("schedule.inProgress", "In Progress") : badgeLabel === "Finished" ? t("schedule.completed", "Finished") : badgeLabel}
                 </span>
             )}
         </div>
@@ -98,6 +100,7 @@ interface SchedulerProps {
 }
 
 export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSchedules = [] }: SchedulerProps = {}) {
+    const { t, i18n } = useTranslation();
     const { user: authUser } = useAuth();
     const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>(() =>
         initialSchedules.map((item) => applyDynamicStatus(item))
@@ -116,7 +119,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                 setError(null);
             })
             .catch((err: unknown) => {
-                setError(err instanceof Error ? err.message : "Could not load your schedule.");
+                setError(err instanceof Error ? err.message : t("dashboard.schedule.errorLoad", "Could not load your schedule."));
             });
     };
 
@@ -157,12 +160,10 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
         return () => clearInterval(timer);
     }, []);
 
-    const [todayFormatted] = useState(() => {
-        return new Date().toLocaleDateString('en-US', {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-        });
+    const todayFormatted = new Date().toLocaleDateString(i18n.language || undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
     });
 
     const filteredList = scheduleList.filter((item) => {
@@ -205,10 +206,10 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                     </div>
                     <div>
                         <h2 className="font-headline-md text-headline-md text-text-main">
-                            Interactive Schedule
+                            {t("dashboard.schedule.title", "Interactive Schedule")}
                         </h2>
                         <span className="font-body-sm text-body-sm text-text-muted">
-                            Today • {todayFormatted}
+                            {t("dashboard.schedule.today", "Today")} • {todayFormatted}
                         </span>
                     </div>
                 </div>
@@ -221,7 +222,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">
-                        All
+                        {t("dashboard.schedule.all", "All")}
                     </button>
                     <button
                         onClick={() => setViewMode('day')}
@@ -231,7 +232,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">
-                        Today
+                        {t("dashboard.schedule.today", "Today")}
                     </button>
                     <button
                         onClick={() => setViewMode('week')}
@@ -241,14 +242,16 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">
-                        Week
+                        {t("dashboard.schedule.week", "Week")}
                     </button>
                 </div>
             </div>
 
             <div className="flex flex-col gap-space-sm">
                 {error && <p role="alert" className="text-error">{error}</p>}
-                {!error && displayedList.length === 0 && <p className="text-text-muted">No scheduled tasks yet.</p>}
+                {!error && displayedList.length === 0 && (
+                    <p className="text-text-muted">{t("dashboard.schedule.noEvents", "No scheduled tasks yet.")}</p>
+                )}
                 {displayedList.map((item) => (
                     <ScheduleItemRow key={item.id} item={item} />
                 ))}

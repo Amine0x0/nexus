@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../context/auth/AuthContext";
 import { MyWelcome } from "./dashboard/welcome";
 import { Datametric } from "./dashboard/datametric";
@@ -6,6 +7,7 @@ import { Mainsplit } from "./dashboard/mainsplit";
 import { DashboardAPI, type DashboardPayload } from "../../../api/platform/api";
 
 export function MyDashboard() {
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const [dashboardData, setDashboardData] = useState<DashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +23,7 @@ export function MyDashboard() {
       setDashboardData(data);
       setError(null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load dashboard data");
+      setError(err instanceof Error ? err.message : t("dashboard.failedLoad", "Failed to load dashboard data"));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -67,7 +69,7 @@ export function MyDashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="font-body-md text-body-md text-text-muted">Loading live dashboard metrics...</p>
+        <p className="font-body-md text-body-md text-text-muted">{t('dashboard.loadingLive')}</p>
       </div>
     );
   }
@@ -76,7 +78,7 @@ export function MyDashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-space-lg">
         <p className="font-headline-md text-headline-md text-text-muted">
-          Please sign in to view your dashboard.
+          {t('dashboard.pleaseSignIn')}
         </p>
       </div>
     );
@@ -102,7 +104,7 @@ export function MyDashboard() {
             onClick={() => loadDashboard()}
             className="font-label-sm text-label-sm underline hover:no-underline cursor-pointer"
           >
-            Retry
+            {t('dashboard.retry')}
           </button>
         </div>
       )}

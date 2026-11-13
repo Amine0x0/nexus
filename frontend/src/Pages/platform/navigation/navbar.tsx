@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { SettingsAPI, DashboardAPI, ScheduleAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
@@ -22,6 +23,7 @@ const SEARCH_TARGETS: SearchItem[] = [
 ];
 
 function SearchBar() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
@@ -83,7 +85,7 @@ function SearchBar() {
                     }}
                     onFocus={() => setIsOpen(true)}
                     className="w-full h-10 pl-10 pr-12 rounded-lg bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container transition-all"
-                    placeholder="Search roadmaps, rooms, schedules..."
+                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks... ⌘K')}
                     type="text"
                 />
                 <span className="absolute right-3 font-code-sm text-code-sm text-text-muted bg-surface-container-high px-1.5 py-0.5 rounded pointer-events-none">
@@ -567,6 +569,83 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
     </div>
 );
 
+function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
+    const { i18n } = useTranslation();
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    const languages = [
+        { code: 'en', label: 'English', flag: '🇺🇸' },
+        { code: 'fr', label: 'Français', flag: '🇫🇷' },
+        { code: 'ar', label: 'العربية', flag: '🇲🇦' },
+    ];
+
+    const currentLang = languages.find(
+        (l) => l.code === i18n.language || i18n.language?.startsWith(l.code)
+    ) || languages[0];
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSelect = (code: string) => {
+        void i18n.changeLanguage(code);
+        setIsOpen(false);
+
+        // Persist directly to backend database (PostgreSQL settings)
+        if (userTagId) {
+            void SettingsAPI.update({ language: code }, userTagId).catch((err) => {
+                console.warn('Failed to save language to backend settings:', err);
+            });
+        }
+    };
+
+    return (
+        <div ref={dropdownRef} className="relative">
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                aria-label="Change language"
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
+                title={`Language: ${currentLang.label}`}
+            >
+                <span className="text-base shrink-0">{currentLang.flag}</span>
+                <span className="hidden xl:inline font-label-md text-label-md">{currentLang.code.toUpperCase()}</span>
+                <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
+            </button>
+
+            {isOpen && (
+                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-white/10 shadow-2xl py-1 z-50 animate-fadeIn">
+                    {languages.map((l) => {
+                        const isSelected = currentLang.code === l.code;
+                        return (
+                            <button
+                                key={l.code}
+                                type="button"
+                                onClick={() => handleSelect(l.code)}
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left rtl:text-right text-xs transition-colors cursor-pointer ${
+                                    isSelected
+                                        ? 'bg-primary-container text-on-primary-container font-semibold'
+                                        : 'text-text-muted hover:bg-surface-container-high hover:text-text-main'
+                                }`}
+                            >
+                                <span className="text-base">{l.flag}</span>
+                                <span className="truncate">{l.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export function MyNavbar({
     onToggleSidebar,
     onToggleCopilot,
@@ -578,6 +657,7 @@ export function MyNavbar({
     isCopilotOpen?: boolean;
     copilotControlsId?: string;
 } = {}) {
+    const { t, i18n } = useTranslation();
     const { user, logout } = useAuth();
     const [profile, setProfile] = useState<{
         username: string;
@@ -604,6 +684,9 @@ export function MyNavbar({
                     avatarUrl: res.profile.avatarUrl || user?.avatarUrl || null,
                     roleTitle: res.profile.roleTitle || user?.role || '',
                 });
+                if (res.settings?.language) {
+                    void i18n.changeLanguage(res.settings.language);
+                }
             })
             .catch(() => {});
 
@@ -667,6 +750,9 @@ export function MyNavbar({
             <SearchBar />
 
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
+                {/* Language Switcher Dropdown */}
+                <LanguageSelectorDropdown userTagId={user?.userTagId} />
+
                 <button
                     aria-controls={copilotControlsId}
                     aria-expanded={isCopilotOpen}
@@ -675,7 +761,7 @@ export function MyNavbar({
                     onClick={onToggleCopilot}
                     type="button"
                 >
-                    <span className="hidden sm:inline font-label-md text-label-md">Copilot</span>
+                    <span className="hidden sm:inline font-label-md text-label-md">{t('nav.copilot', 'Copilot')}</span>
                 </button>
 
                 {/* Interactive Notification Menu */}
@@ -689,7 +775,7 @@ export function MyNavbar({
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">logout</span>
-                    <span className="hidden md:inline font-label-md text-label-md">Sign out</span>
+                    <span className="hidden md:inline font-label-md text-label-md">{t('nav.logout', 'Sign out')}</span>
                 </button>
             </div>
         </header>

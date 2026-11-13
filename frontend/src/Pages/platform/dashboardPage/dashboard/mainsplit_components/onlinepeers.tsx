@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { SeedUser } from '../../../../../api/platform/api';
 
 const PeersComponent = ({ user }: { user: SeedUser }) => {
+    const { t } = useTranslation();
     const avatar = user.avatar_url || user.avatarUrl;
     const initial = user.username ? user.username.charAt(0).toUpperCase() : 'P';
 
@@ -32,7 +34,7 @@ const PeersComponent = ({ user }: { user: SeedUser }) => {
             <div className="flex items-center gap-1">
                 <button
                     className="p-1.5 rounded-lg bg-surface-container-high text-secondary hover:bg-secondary hover:text-on-secondary transition-all cursor-pointer"
-                    title="Join Audio Channel"
+                    title={t('dashboard.peers.joinAudio', 'Join Audio Channel')}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">call</span>
@@ -54,23 +56,28 @@ export function Online_peers({ onlinePeers = [] }: OnlinePeersProps) {
         return !role.includes('admin') && !username.includes('admin');
     });
     const cntonline = nonAdminPeers.length;
+    const { t } = useTranslation();
 
     return (
         <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl flex flex-col gap-space-md">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-headline-sm text-secondary">group</span>
-                    <h2 className="font-headline-md text-headline-md text-text-main">Peers Online</h2>
+                    <h2 className="font-headline-md text-headline-md text-text-main">
+                        {t("dashboard.peers.title", "Peers Online")}
+                    </h2>
                 </div>
                 <span className="font-code-sm text-code-sm px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-semibold">
-                    {cntonline} Active
+                    {cntonline} {t("dashboard.peers.activeBadge", "Active")}
                 </span>
             </div>
 
             {/* Peer List */}
             {nonAdminPeers.length === 0 ? (
                 <div className="py-space-md text-center">
-                    <p className="font-body-sm text-body-sm text-text-muted">No peers currently online</p>
+                    <p className="font-body-sm text-body-sm text-text-muted">
+                        {t("dashboard.peers.noPeers", "No peers currently online")}
+                    </p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-space-sm">
@@ -86,8 +93,8 @@ export function Online_peers({ onlinePeers = [] }: OnlinePeersProps) {
                     className="w-full flex items-center justify-center gap-1 py-1.5 rounded-lg bg-surface-container-lowest text-text-muted hover:text-text-main font-label-sm text-label-sm transition-colors cursor-pointer"
                     type="button"
                 >
-                    <span>Join Live Study Rooms</span>
-                    <span className="material-symbols-outlined text-label-md">arrow_right_alt</span>
+                    <span>{t("dashboard.peers.joinRooms", "Join Live Study Rooms")}</span>
+                    <span className="material-symbols-outlined text-label-md rtl:rotate-180">arrow_right_alt</span>
                 </button>
             </div>
         </div>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 function LegalLayout({
   title,
@@ -8,6 +9,8 @@ function LegalLayout({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen bg-app text-on-surface">
       <header className="border-b border-outline-variant/30 bg-bg-surface/80 backdrop-blur-md">
@@ -17,14 +20,14 @@ function LegalLayout({
             <span className="font-headline-sm text-headline-sm font-semibold">NexusCampus</span>
           </Link>
           <Link className="text-primary hover:text-primary-fixed text-label-md" to="/auth">
-            Back to sign in
+            {t('legal.backToSignIn', 'Back to sign in')}
           </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-12">
         <h1 className="font-headline-lg text-headline-lg font-bold">{title}</h1>
-        <p className="mt-2 text-body-sm text-text-muted">Last updated: 9 November 2026</p>
+        <p className="mt-2 text-body-sm text-text-muted">{t('legal.lastUpdated', 'Last updated: 9 November 2026')}</p>
         <div className="mt-8 space-y-7 text-body-md leading-7 text-on-surface-variant">
           {children}
         </div>
@@ -47,8 +50,9 @@ function Section({ heading, children }: { heading: string; children: ReactNode }
 }
 
 export function MyPrivacyPolicy() {
+  const { t } = useTranslation();
   return (
-    <LegalLayout title="Privacy Policy">
+    <LegalLayout title={t('legal.privacyTitle', 'Privacy Policy')}>
       <p>
         This policy explains what NexusCampus collects, why it is collected, and how it is
         protected. NexusCampus is a study workspace: accounts, notes, schedules, settings and chat
@@ -139,8 +143,9 @@ export function MyPrivacyPolicy() {
 }
 
 export function MyTermsOfService() {
+  const { t } = useTranslation();
   return (
-    <LegalLayout title="Terms of Service">
+    <LegalLayout title={t('legal.termsTitle', 'Terms of Service')}>
       <p>
         These terms govern your use of NexusCampus. By creating an account or signing in, you agree
         to them. If you do not agree, do not use the service.

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ProfileFormState } from "./types";
 
 interface ProfileSectionProps {
@@ -16,6 +17,7 @@ const STATUS_OPTIONS = [
 export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -88,10 +90,10 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
         <span className="material-symbols-outlined text-primary text-2xl">account_circle</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-            Profile &amp; Identity
+            {t("settings.profile.title", "Profile & Identity")}
           </h2>
           <p className="font-body-sm text-body-sm text-text-muted">
-            Your personal information, photo, and campus status
+            {t("settings.profile.subtitle", "Your personal information, photo, and campus status")}
           </p>
         </div>
       </div>
@@ -99,7 +101,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
       {/* Avatar Image Upload Section */}
       <div className="p-4 rounded-xl bg-surface-container-high/40 border border-white/5 space-y-3">
         <label className="block font-label-md text-label-md text-text-muted">
-          Profile Photo
+          {t("settings.profile.changeAvatar", "Profile Photo")}
         </label>
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -127,7 +129,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              title="Change photo"
+              title={t("settings.profile.changePhoto", "Change photo")}
               className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white cursor-pointer"
             >
               <span className="material-symbols-outlined text-2xl">photo_camera</span>
@@ -143,7 +145,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">upload</span>
-                Upload Image
+                {t("settings.profile.upload", "Upload Image")}
               </button>
 
               {profile.avatarUrl && (
@@ -152,7 +154,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
                   onClick={handleRemovePhoto}
                   className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error/20 hover:text-error text-text-muted text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Remove Photo
+                  {t("settings.profile.remove", "Remove Photo")}
                 </button>
               )}
             </div>
@@ -166,7 +168,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             />
 
             <p className="font-body-sm text-body-sm text-text-muted text-xs">
-              JPG, PNG, or WebP. Square aspect ratio, max 5MB.
+              {t("settings.profile.fileTypes", "JPG, PNG, or WebP. Square aspect ratio, max 5MB.")}
             </p>
 
             {uploadError && (
@@ -182,26 +184,26 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block font-label-md text-label-md text-text-muted mb-1">
-            Display Username
+            {t("settings.profile.username", "Display Username")}
           </label>
           <input
             type="text"
             value={profile.username}
             onChange={(e) => onChange({ username: e.target.value })}
-            placeholder="Username"
+            placeholder={t("settings.profile.usernamePlaceholder", "Username")}
             className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
           />
         </div>
 
         <div>
           <label className="block font-label-md text-label-md text-text-muted mb-1">
-            Role Title
+            {t("settings.profile.roleTitle", "Role Title")}
           </label>
           <input
             type="text"
             value={profile.roleTitle}
             onChange={(e) => onChange({ roleTitle: e.target.value })}
-            placeholder="Role title"
+            placeholder={t("settings.profile.roleTitlePlaceholder", "Role title")}
             className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-sm text-code-sm"
           />
         </div>
@@ -209,7 +211,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
       {/* Presence Status */}
       <div>
         <label className="block font-label-md text-label-md text-text-muted mb-2">
-          Current Presence Status
+          {t("settings.profile.status", "Current Presence Status")}
         </label>
         <div className="flex flex-wrap gap-2">
           {STATUS_OPTIONS.map((st) => {
@@ -225,7 +227,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
                   }`}
               >
                 <span className={`h-2 w-2 rounded-full ${st.color}`} />
-                <span>{st.label}</span>
+                <span>{t(`settings.profile.${st.id}`, st.label)}</span>
               </button>
             );
           })}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AiCopilot } from './components/AiCopilot';
 import NoteEditorPanel from './components/NoteEditorPanel';
 import { NoteBrowser, type FileNode } from './components/NoteBrowser';
@@ -14,6 +15,7 @@ interface NotesCopilotContext {
 }
 
 export function NoteTakerPage() {
+  const { t } = useTranslation();
   const { isNotesCopilotOpen, onCloseNotesCopilot } = useOutletContext<NotesCopilotContext>();
   const { user, loading } = useAuth();
   const [debugUserTagId, setDebugUserTagId] = useState('');
@@ -100,12 +102,12 @@ export function NoteTakerPage() {
           onSubmit={handleDebugUserSubmit}
           className="w-full max-w-md rounded-xl border border-slate-800 bg-[#111625] p-6 shadow-2xl"
         >
-          <h1 className="text-lg font-semibold text-white">Study notes test user</h1>
+          <h1 className="text-lg font-semibold text-white">{t('notes.testUser', 'Study notes test user')}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            Enter a user tag that has been synchronized into the study database.
+            {t('notes.testUserDesc', 'Enter a user tag that has been synchronized into the study database.')}
           </p>
           <label className="mt-5 block text-xs font-medium uppercase tracking-wide text-slate-400" htmlFor="debug-user-tag">
-            User tag
+            {t('notes.userTag', 'User tag')}
           </label>
           <input
             id="debug-user-tag"
@@ -119,7 +121,7 @@ export function NoteTakerPage() {
             type="submit"
             className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
           >
-            Load notes
+            {t('notes.loadNotes', 'Load notes')}
           </button>
         </form>
       </main>
@@ -177,7 +179,7 @@ export function NoteTakerPage() {
       {error && (
         <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-red-500/40 bg-red-950/90 px-4 py-2 text-sm text-red-200 shadow-xl">
           {error}
-          <button className="ml-3 text-red-300 underline" onClick={() => setError(null)}>Dismiss</button>
+          <button className="ml-3 text-red-300 underline" onClick={() => setError(null)}>{t('common.dismiss', 'Dismiss')}</button>
         </div>
       )}
     </div>

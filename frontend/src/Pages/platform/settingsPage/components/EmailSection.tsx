@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 interface EmailSectionProps {
   currentEmail: string;
@@ -6,6 +7,7 @@ interface EmailSectionProps {
 }
 
 export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps) {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -51,17 +53,17 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     const cleanEmail = newEmail.trim();
 
     if (!cleanEmail) {
-      setError("Please enter a new email address.");
+      setError(t("settings.email.errEmpty"));
       return;
     }
 
     if (!validateEmail(cleanEmail)) {
-      setError("Please enter a valid email address (e.g. user@nexuscampus.io).");
+      setError(t("settings.email.errInvalid"));
       return;
     }
 
     if (cleanEmail.toLowerCase() === currentEmail?.toLowerCase()) {
-      setError("The new email must be different from your current email.");
+      setError(t("settings.email.errSame"));
       return;
     }
 
@@ -74,7 +76,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
       setCodeSent(true);
       setCountdown(60);
     } catch {
-      setError("Failed to send verification code. Please try again.");
+      setError(t("settings.email.errSendFailed"));
     } finally {
       setLoading(false);
     }
@@ -85,12 +87,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     const cleanCode = verificationCode.trim();
 
     if (!cleanCode) {
-      setError("Please enter the verification code.");
+      setError(t("settings.email.errCodeEmpty"));
       return;
     }
 
     if (cleanCode.length < 4 || cleanCode.length > 8) {
-      setError("Please enter a valid verification code.");
+      setError(t("settings.email.errCodeInvalid"));
       return;
     }
 
@@ -103,13 +105,13 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
 
       const updated = newEmail.trim();
       onEmailUpdated(updated);
-      setSuccess("Your email address has been successfully updated!");
+      setSuccess(t("settings.email.successUpdated"));
       setIsEditing(false);
       setCodeSent(false);
       setNewEmail("");
       setVerificationCode("");
     } catch {
-      setError("Invalid verification code. Please check and try again.");
+      setError(t("settings.email.errVerificationFailed"));
     } finally {
       setLoading(false);
     }
@@ -123,17 +125,17 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           <span className="material-symbols-outlined text-primary text-2xl">mail</span>
           <div>
             <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-              Email Address
+              {t("settings.email.title")}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Manage your registered email and verification
+              {t("settings.email.subtitle")}
             </p>
           </div>
         </div>
 
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-code-sm text-code-sm bg-secondary/15 text-secondary border border-secondary/30">
           <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-          Verified
+          {t("settings.email.verified")}
         </span>
       </div>
 
@@ -141,12 +143,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
       <div className="p-3.5 rounded-xl bg-surface-container-high/40 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <span className="text-xs font-label-md text-text-muted block">
-            Current Primary Email
+            {t("settings.email.currentPrimary")}
           </span>
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-text-muted text-base">alternate_email</span>
             <span className="font-body-md text-body-md text-text-main font-medium truncate">
-              {currentEmail || "No email set"}
+              {currentEmail || t("settings.email.noEmailSet")}
             </span>
           </div>
         </div>
@@ -158,7 +160,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
             className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-primary-container hover:text-on-primary-container text-text-main font-medium text-xs sm:text-sm transition-all border border-white/10 cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">edit</span>
-            Change Email
+            {t("settings.email.changeEmail")}
           </button>
         )}
       </div>
@@ -185,7 +187,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
             /* Step 1: Input New Email */
             <form onSubmit={handleSendCode} className="space-y-3">
               <label className="block font-label-md text-label-md text-text-main font-medium">
-                Enter New Email Address
+                {t("settings.email.enterNewEmail")}
               </label>
 
               <div className="relative">
@@ -199,7 +201,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                     setNewEmail(e.target.value);
                     if (error) setError(null);
                   }}
-                  placeholder="e.g. hassan.new@nexuscampus.io"
+                  placeholder={t("settings.email.placeholder")}
                   disabled={loading}
                   autoFocus
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md placeholder:text-text-muted/60"
@@ -213,7 +215,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   disabled={loading}
                   className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t("settings.email.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -223,12 +225,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {loading ? (
                     <>
                       <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                      Sending Code...
+                      {t("settings.email.sendingCode")}
                     </>
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-base">send</span>
-                      Send Verification Code
+                      {t("settings.email.sendCode")}
                     </>
                   )}
                 </button>
@@ -240,16 +242,16 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-1">
                 <div className="flex items-center gap-2 text-primary font-medium text-xs sm:text-sm">
                   <span className="material-symbols-outlined text-base">outgoing_mail</span>
-                  <span>Confirmation Code Required</span>
+                  <span>{t("settings.email.codeRequired")}</span>
                 </div>
                 <p className="text-xs text-text-muted">
-                  We've sent a verification code to <span className="font-semibold text-text-main">{newEmail}</span>. Enter it below to confirm this change.
+                  {t("settings.email.codeSentDesc")} <span className="font-semibold text-text-main">{newEmail}</span>. {t("settings.email.enterCodeBelow")}
                 </p>
               </div>
 
               <div>
                 <label className="block font-label-md text-label-md text-text-main font-medium mb-1.5">
-                  Verification Code
+                  {t("settings.email.verificationCode")}
                 </label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg">
@@ -262,7 +264,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                       setVerificationCode(e.target.value.replace(/\s+/g, ""));
                       if (error) setError(null);
                     }}
-                    placeholder="Enter 6-digit code"
+                    placeholder={t("settings.email.codePlaceholder")}
                     maxLength={8}
                     autoFocus
                     disabled={loading}
@@ -277,7 +279,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {countdown > 0 ? (
                     <span className="flex items-center gap-1 text-text-muted">
                       <span className="material-symbols-outlined text-xs">timer</span>
-                      Resend code in {countdown}s
+                      {t("settings.email.resendIn")} {countdown}s
                     </span>
                   ) : (
                     <button
@@ -287,7 +289,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                       className="text-primary hover:underline font-medium cursor-pointer inline-flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-xs">refresh</span>
-                      Resend Verification Code
+                      {t("settings.email.resendCode")}
                     </button>
                   )}
                 </div>
@@ -300,7 +302,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                     disabled={loading}
                     className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                   >
-                    Cancel
+                    {t("settings.email.cancel")}
                   </button>
                   <button
                     type="submit"
@@ -310,12 +312,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                     {loading ? (
                       <>
                         <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                        Verifying...
+                        {t("settings.email.verifying")}
                       </>
                     ) : (
                       <>
                         <span className="material-symbols-outlined text-base">verified</span>
-                        Verify &amp; Confirm
+                        {t("settings.email.verifyAndConfirm")}
                       </>
                     )}
                   </button>

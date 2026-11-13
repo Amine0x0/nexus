@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../context/auth/AuthContext";
 import { SettingsAPI, type UserSettingsPayload } from "../../../api/platform/api";
 import { SettingsHeader } from "./components/SettingsHeader";
@@ -19,6 +20,7 @@ const DEFAULT_SETTINGS: SettingsFormState = {
 
 export function MySettings() {
   const { user, refresh } = useAuth();
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -109,12 +111,15 @@ export function MySettings() {
               (data.settings as any).notifications ??
               prev.appNotifications,
           }));
+          if (data.settings.language && data.settings.language !== i18n.language) {
+            void i18n.changeLanguage(data.settings.language);
+          }
         }
       } catch (err) {
         console.error("Error loading settings:", err);
         if (isMounted) {
           setLoadError(
-            err instanceof Error ? err.message : "Could not load your saved settings."
+            err instanceof Error ? err.message : t("common.error")
           );
         }
       } finally {
@@ -158,11 +163,11 @@ export function MySettings() {
         })
       );
 
-      showToast("Settings and profile successfully saved!");
+      showToast(t("common.saved"));
     } catch (err) {
       console.error("Error saving settings:", err);
       showToast(
-        err instanceof Error ? `Could not save settings: ${err.message}` : "Could not save settings."
+        err instanceof Error ? `${t("common.error")}: ${err.message}` : t("common.error")
       );
     } finally {
       setSaving(false);
@@ -206,6 +211,7 @@ export function MySettings() {
             {/* Language & Region */}
             <LanguageSection
               language={settings.language}
+              userTagId={user?.userTagId || profile.userTag}
               onChangeLanguage={(language) =>
                 setSettings((prev) => ({ ...prev, language }))
               }

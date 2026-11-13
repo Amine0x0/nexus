@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { emojiGroups, placeholderUser } from './data/placeholders.js';
 import { ApiError, chatApi, getUserTag, setUserTag, TAG_KEY } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
@@ -16,11 +17,11 @@ const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
 const roomIcon = room => room?.type === 'DM' ? 'alternate_email' : room?.type === 'VOICE' ? 'headset_mic' : 'tag';
 const roomLabel = room => room?.type === 'DM' ? room.name : `#${room?.name}`;
 const shortTime = date => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const dayLabel = date => {
+const dayLabel = (date, t) => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    if (date.toDateString() === new Date().toDateString()) return 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    if (date.toDateString() === new Date().toDateString()) return t ? t('common.today', 'Today') : 'Today';
+    if (date.toDateString() === yesterday.toDateString()) return t ? t('common.yesterday', 'Yesterday') : 'Yesterday';
     return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
 };
 const formatSize = bytes => bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
@@ -228,20 +229,22 @@ function Modal({ title, onClose, wide = false, children }) {
 // ===== rich text: **bold** *italic* ~~strike~~ `code` ```block``` ||spoiler|| and links =====
 
 function Spoiler({ children }) {
+    const { t } = useTranslation();
     const [shown, setShown] = useState(false);
-    return <span role="button" tabIndex={0} title={shown ? undefined : 'Click to reveal'} onClick={() => setShown(true)} onKeyDown={event => event.key === 'Enter' && setShown(true)}
+    return <span role="button" tabIndex={0} title={shown ? undefined : t('chat.message.clickToReveal', 'Click to reveal')} onClick={() => setShown(true)} onKeyDown={event => event.key === 'Enter' && setShown(true)}
         className={cx('rounded px-0.5 transition-colors', shown ? 'bg-highest/60' : 'cursor-pointer bg-highest text-transparent select-none')}>
         {children}
     </span>;
 }
 
 function CodeBlock({ lang, code }) {
+    const { t } = useTranslation();
     const [copied, copy] = useCopy();
     return <div className="my-1.5 max-w-full overflow-hidden rounded-lg border border-border">
         <div className="flex items-center justify-between bg-high px-3 py-1 font-mono text-2xs text-muted">
             <span>{lang || 'code'}</span>
             <button type="button" onClick={() => copy(code)} className="inline-flex items-center gap-1 hover:text-text">
-                <Icon size={14}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? 'Copied' : 'Copy'}
+                <Icon size={14}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied', 'Copied') : t('chat.dialogs.copy', 'Copy')}
             </button>
         </div>
         <pre className="overflow-x-auto bg-lowest p-3 font-mono text-[13px] leading-5 text-on-surface"><code>{code}</code></pre>
@@ -292,6 +295,7 @@ const RECENT_KEY = 'chat.recentEmojis';
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) ?? []; } catch { return []; } };
 
 function EmojiPicker({ onPick, className = '' }) {
+    const { t } = useTranslation();
     const [recent, setRecent] = useState(readRecent);
     const groups = recent.length ? { Recent: recent, ...emojiGroups } : emojiGroups;
     const [group, setGroup] = useState(Object.keys(groups)[0]);
@@ -304,13 +308,13 @@ function EmojiPicker({ onPick, className = '' }) {
     return <div className={cx('absolute z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-highest p-2 shadow-2xl ring-1 ring-border', className)}>
         <div className="mb-1 flex gap-0.5 border-b border-border pb-1">
             {Object.entries(groups).map(([name, list]) => (
-                <button type="button" key={name} title={name} onClick={() => setGroup(name)}
+                <button type="button" key={name} title={name === 'Recent' ? t('common.recent', 'Recent') : name} onClick={() => setGroup(name)}
                     className={cx('grid size-8 place-items-center rounded-md text-lg transition', group === name ? 'bg-high' : 'opacity-50 hover:opacity-100')}>
                     {name === 'Recent' ? <Icon size={18}>schedule</Icon> : list[0]}
                 </button>
             ))}
         </div>
-        <p className="px-1 pb-1 text-2xs font-semibold text-muted">{group}</p>
+        <p className="px-1 pb-1 text-2xs font-semibold text-muted">{group === 'Recent' ? t('common.recent', 'Recent') : group}</p>
         <div className="grid max-h-48 grid-cols-8 gap-0.5 overflow-y-auto">
             {(groups[group] ?? []).map(emoji => (
                 <button type="button" key={emoji} onClick={() => pick(emoji)} className="grid size-8 place-items-center rounded-md text-xl hover:bg-high">{emoji}</button>
@@ -322,17 +326,19 @@ function EmojiPicker({ onPick, className = '' }) {
 // ===== reference layout pieces (shared with the other NexusCampus pages, not rendered here) =====
 
 function TopBar({ user, onToggleSidebar }) {
+    const { t } = useTranslation();
     return <header id="topbar">
-        <div className="topbar__brand"><button className="icon-btn" aria-label="Toggle sidebar" onClick={onToggleSidebar}><Icon>menu_open</Icon></button><strong>NexusCampus</strong></div>
-        <div id="topbar-search"><Icon>search</Icon><input aria-label="Search" placeholder="Search roadmaps, rooms, security logs..." /></div>
-        <div className="topbar__actions"><button className="copilot-button"><Icon>auto_awesome</Icon><span>Copilot</span></button><button className="icon-btn" aria-label="Notifications"><Icon>notifications</Icon></button><Avatar user={user} size={32} /><div className="topbar__user"><b>{user.username}</b><span>{user.roleTitle}</span></div></div>
+        <div className="topbar__brand"><button className="icon-btn" aria-label={t('nav.toggleSidebar', 'Toggle sidebar')} onClick={onToggleSidebar}><Icon>menu_open</Icon></button><strong>NexusCampus</strong></div>
+        <div id="topbar-search"><Icon>search</Icon><input aria-label={t('common.search', 'Search')} placeholder={t('nav.searchPlaceholder', 'Search roadmaps, rooms, schedules...')} /></div>
+        <div className="topbar__actions"><button className="copilot-button"><Icon>auto_awesome</Icon><span>{t('nav.copilot', 'Copilot')}</span></button><button className="icon-btn" aria-label={t('nav.notifications', 'Notifications')}><Icon>notifications</Icon></button><Avatar user={user} size={32} /><div className="topbar__user"><b>{user.username}</b><span>{user.roleTitle}</span></div></div>
     </header>;
 }
 
 function Sidebar({ collapsed }) {
-    const links = ['Dashboard', 'AI Roadmap & Tracks', 'Notes & AI Studio', 'Live Study Rooms', 'Schedule Planner', 'SOC & Fail2ban', 'IP Blacklist & Access', 'About'];
+    const { t } = useTranslation();
+    const links = [t('nav.dashboard', 'Dashboard'), t('nav.roadmap', 'AI Roadmap & Tracks'), t('nav.notes', 'Notes & AI Studio'), t('nav.studyRooms', 'Live Study Rooms'), t('nav.schedule', 'Schedule'), 'SOC & Fail2ban', 'IP Blacklist & Access', 'About'];
     return <aside id="app-sidebar" className={collapsed ? 'is-collapsed' : ''}>
-        <nav><p className="nav-heading">Navigation</p>{links.map(link => <a href="#" className={link === 'Live Study Rooms' ? 'is-current' : ''} key={link}>{link}</a>)}</nav><nav><a href="#">Settings</a><a href="#">Help &amp; Docs</a></nav>
+        <nav><p className="nav-heading">{t('nav.navigation', 'Navigation')}</p>{links.map(link => <a href="#" className={link === t('nav.studyRooms', 'Live Study Rooms') ? 'is-current' : ''} key={link}>{link}</a>)}</nav><nav><a href="#">{t('nav.settings', 'Settings')}</a><a href="#">{t('nav.help', 'Help & Docs')}</a></nav>
     </aside>;
 }
 
@@ -341,6 +347,7 @@ function Sidebar({ collapsed }) {
 const railAction = 'grid size-12 place-items-center rounded-full bg-cont text-secondary transition-all hover:rounded-xl hover:bg-secondary hover:text-on-secondary';
 
 function CollectiveRail({ collectives = [], activeId, meId, onSelect, onCreate, onJoin }) {
+    const { t } = useTranslation();
     return <ul className="flex w-18 flex-none flex-col items-center gap-2 overflow-y-auto bg-rail py-3">
         {collectives.map(c => (
             <li key={c.id} className="relative">
@@ -351,16 +358,16 @@ function CollectiveRail({ collectives = [], activeId, meId, onSelect, onCreate, 
                     {!c.iconUrl && c.name[0]}
                 </button>
                 {/* the owner sees at a glance that nobody else can join */}
-                {c.ownerId === meId && isFull(c) && <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2"><Pill tone="bad">Full</Pill></span>}
+                {c.ownerId === meId && isFull(c) && <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2"><Pill tone="bad">{t('chat.rail.full', 'Full')}</Pill></span>}
             </li>
         ))}
         <li className="mt-auto">
-            <button type="button" title="Join with code" aria-label="Join with code" onClick={onJoin} className={railAction}>
+            <button type="button" title={t('chat.rail.joinWithCode', 'Join with code')} aria-label={t('chat.rail.joinWithCode', 'Join with code')} onClick={onJoin} className={railAction}>
                 <Icon>key</Icon>
             </button>
         </li>
         <li>
-            <button type="button" title="Create collective" aria-label="Create collective" onClick={onCreate} className={railAction}>
+            <button type="button" title={t('chat.rail.createCollective', 'Create collective')} aria-label={t('chat.rail.createCollective', 'Create collective')} onClick={onCreate} className={railAction}>
                 <Icon>add</Icon>
             </button>
         </li>
@@ -373,6 +380,7 @@ const isFull = c => c.memberCount >= c.maxMembers;
 
 // name, "14/20 members" and a menu; owner-only items only for the owner
 function CollectiveHeader({ collective, isOwner, room, onAction }) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const menuRef = useRef(null);
     useClickOutside(menuRef, () => setOpen(false), open);
@@ -387,22 +395,23 @@ function CollectiveHeader({ collective, isOwner, room, onAction }) {
     return <div ref={menuRef} className="relative flex h-12 flex-none items-center gap-2 border-b border-border px-3">
         <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-text">{collective.name}</span>
-            <span className="block text-2xs text-muted">{collective.memberCount}/{collective.maxMembers} members</span>
+            <span className="block text-2xs text-muted">{t('chat.collective.membersCount', { current: collective.memberCount, max: collective.maxMembers, defaultValue: `${collective.memberCount}/${collective.maxMembers} members` })}</span>
         </span>
-        <IconButton icon="more_vert" title="Collective menu" active={open} onClick={() => setOpen(v => !v)} />
+        <IconButton icon="more_vert" title={t('chat.collective.menu', 'Collective menu')} active={open} onClick={() => setOpen(v => !v)} />
         {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 shadow-2xl ring-1 ring-border">
-            {item('invite', 'person_add', 'Invite people', full ? { disabled: true, hint: `Collective is full (${collective.memberCount}/${collective.maxMembers})` } : {})}
-            {isOwner && item('create-room', 'add_circle', 'Create room')}
-            {isOwner && room && room.type !== 'DM' && item('delete-room', 'delete', `Delete #${room.name}`, { danger: true })}
+            {item('invite', 'person_add', t('chat.collective.invitePeople', 'Invite people'), full ? { disabled: true, hint: t('chat.collective.isFull', { current: collective.memberCount, max: collective.maxMembers, defaultValue: `Collective is full (${collective.memberCount}/${collective.maxMembers})` }) } : {})}
+            {isOwner && item('create-room', 'add_circle', t('chat.collective.createRoom', 'Create room'))}
+            {isOwner && room && room.type !== 'DM' && item('delete-room', 'delete', t('chat.collective.deleteRoom', { name: room.name, defaultValue: `Delete #${room.name}` }), { danger: true })}
             {isOwner
-                ? item('delete-collective', 'delete_forever', 'Delete collective', { danger: true })
-                : item('leave', 'logout', 'Leave collective', { danger: true })}
+                ? item('delete-collective', 'delete_forever', t('chat.collective.deleteCollective', 'Delete collective'), { danger: true })
+                : item('leave', 'logout', t('chat.collective.leaveCollective', 'Leave collective'), { danger: true })}
         </div>}
     </div>;
 }
 
 // a dialog with one action; a refusal from the server shows inline, under the form
 function ActionDialog({ title, action, tone = 'primary', disabled = false, onSubmit, onClose, children }) {
+    const { t } = useTranslation();
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const submit = async event => {
@@ -418,7 +427,7 @@ function ActionDialog({ title, action, tone = 'primary', disabled = false, onSub
             {children}
             {error && <Refusal>{error}</Refusal>}
             <div className="mt-4 flex justify-end gap-2">
-                <Button type="button" tone="ghost" onClick={onClose}>Cancel</Button>
+                <Button type="button" tone="ghost" onClick={onClose}>{t('common.cancel', 'Cancel')}</Button>
                 <Button type="submit" tone={tone} disabled={busy || disabled}>{action}</Button>
             </div>
         </form>
@@ -434,6 +443,7 @@ function Field({ label, children }) {
 
 // any member makes a code to share; a full collective gets the server's refusal inline
 function InviteDialog({ collective, onClose }) {
+    const { t } = useTranslation();
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
     const [copied, copy] = useCopy();
@@ -441,18 +451,18 @@ function InviteDialog({ collective, onClose }) {
         chatApi.createInvite(collective.id).then(result => setCode(result.code))
             .catch(err => setError(errorText(err, 'The invite code could not be made')));
     }, [collective.id]);
-    return <Modal title="Invite people" onClose={onClose}>
+    return <Modal title={t('chat.collective.invitePeople', 'Invite people')} onClose={onClose}>
         <div className="p-5">
-            <h3 className="text-base font-bold text-text">Invite people to {collective.name}</h3>
-            <p className="mt-1 text-sm text-muted">Share this code. Whoever has it can join with "Join with code".</p>
+            <h3 className="text-base font-bold text-text">{t('chat.dialogs.inviteTitle', { name: collective.name, defaultValue: `Invite people to ${collective.name}` })}</h3>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.inviteDesc', 'Share this code. Whoever has it can join with "Join with code".')}</p>
             {error
                 ? <Refusal>{error}</Refusal>
                 : <div className="mt-3 flex items-center gap-2">
-                    <code aria-label="Invite code" className="min-w-0 flex-1 truncate rounded-lg bg-lowest px-3 py-2 font-mono text-sm text-text ring-1 ring-border">{code || '…'}</code>
-                    <Button disabled={!code} onClick={() => copy(code)}><Icon size={16}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? 'Copied' : 'Copy'}</Button>
+                    <code aria-label={t('chat.dialogs.inviteCode', 'Invite code')} className="min-w-0 flex-1 truncate rounded-lg bg-lowest px-3 py-2 font-mono text-sm text-text ring-1 ring-border">{code || '…'}</code>
+                    <Button disabled={!code} onClick={() => copy(code)}><Icon size={16}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied', 'Copied') : t('chat.dialogs.copy', 'Copy')}</Button>
                 </div>}
             <div className="mt-4 flex justify-end">
-                <Button tone="ghost" onClick={onClose}>Close</Button>
+                <Button tone="ghost" onClick={onClose}>{t('common.close', 'Close')}</Button>
             </div>
         </div>
     </Modal>;
@@ -511,13 +521,15 @@ function Tab({ active, onClick, children }) {
 }
 
 function SettingRow({ label, children }) {
-    return <label className="flex cursor-not-allowed items-center justify-between gap-3 py-2 text-sm text-muted" title="Coming soon">
-        <span className="flex items-center gap-2 whitespace-nowrap">{label} <Pill>soon</Pill></span>
+    const { t } = useTranslation();
+    return <label className="flex cursor-not-allowed items-center justify-between gap-3 py-2 text-sm text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}>
+        <span className="flex items-center gap-2 whitespace-nowrap">{label} <Pill>{t('chat.dialogs.soon', 'soon')}</Pill></span>
         {children}
     </label>;
 }
 
 function ProfilePanel({ user, onStatusChange }) {
+    const { t } = useTranslation();
     const [settings, setSettings] = useState({ notifications: true, volume: 80, theme: 'dark' });
     const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
 
@@ -525,24 +537,24 @@ function ProfilePanel({ user, onStatusChange }) {
         <div className="flex flex-col items-center gap-1 rounded-xl border border-primary/15 bg-linear-to-br from-primary/10 to-lowest/10 p-4 text-center">
             <Avatar user={user} size={64} status={user.status || 'online'} />
             <p className="mt-2 font-semibold text-text">{user.username}</p>
-            <select value={user.status || 'online'} onChange={event => onStatusChange?.(event.target.value)} aria-label="Status" className={cx(inputClass, 'my-2 py-1.5')}>
-                {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            <select value={user.status || 'online'} onChange={event => onStatusChange?.(event.target.value)} aria-label={t('settings.status', 'Status')} className={cx(inputClass, 'my-2 py-1.5')}>
+                {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(`chat.status.${value}`, label)}</option>)}
             </select>
-            <strong className="text-[13px] text-text">{user.roleTitle || 'Community member'}</strong>
-            <small className="text-muted">{user.currentActivity || 'Ready to connect'}</small>
+            <strong className="text-[13px] text-text">{user.roleTitle || t('chat.channels.communityMember', 'Community member')}</strong>
+            <small className="text-muted">{user.currentActivity || t('chat.channels.readyToConnect', 'Ready to connect')}</small>
         </div>
 
         <div className="px-1">
-            <SettingRow label="Notifications">
+            <SettingRow label={t('chat.channels.notifications', 'Notifications')}>
                 <input type="checkbox" disabled checked={settings.notifications} onChange={event => update('notifications', event.target.checked)} className="accent-primary-c" />
             </SettingRow>
-            <SettingRow label={`Volume ${settings.volume}`}>
+            <SettingRow label={t('chat.channels.volume', { volume: settings.volume, defaultValue: `Volume ${settings.volume}` })}>
                 <input type="range" disabled min="0" max="100" value={settings.volume} onChange={event => update('volume', +event.target.value)} className="w-24 accent-primary-c" />
             </SettingRow>
-            <SettingRow label="Theme">
+            <SettingRow label={t('chat.channels.theme', 'Theme')}>
                 <select disabled value={settings.theme} onChange={event => update('theme', event.target.value)} className="rounded-md bg-lowest px-2 py-1 text-xs ring-1 ring-border">
-                    <option value="dark">Dark</option>
-                    <option value="light">Light</option>
+                    <option value="dark">{t('chat.channels.themeDark', 'Dark')}</option>
+                    <option value="light">{t('chat.channels.themeLight', 'Light')}</option>
                 </select>
             </SettingRow>
         </div>
@@ -550,6 +562,7 @@ function ProfilePanel({ user, onStatusChange }) {
 }
 
 function ChannelPanel({ header, user, rooms = [], contacts = [], activeRoom, unread = {}, drafts = {}, hidden, onToggle, onSelectRoom, onSelectContact, onStatusChange }) {
+    const { t } = useTranslation();
     const [tab, setTab] = useState('rooms');   // 'rooms' | 'contacts'
     const [showProfile, setShowProfile] = useState(false);
     const pickTab = t => { setTab(t); setShowProfile(false); };
@@ -558,9 +571,9 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], activeRoom, unr
     return <aside hidden={hidden} className="flex h-full w-64 flex-col bg-low">
         {header}
         <div className="flex h-14 flex-none items-center border-b border-border" role="tablist">
-            <Tab active={!showProfile && tab === 'rooms'} onClick={() => pickTab('rooms')}>Rooms</Tab>
-            <Tab active={!showProfile && tab === 'contacts'} onClick={() => pickTab('contacts')}>Contacts <Badge count={unreadDms(contacts)} /></Tab>
-            <span className="px-2"><IconButton icon="left_panel_close" title="Hide rooms and contacts" onClick={onToggle} /></span>
+            <Tab active={!showProfile && tab === 'rooms'} onClick={() => pickTab('rooms')}>{t('chat.channels.rooms', 'Rooms')}</Tab>
+            <Tab active={!showProfile && tab === 'contacts'} onClick={() => pickTab('contacts')}>{t('chat.channels.contacts', 'Contacts')} <Badge count={unreadDms(contacts)} /></Tab>
+            <span className="px-2"><IconButton icon="left_panel_close" title={t('chat.channels.hideRooms', 'Hide rooms and contacts')} onClick={onToggle} /></span>
         </div>
 
         <div role="tabpanel" className="flex flex-1 flex-col gap-1.5 overflow-y-auto p-2">
@@ -569,22 +582,22 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], activeRoom, unr
                 : tab === 'rooms'
                     ? rooms.length
                         ? rooms.map(r => <RoomCard key={r.id} room={r} active={r.id === activeRoom} unread={unread[r.id]} draft={drafts[r.id]} onClick={() => onSelectRoom?.(r.id)} />)
-                        : <EmptyState icon="meeting_room">No rooms in this collective yet.</EmptyState>
+                        : <EmptyState icon="meeting_room">{t('chat.channels.noRooms', 'No rooms in this collective yet.')}</EmptyState>
                     : contacts.length
                         ? contacts.map(c => <ContactRow key={c.id} contact={c} active={c.channelId === activeRoom} draft={drafts[c.channelId]} onClick={() => onSelectContact?.(c)} />)
-                        : <EmptyState icon="person_search">No contacts yet. Open someone's profile from the roster and add them as a friend.</EmptyState>}
+                        : <EmptyState icon="person_search">{t('chat.channels.noContacts', "No contacts yet. Open someone's profile from the roster and add them as a friend.")}</EmptyState>}
         </div>
 
         <div className="flex h-14 flex-none items-center gap-2 bg-lowest px-3">
-            <button className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left hover:bg-low" onClick={toggleProfile} title="Profile and settings">
+            <button className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left hover:bg-low" onClick={toggleProfile} title={t('chat.channels.profileAndSettings', 'Profile and settings')}>
                 <Avatar user={user} size={32} status={user.status || 'online'} />
                 <span className="min-w-0">
                     <span className="block truncate text-[13px] font-semibold text-text">{user.username}</span>
-                    <span className="block text-2xs text-muted">{statusLabels[user.status] ?? 'Online'}</span>
+                    <span className="block text-2xs text-muted">{statusLabels[user.status] ?? t('chat.status.online', 'Online')}</span>
                 </span>
             </button>
-            <IconButton icon="mic" title="Mute microphone" soon />
-            <IconButton icon="settings" title="Settings" active={showProfile} onClick={toggleProfile} />
+            <IconButton icon="mic" title={t('chat.channels.muteMic', 'Mute microphone')} soon />
+            <IconButton icon="settings" title={t('chat.channels.settings', 'Settings')} active={showProfile} onClick={toggleProfile} />
         </div>
     </aside>;
 }
@@ -600,25 +613,26 @@ const connection = {
 };
 
 function StageHeader({ room, partner, status, channelsOpen, membersOpen, searchOpen, onChannels, onSearch, onMembers }) {
+    const { t } = useTranslation();
     const live = connection[status] ?? connection.closed;
     return <header className="flex h-14 flex-none items-center gap-2 border-b border-border px-3">
-        {!channelsOpen && <IconButton icon="left_panel_open" title="Show rooms and contacts" onClick={onChannels} />}
+        {!channelsOpen && <IconButton icon="left_panel_open" title={t('chat.channels.showRooms', 'Show rooms and contacts')} onClick={onChannels} />}
         {partner
             ? <Avatar user={partner} size={32} status={partner.status ?? 'offline'} />
             : <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><Icon>{roomIcon(room)}</Icon></span>}
         <div className="min-w-0 flex-1 leading-tight">
             <div className="flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-[15px] font-bold text-text">{room ? room.name : 'Select a room'}</h1>
+                <h1 className="truncate text-[15px] font-bold text-text">{room ? room.name : t('chat.stage.selectRoom', 'Select a room')}</h1>
                 {/* <Pill tone={live.tone}><i className={cx('size-1.5 rounded-full bg-current', status === 'ready' && 'animate-pulse-dot')} />{live.label}</Pill> */}
             </div>
             <p className="truncate text-xs text-muted">
-                {partner ? `${statusLabels[partner.status] ?? 'Offline'} · ${partner.roleTitle || 'Direct message'}` : room ? room.topic : 'Pick a room to start chatting'}
+                {partner ? `${statusLabels[partner.status] ?? t('chat.status.offline', 'Offline')} · ${partner.roleTitle || t('chat.stage.directMessage', 'Direct message')}` : room ? room.topic : t('chat.stage.pickRoom', 'Pick a room to start chatting')}
             </p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-            <IconButton icon="search" title="Search messages" active={searchOpen} onClick={onSearch} />
-            {room && room.type !== 'DM' && <IconButton icon="headset_mic" title="Start huddle" soon />}
-            <IconButton icon="group" title="Members" active={membersOpen} onClick={onMembers} />
+            <IconButton icon="search" title={t('chat.stage.searchMessages', 'Search messages')} active={searchOpen} onClick={onSearch} />
+            {room && room.type !== 'DM' && <IconButton icon="headset_mic" title={t('chat.stage.startHuddle', 'Start huddle')} soon />}
+            <IconButton icon="group" title={t('chat.stage.members', 'Members')} active={membersOpen} onClick={onMembers} />
             {/* <span className="hidden sm:inline-grid"><IconButton icon="more_vert" title="More" soon /></span> */}
         </div>
     </header>;
@@ -666,6 +680,7 @@ function Attachments({ items = [], onPreview, onLoad }) {
 }
 
 function EditBox({ initial, onSave, onCancel }) {
+    const { t } = useTranslation();
     const [value, setValue] = useState(initial);
     const save = () => { if (value.trim()) onSave(value.trim()); };
     const onKeyDown = event => {
@@ -675,9 +690,9 @@ function EditBox({ initial, onSave, onCancel }) {
     return <div className="mt-1">
         <textarea autoFocus value={value} onChange={event => setValue(event.target.value)} onKeyDown={onKeyDown}
             onFocus={event => event.target.setSelectionRange(value.length, value.length)}
-            rows={Math.min(8, value.split('\n').length + 1)} aria-label="Edit message" className={cx(inputClass, 'resize-none text-base sm:text-[15px]')} />
+            rows={Math.min(8, value.split('\n').length + 1)} aria-label={t('chat.message.editMessage', 'Edit message')} className={cx(inputClass, 'resize-none text-base sm:text-[15px]')} />
         <p className="mt-1 text-2xs text-muted">
-            escape to <button type="button" className="text-primary hover:underline" onClick={onCancel}>cancel</button> · enter to <button type="button" className="text-primary hover:underline" onClick={save}>save</button>
+            {t('chat.composer.escapeTo', 'escape to')} <button type="button" className="text-primary hover:underline" onClick={onCancel}>{t('common.cancel', 'cancel')}</button> · {t('chat.composer.enterTo', 'enter to')} <button type="button" className="text-primary hover:underline" onClick={save}>{t('common.save', 'save')}</button>
         </p>
     </div>;
 }
@@ -688,6 +703,7 @@ const sameAuthor = (previous, message) => previous && !message.replyTo
     && new Date(message.createdAt) - new Date(previous.createdAt) < 5 * 60_000;
 
 function Message({ message, grouped, me, editing, flash, replyLoaded, actions }) {
+    const { t } = useTranslation();
     const mine = message.senderId === me;
     const [picking, setPicking] = useState(false);
     const [copied, copy] = useCopy();
@@ -705,7 +721,7 @@ function Message({ message, grouped, me, editing, flash, replyLoaded, actions })
         <div className="min-w-0 flex-1">
             {/* replyTo is null once the original is deleted; an original not loaded yet cannot be jumped to */}
             {message.replyTo && <button type="button" onClick={() => actions.jumpTo(message.replyTo.id)} disabled={!replyLoaded}
-                title={replyLoaded ? 'Jump to the original message' : 'Original message is not loaded — scroll up to load it'}
+                title={replyLoaded ? t('chat.message.jumpOriginal', 'Jump to the original message') : t('chat.message.notLoaded', 'Original message is not loaded — scroll up to load it')}
                 className="mb-0.5 flex max-w-full items-center gap-1.5 text-xs text-muted enabled:hover:text-text disabled:cursor-default">
                 <Icon size={14}>reply</Icon>
                 <strong className="shrink-0 font-semibold text-subtle">{message.replyTo.senderName}</strong>
@@ -727,7 +743,7 @@ function Message({ message, grouped, me, editing, flash, replyLoaded, actions })
                         {message.reactions.map(r => {
                             // the backend sends who reacted; "mine" and the count are worked out here
                             const reacted = r.userIds.includes(me);
-                            return <button type="button" key={r.emoji} onClick={() => actions.react(message, r.emoji)} title={reacted ? 'Remove your reaction' : 'React too'}
+                            return <button type="button" key={r.emoji} onClick={() => actions.react(message, r.emoji)} title={reacted ? t('chat.message.removeReaction', 'Remove your reaction') : t('chat.message.reactToo', 'React too')}
                                 className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ring-1 transition-colors',
                                     reacted ? 'bg-primary-c/20 text-primary ring-primary-c' : 'bg-cont text-muted ring-border hover:ring-muted')}>
                                 <span className="text-sm">{r.emoji}</span>{r.userIds.length}
@@ -741,23 +757,25 @@ function Message({ message, grouped, me, editing, flash, replyLoaded, actions })
         {!editing && <div ref={toolsRef}
             className={cx('absolute -top-4 right-3 z-10 flex items-center rounded-lg bg-cont p-0.5 shadow-lg ring-1 ring-border transition-opacity',
                 picking ? 'opacity-100' : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100')}>
-            <IconButton icon="add_reaction" title="Add reaction" active={picking} onClick={() => setPicking(v => !v)} />
-            <IconButton icon="reply" title="Reply" onClick={() => actions.reply(message)} />
-            {message.message && <IconButton icon={copied ? 'check' : 'content_copy'} title={copied ? 'Copied' : 'Copy text'} onClick={() => copy(message.message)} />}
-            {mine && <IconButton icon="edit" title="Edit" onClick={() => actions.startEdit(message)} />}
-            {mine && <IconButton icon="delete" title="Delete" danger onClick={() => actions.askDelete(message)} />}
+            <IconButton icon="add_reaction" title={t('chat.message.addReaction', 'Add reaction')} active={picking} onClick={() => setPicking(v => !v)} />
+            <IconButton icon="reply" title={t('chat.message.reply', 'Reply')} onClick={() => actions.reply(message)} />
+            {message.message && <IconButton icon={copied ? 'check' : 'content_copy'} title={copied ? t('chat.message.copied', 'Copied') : t('chat.message.copyText', 'Copy text')} onClick={() => copy(message.message)} />}
+            {mine && <IconButton icon="edit" title={t('chat.message.edit', 'Edit')} onClick={() => actions.startEdit(message)} />}
+            {mine && <IconButton icon="delete" title={t('chat.message.delete', 'Delete')} danger onClick={() => actions.askDelete(message)} />}
             {picking && <EmojiPicker className="top-full right-0 mt-1" onPick={emoji => { setPicking(false); actions.react(message, emoji); }} />}
         </div>}
     </article>;
 }
 
 function DaySeparator({ date }) {
+    const { t } = useTranslation();
     return <div className="mx-3 mt-5 mb-1 flex items-center gap-3 text-2xs font-semibold text-muted">
-        <span className="h-px flex-1 bg-border" />{dayLabel(date)}<span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" />{dayLabel(date, t)}<span className="h-px flex-1 bg-border" />
     </div>;
 }
 
 function MessageArea({ room, messages, search, me, editingId, hasMore, loadingOlder, actions }) {
+    const { t } = useTranslation();
     const list = useRef(null);
     const atBottom = useRef(true);
     const lastCount = useRef(0);
@@ -819,11 +837,11 @@ function MessageArea({ room, messages, search, me, editingId, hasMore, loadingOl
 
     return <div className="relative min-h-0 flex-1">
         <div ref={list} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-1 pt-3 pb-4 sm:px-2" role="log" aria-live="polite">
-            {room && hasMore && <p className="px-3 py-3 text-center text-2xs text-muted">{loadingOlder ? 'Loading older messages…' : 'Scroll up for older messages'}</p>}
+            {room && hasMore && <p className="px-3 py-3 text-center text-2xs text-muted">{loadingOlder ? t('chat.stage.loadingOlder', 'Loading older messages…') : t('chat.stage.scrollForOlder', 'Scroll up for older messages')}</p>}
             {room && !hasMore && <div className="mb-2 border-b border-border px-3 pt-4 pb-4">
                 <div className="mb-3 grid size-16 place-items-center rounded-full bg-primary/15 text-primary"><Icon size={36}>{roomIcon(room)}</Icon></div>
-                <h2 className="text-2xl font-bold break-words text-text">Welcome to {roomLabel(room)}</h2>
-                <p className="mt-1 max-w-xl text-sm text-muted">{room.type === 'DM' ? `This is the start of your conversation with ${room.name}.` : room.topic || 'This is the start of the room.'}</p>
+                <h2 className="text-2xl font-bold break-words text-text">{t('chat.stage.welcomeTo', { room: roomLabel(room), defaultValue: `Welcome to ${roomLabel(room)}` })}</h2>
+                <p className="mt-1 max-w-xl text-sm text-muted">{room.type === 'DM' ? t('chat.stage.dmStart', { name: room.name, defaultValue: `This is the start of your conversation with ${room.name}.` }) : room.topic || t('chat.stage.roomStart', 'This is the start of the room.')}</p>
             </div>}
             {visible.length
                 ? visible.map((message, index) => {
@@ -837,20 +855,21 @@ function MessageArea({ room, messages, search, me, editingId, hasMore, loadingOl
                             replyLoaded={!!message.replyTo && loadedIds.has(message.replyTo.id)} actions={messageActions} />
                     </Fragment>;
                 })
-                : <EmptyState icon="forum">{search ? 'No messages match your search.' : room ? 'No messages yet. Say hello.' : 'Pick a room to see its messages.'}</EmptyState>}
+                : <EmptyState icon="forum">{search ? t('chat.stage.noMessagesSearch', 'No messages match your search.') : room ? t('chat.stage.noMessagesYet', 'No messages yet. Say hello.') : t('chat.stage.pickRoom', 'Pick a room to see its messages.')}</EmptyState>}
         </div>
         {showJump && <button type="button" onClick={() => toBottom(true)}
             className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary-c px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-on-primary-c shadow-lg">
-            <Icon size={18}>arrow_downward</Icon>{unseen ? `${unseen} new message${unseen > 1 ? 's' : ''}` : 'Jump to latest'}
+            <Icon size={18}>arrow_downward</Icon>{unseen ? t(unseen === 1 ? 'chat.stage.newMessages_one' : 'chat.stage.newMessages_other', { count: unseen, defaultValue: `${unseen} new messages` }) : t('chat.stage.jumpToLatest', 'Jump to latest')}
         </button>}
     </div>;
 }
 
 function TypingLine({ name }) {
+    const { t } = useTranslation();
     return <div className="flex h-6 items-center gap-1.5 px-1 text-2xs text-muted" aria-live="polite">
         {name && <>
             <span className="flex gap-0.5">{[0, 150, 300].map(wait => <i key={wait} className="size-1 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${wait}ms` }} />)}</span>
-            <span><strong className="font-semibold text-subtle">{name}</strong> is typing…</span>
+            <span><strong className="font-semibold text-subtle">{name}</strong> {t('chat.stage.typing', 'is typing…')}</span>
         </>}
     </div>;
 }
@@ -876,6 +895,7 @@ function PendingFile({ item, onRemove }) {
 const MAX_TEXT = 4000;   // BACKEND-CONTRACT.md §13
 
 function Composer({ room, text, setText, attachments, replyTo, typing, onTyping, onCancelReply, onSend, onEditLast, progress }) {
+    const { t } = useTranslation();
     const [emojiOpen, setEmojiOpen] = useState(false);
     const input = useRef(null);
     const textRef = useRef(null);
@@ -929,41 +949,41 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
             <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-linear-to-r from-primary-c to-secondary" />
             {replyTo && <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted">
                 <Icon size={16}>reply</Icon>
-                <span className="min-w-0 flex-1 truncate">Replying to <strong className="text-text">{replyTo.senderName}</strong> — {plainText(replyTo.message) || 'attachment'}</span>
-                <IconButton icon="close" title="Cancel reply" onClick={onCancelReply} />
+                <span className="min-w-0 flex-1 truncate">{t('chat.composer.replyingTo', { name: replyTo.senderName, defaultValue: `Replying to ${replyTo.senderName}` })} — {plainText(replyTo.message) || t('chat.dialogs.attachment', 'attachment')}</span>
+                <IconButton icon="close" title={t('chat.composer.cancelReply', 'Cancel reply')} onClick={onCancelReply} />
             </div>}
             {files.length > 0 && <div className="flex flex-wrap gap-2 px-3 pt-3">
                 {files.map(item => <PendingFile key={item.id} item={item} onRemove={() => attachments.remove(item.id)} />)}
             </div>}
             {attachments.notice && <p role="alert" className="px-3 pt-2 text-xs text-on-danger">{attachments.notice}</p>}
-            {sending && files.length > 0 && <div role="progressbar" aria-label="Uploading files" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}
+            {sending && files.length > 0 && <div role="progressbar" aria-label={t('chat.composer.uploadingFiles', 'Uploading files')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}
                 className="mx-3 mt-3 h-1.5 overflow-hidden rounded-full bg-highest">
                 <div className="h-full rounded-full bg-primary-c transition-[width]" style={{ width: `${progress * 100}%` }} />
             </div>}
-            <textarea ref={textRef} rows={1} value={text} disabled={!room} onKeyDown={onKeyDown} onPaste={onPaste} onChange={event => { setText(event.target.value); onTyping(); }} aria-label="Message" maxLength={MAX_TEXT}
-                placeholder={room ? `Message ${roomLabel(room)}` : 'Pick a room to start chatting'}
+            <textarea ref={textRef} rows={1} value={text} disabled={!room} onKeyDown={onKeyDown} onPaste={onPaste} onChange={event => { setText(event.target.value); onTyping(); }} aria-label={t('chat.composer.messageAria', 'Message')} maxLength={MAX_TEXT}
+                placeholder={room ? t('chat.composer.placeholder', { room: roomLabel(room), defaultValue: `Message ${roomLabel(room)}` }) : t('chat.composer.placeholderPick', 'Pick a room to start chatting')}
                 className="block max-h-48 min-h-12 w-full resize-none bg-transparent px-3.5 pt-3 pb-2 text-base leading-6 text-on-surface outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]" />
             <div className="flex items-center justify-between gap-2 border-t border-white/5 px-1.5 py-1.5">
                 <div className="flex flex-wrap items-center gap-0.5">
-                    <IconButton icon="add_circle" title="Attach files (or drop / paste them)" onClick={() => input.current?.click()} />
+                    <IconButton icon="add_circle" title={t('chat.composer.attachFiles', 'Attach files (or drop / paste them)')} onClick={() => input.current?.click()} />
                     <input ref={input} type="file" hidden multiple accept={FILE_EXTENSIONS.join(',')} onChange={event => { attachments.add(event.target.files); event.target.value = ''; }} />
                     <span ref={emojiRef} className="relative">
-                        <IconButton icon="sentiment_satisfied" title="Emoji" active={emojiOpen} onClick={() => setEmojiOpen(current => !current)} />
+                        <IconButton icon="sentiment_satisfied" title={t('chat.composer.emoji', 'Emoji')} active={emojiOpen} onClick={() => setEmojiOpen(current => !current)} />
                         {emojiOpen && <EmojiPicker className="bottom-full left-0 mb-2" onPick={emoji => { wrap(emoji, ''); setEmojiOpen(false); }} />}
                     </span>
-                    <IconButton icon="format_bold" title="Bold (Ctrl+B)" onClick={() => wrap('**')} />
-                    <IconButton icon="code" title="Inline code" onClick={() => wrap('`')} />
-                    <IconButton icon="code_blocks" title="Code block" onClick={() => wrap('```\n', '\n```')} />
-                    <IconButton icon="visibility_off" title="Spoiler" onClick={() => wrap('||')} />
+                    <IconButton icon="format_bold" title={t('chat.composer.bold', 'Bold (Ctrl+B)')} onClick={() => wrap('**')} />
+                    <IconButton icon="code" title={t('chat.composer.inlineCode', 'Inline code')} onClick={() => wrap('`')} />
+                    <IconButton icon="code_blocks" title={t('chat.composer.codeBlock', 'Code block')} onClick={() => wrap('```\n', '\n```')} />
+                    <IconButton icon="visibility_off" title={t('chat.composer.spoiler', 'Spoiler')} onClick={() => wrap('||')} />
                 </div>
                 <div className="flex items-center gap-2">
                     {text.length > MAX_TEXT - 400 && <span className="font-mono text-2xs text-muted">{text.length}/{MAX_TEXT}</span>}
-                    <Button disabled={!canSend} aria-label="Send"><span className="hidden sm:inline">Send</span> <Icon size={18}>send</Icon></Button>
+                    <Button disabled={!canSend} aria-label={t('chat.composer.send', 'Send')}><span className="hidden sm:inline">{t('chat.composer.send', 'Send')}</span> <Icon size={18}>send</Icon></Button>
                 </div>
             </div>
         </form>
         <p className="mt-2 px-1 text-2xs text-muted pointer-coarse:hidden">
-            <kbd className="rounded border border-border bg-cont px-1.5 font-mono">Enter</kbd> send · <kbd className="rounded border border-border bg-cont px-1.5 font-mono">Shift</kbd> + <kbd className="rounded border border-border bg-cont px-1.5 font-mono">Enter</kbd> new line · <kbd className="rounded border border-border bg-cont px-1.5 font-mono">↑</kbd> edit last
+            {t('chat.composer.hints', 'Enter send · Shift + Enter new line · ↑ edit last')}
         </p>
     </footer>;
 }
@@ -971,16 +991,17 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
 // ===== right: roster =====
 
 function MemberCard({ member, isMe, onOpen }) {
+    const { t } = useTranslation();
     const offline = !statusLabels[member.status];
-    return <button type="button" onClick={() => onOpen(member)} title={`Open ${member.username}'s profile`}
+    return <button type="button" onClick={() => onOpen(member)} title={t('chat.roster.openProfile', { name: member.username, defaultValue: `Open ${member.username}'s profile` })}
         className={cx('group flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-cont', offline && 'opacity-55 hover:opacity-100')}>
         <Avatar user={member} size={40} status={member.status ?? 'offline'} />
         <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
                 <span className="truncate text-[13px] font-semibold text-text">{member.username}</span>
-                {isMe && <Pill>you</Pill>}
+                {isMe && <Pill>{t('chat.roster.you', 'you')}</Pill>}
             </span>
-            <span className="block truncate text-2xs text-primary/80">{member.roleTitle || 'Community member'}</span>
+            <span className="block truncate text-2xs text-primary/80">{member.roleTitle || t('chat.channels.communityMember', 'Community member')}</span>
             {member.currentActivity && <span className="mt-0.5 flex items-center gap-1 text-2xs text-muted">
                 <Icon size={12}>bolt</Icon><span className="truncate">{member.currentActivity}</span>
             </span>}
@@ -990,18 +1011,19 @@ function MemberCard({ member, isMe, onOpen }) {
 }
 
 function Roster({ members = [], me, hidden, onClose, onOpen }) {
+    const { t } = useTranslation();
     const groups = [
-        ['Online', members.filter(member => member.status === 'online')],
-        ['Away', members.filter(member => member.status === 'idle' || member.status === 'dnd')],
-        ['Offline', members.filter(member => !statusLabels[member.status])],
+        [t('chat.roster.online', 'Online'), members.filter(member => member.status === 'online')],
+        [t('chat.roster.away', 'Away'), members.filter(member => member.status === 'idle' || member.status === 'dnd')],
+        [t('chat.roster.offline', 'Offline'), members.filter(member => !statusLabels[member.status])],
     ].filter(([, list]) => list.length);
 
     return <aside hidden={hidden} className="flex h-full w-72 flex-none flex-col bg-low">
         <ColumnHead>
-            <strong className="text-sm text-text">Roster</strong>
+            <strong className="text-sm text-text">{t('chat.roster.title', 'Roster')}</strong>
             <span className="flex items-center gap-1">
-                <Pill tone="live">{members.filter(member => member.status === 'online').length} online</Pill>
-                <IconButton icon="right_panel_close" title="Hide roster" onClick={onClose} />
+                <Pill tone="live">{t('chat.roster.onlineCount', { count: members.filter(member => member.status === 'online').length, defaultValue: `${members.filter(member => member.status === 'online').length} online` })}</Pill>
+                <IconButton icon="right_panel_close" title={t('chat.roster.hideRoster', 'Hide roster')} onClick={onClose} />
             </span>
         </ColumnHead>
         <div className="flex-1 overflow-y-auto p-2">
@@ -1010,7 +1032,7 @@ function Roster({ members = [], me, hidden, onClose, onOpen }) {
                     <h3 className="px-2.5 pb-1 text-2xs font-semibold tracking-wider text-muted uppercase">{label} — {list.length}</h3>
                     {list.map(member => <MemberCard key={member.id} member={member} isMe={member.id === me} onOpen={onOpen} />)}
                 </section>
-            )) : <EmptyState icon="group">Members appear when you open a room.</EmptyState>}
+            )) : <EmptyState icon="group">{t('chat.roster.empty', 'Members appear when you open a room.')}</EmptyState>}
         </div>
     </aside>;
 }
@@ -1018,6 +1040,7 @@ function Roster({ members = [], me, hidden, onClose, onOpen }) {
 // friends (ADR 0005): Add / Remove friend here; Message only for friends.
 // onFriend(add) resolves when done; a refusal (rejected promise) is shown in the card
 function ProfileModal({ person, isMe, isFriend, onMessage, onFriend, onClose }) {
+    const { t } = useTranslation();
     const [confirming, setConfirming] = useState(false);   // "Remove friend" asks first
     const [busy, setBusy] = useState(false);
     const [refusal, setRefusal] = useState('');
@@ -1031,26 +1054,26 @@ function ProfileModal({ person, isMe, isFriend, onMessage, onFriend, onClose }) 
         <div className="-mt-10 px-5 pb-5">
             <span className="inline-block rounded-full ring-4 ring-cont"><Avatar user={person} size={80} status={person.status ?? 'offline'} /></span>
             <h3 className="mt-2 text-lg font-bold text-text">{person.username}</h3>
-            <p className="text-xs text-muted">{statusLabels[person.status] ?? 'Offline'}</p>
+            <p className="text-xs text-muted">{person.status && t(`chat.status.${person.status}`, { defaultValue: statusLabels[person.status] }) || t('chat.status.offline', 'Offline')}</p>
             <dl className="mt-4 space-y-2 rounded-lg bg-lowest p-3 text-sm">
-                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">Role</dt><dd className="text-text">{person.roleTitle || 'Community member'}</dd></div>
-                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">Doing now</dt><dd className="text-text">{person.currentActivity || '—'}</dd></div>
+                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">{t('chat.profileModal.role', 'Role')}</dt><dd className="text-text">{person.roleTitle || t('chat.channels.communityMember', 'Community member')}</dd></div>
+                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">{t('chat.profileModal.doingNow', 'Doing now')}</dt><dd className="text-text">{person.currentActivity || '—'}</dd></div>
             </dl>
             {confirming
                 ? <div className="mt-4 rounded-lg bg-lowest p-3">
-                    <p className="text-sm text-text">Remove {person.username} from your friends? You won't be able to message each other.</p>
+                    <p className="text-sm text-text">{t('chat.profileModal.removeFriendConfirm', { name: person.username, defaultValue: `Remove ${person.username} from your friends? You won't be able to message each other.` })}</p>
                     <div className="mt-3 flex justify-end gap-2">
-                        <Button tone="ghost" autoFocus onClick={() => setConfirming(false)}>Cancel</Button>
-                        <Button tone="danger" disabled={busy} onClick={() => changeFriend(false)}>Remove</Button>
+                        <Button tone="ghost" autoFocus onClick={() => setConfirming(false)}>{t('common.cancel', 'Cancel')}</Button>
+                        <Button tone="danger" disabled={busy} onClick={() => changeFriend(false)}>{t('chat.profileModal.remove', 'Remove')}</Button>
                     </div>
                 </div>
                 : <div className="mt-4 flex flex-wrap gap-2">
-                    <Button tone="ghost" className="flex-1" onClick={onClose}>Close</Button>
+                    <Button tone="ghost" className="flex-1" onClick={onClose}>{t('common.close', 'Close')}</Button>
                     {!isMe && (isFriend
-                        ? <Button tone="ghost" className="flex-1" onClick={() => setConfirming(true)}><Icon size={18}>person_remove</Icon>Remove friend</Button>
-                        : <Button className="flex-1" disabled={busy} onClick={() => changeFriend(true)}><Icon size={18}>person_add</Icon>Add friend</Button>)}
+                        ? <Button tone="ghost" className="flex-1" onClick={() => setConfirming(true)}><Icon size={18}>person_remove</Icon>{t('chat.profileModal.removeFriend', 'Remove friend')}</Button>
+                        : <Button className="flex-1" disabled={busy} onClick={() => changeFriend(true)}><Icon size={18}>person_add</Icon>{t('chat.profileModal.addFriend', 'Add friend')}</Button>)}
                     {!isMe && isFriend && <Button className="flex-1" onClick={() => onMessage(person)}>
-                        <Icon size={18}>chat</Icon>Message
+                        <Icon size={18}>chat</Icon>{t('chat.profileModal.message', 'Message')}
                     </Button>}
                 </div>}
             {refusal && <p className="mt-2 text-xs text-on-danger">{refusal}</p>}
@@ -1062,20 +1085,21 @@ function ProfileModal({ person, isMe, isFriend, onMessage, onFriend, onClose }) 
 
 // the team's login stores the tag; this form is for development (paste a seed tag)
 function AuthPanel({ error, onSubmit }) {
+    const { t } = useTranslation();
     const [userTagId, setUserTagId] = useState('');
     const submit = event => { event.preventDefault(); onSubmit(userTagId.trim()); };
     return <main className="grid min-h-full place-items-center bg-app p-4">
         <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-primary/15 bg-cont p-6 shadow-2xl">
             <p className="font-mono text-2xs font-semibold tracking-wider text-secondary uppercase">ChatSystem</p>
-            <h1 className="mt-1 text-xl font-bold text-text">Please sign in</h1>
-            <p className="mt-1 text-sm text-muted">Sign in to NexusCampus to use the chat.</p>
+            <h1 className="mt-1 text-xl font-bold text-text">{t('chat.auth.title', 'Please sign in')}</h1>
+            <p className="mt-1 text-sm text-muted">{t('chat.auth.subtitle', 'Sign in to NexusCampus to use the chat.')}</p>
             <label className="mt-5 block text-xs font-semibold text-muted">
-                User tag (development)
+                {t('chat.auth.userTag', 'User tag (development)')}
                 {/* the tag is a secret: never shown (ADR 0002) */}
-                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
+                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder={t('chat.auth.placeholder', 'Paste your user tag')} className={fieldInput} />
             </label>
             {error && <p className="mt-2 text-xs text-on-danger">{error}</p>}
-            <Button type="submit" className="mt-5 w-full">Connect</Button>
+            <Button type="submit" className="mt-5 w-full">{t('chat.auth.connect', 'Connect')}</Button>
         </form>
     </main>;
 }
@@ -1084,6 +1108,7 @@ function AuthPanel({ error, onSubmit }) {
 
 // signs in with the stored tag; without one (or with an unknown one) shows the sign-in screen
 export function LiveStudyRooms() {
+    const { t } = useTranslation();
     const [me, setMe] = useState(() => getUserTag() ? undefined : null);   // undefined = still checking the tag, null = signed out
     const [error, setError] = useState('');
 
@@ -1091,7 +1116,7 @@ export function LiveStudyRooms() {
         try { setMe(await chatApi.getMe()); setError(''); }
         catch (cause) {
             setMe(null);
-            setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
+            setError(cause instanceof ApiError && cause.status === 401 ? t('chat.auth.unknownTag', 'This user tag is not known') : errorText(cause, t('chat.auth.signInFailed', 'Sign-in failed')));
         }
     };
     const signOut = message => { setUserTag(null); setMe(null); setError(message); };
@@ -1107,13 +1132,14 @@ export function LiveStudyRooms() {
         return () => window.removeEventListener('storage', onStorage);
     }, []);
 
-    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">Signing in…</main>;
+    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;
     if (!me) return <AuthPanel error={error} onSubmit={tag => { setUserTag(tag); signIn(); }} />;
     // key: another user remounts the chat, so nothing of the previous user's state is kept
-    return <ChatPage key={me.id} me={me} onSignOut={() => signOut('This user tag is not known')} />;
+    return <ChatPage key={me.id} me={me} onSignOut={() => signOut(t('chat.auth.unknownTag', 'This user tag is not known'))} />;
 }
 
 function ChatPage({ me, onSignOut }) {
+    const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState(false);
     const [channelsOpen, setChannelsOpen] = useState(true);
     const [membersOpen, setMembersOpen] = useState(true);
@@ -1178,11 +1204,11 @@ function ChatPage({ me, onSignOut }) {
             setCollectives(list);
             setCollectiveId(current => list.some(c => c.id === current) ? current : list[0]?.id ?? null);
         })
-        .catch(fail('Collectives failed to load'));
+        .catch(fail(t('chat.errors.loadCollectives', 'Collectives failed to load')));
     const loadContacts = () => chatApi.getContacts()
         // the open DM is being read: a count fetched before its read marker landed is not shown
         .then(list => { setContacts(list.map(c => c.channelId === roomRef.current?.id ? { ...c, unreadCount: 0 } : c)); return list; })
-        .catch(fail('Contacts failed to load'));
+        .catch(fail(t('chat.errors.loadContacts', 'Contacts failed to load')));
     // MEMBERSHIP_UPDATE and reconnects: fetch the lists again; the effects below refetch on syncCount too.
     // Contacts come first, so an open DM whose friend is gone is left, not fetched again (it would be refused)
     const resync = () => { loadCollectives(); loadContacts().finally(() => setSyncCount(count => count + 1)); };
@@ -1204,7 +1230,7 @@ function ChatPage({ me, onSignOut }) {
                 setRooms(decorated);
                 setRoom(current => current?.type === 'DM' ? current : decorated.find(r => r.id === current?.id) ?? decorated[0] ?? null);
             })
-            .catch(fail('Collective rooms failed to load'));
+            .catch(fail(t('chat.errors.loadRooms', 'Collective rooms failed to load')));
         return () => { active = false; };
     }, [collectiveId, syncCount]);
 
@@ -1220,7 +1246,7 @@ function ChatPage({ me, onSignOut }) {
             setMessages(page.items);
             setHasMore(page.hasMore);
             setMembers(room.type === 'DM' ? [] : nextMembers);   // a DM has no roster
-        }).catch(fail('Room failed to load'));
+        }).catch(fail(t('chat.errors.loadRoom', 'Room failed to load')));
         return () => { active = false; };
     }, [room?.id, syncCount]);
 
@@ -1257,7 +1283,7 @@ function ChatPage({ me, onSignOut }) {
         return chatApi.sendMessage(target.id, { content: message, replyToId: replyTarget?.id, files }, fraction => setUploadProgress(Math.floor(fraction * 20) / 20))
             .then(sent => { addMessage(sent); return true; })
             .catch(error => {
-                fail('Message failed')(error);
+                fail(t('chat.errors.messageFailed', 'Message failed'))(error);
                 // nothing typed is lost: the caption goes back to its room's draft, the reply too if that room is still open
                 setDrafts(current => ({ ...current, [target.id]: current[target.id] || message }));
                 if (roomRef.current?.id === target.id) setReplyTo(current => current ?? replyTarget);
@@ -1277,25 +1303,25 @@ function ChatPage({ me, onSignOut }) {
     };
     const saveEdit = (message, text) => {
         setEditingId(null);
-        if (text !== message.message) chatApi.editMessage(message.id, text).then(replaceMessage).catch(fail('Edit failed'));
+        if (text !== message.message) chatApi.editMessage(message.id, text).then(replaceMessage).catch(fail(t('chat.errors.editFailed', 'Edit failed')));
     };
     const deleteMessage = message => {
         setDeleting(null);
         chatApi.deleteMessage(message.id)
             .then(() => removeMessage(message.id))
-            .catch(fail('Delete failed'));
+            .catch(fail(t('chat.errors.deleteFailed', 'Delete failed')));
     };
     const react = (message, emoji) => {
         chatApi.toggleReaction(message.id, emoji)
             .then(reactions => setMessages(current => current.map(item => item.id === message.id ? { ...item, reactions } : item)))
-            .catch(fail('Reaction failed'));
+            .catch(fail(t('chat.errors.reactionFailed', 'Reaction failed')));
     };
     // add or remove a friend: a refusal (4xx) goes back to the card, any other error is a toast
     const changeFriend = (person, add) => (add ? chatApi.addFriend(person.id) : chatApi.removeFriend(person.id))
         .then(loadContacts)
         .catch(error => {
             if (error instanceof ApiError && error.status < 500) throw error;
-            fail('Friends could not be updated')(error);
+            fail(t('chat.errors.friendsFailed', 'Friends could not be updated'))(error);
         });
 
     // the last message may be hidden by the search: clear it so the edit box shows
@@ -1329,7 +1355,7 @@ function ChatPage({ me, onSignOut }) {
                     setHasMore(page.hasMore);
                     return older.length > 0;
                 })
-                .catch(error => { fail('Older messages failed to load')(error); return false; })
+                .catch(error => { fail(t('chat.errors.olderFailed', 'Older messages failed to load'))(error); return false; })
                 .finally(() => { if (olderFor.current === roomId) { olderFor.current = null; setLoadingOlder(false); } });
         },
     };
@@ -1553,8 +1579,8 @@ function ChatPage({ me, onSignOut }) {
                     {searchOpen && (
                         <div className="flex flex-none items-center gap-2 border-b border-border bg-cont px-3 py-2 text-muted">
                             <Icon>search</Icon>
-                            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this room" className={cx(inputClass, 'h-8 py-0 text-base sm:text-sm')} />
-                            <IconButton icon="close" title="Close search" onClick={() => { setSearch(''); setSearchOpen(false); }} />
+                            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder={t('chat.stage.searchPlaceholder', 'Search this room')} className={cx(inputClass, 'h-8 py-0 text-base sm:text-sm')} />
+                            <IconButton icon="close" title={t('chat.stage.closeSearch', 'Close search')} onClick={() => { setSearch(''); setSearchOpen(false); }} />
                         </div>
                     )}
                     {/* keyed by room: every scroll position and counter starts fresh in a new room */}
@@ -1573,7 +1599,7 @@ function ChatPage({ me, onSignOut }) {
                         progress={uploadProgress}
                     />
                     {dragging && <div className="pointer-events-none absolute inset-2 z-40 grid place-items-center rounded-xl border-2 border-dashed border-primary-c bg-bg-surface/85 text-center font-semibold text-text">
-                        <span><Icon size={40}>upload_file</Icon><br />Drop files to send them in {roomLabel(room)}</span>
+                        <span><Icon size={40}>upload_file</Icon><br />{t('chat.stage.dropFiles', { room: roomLabel(room), defaultValue: `Drop files to send them in ${roomLabel(room)}` })}</span>
                     </div>}
                 </section>
 
@@ -1581,21 +1607,21 @@ function ChatPage({ me, onSignOut }) {
                     <Roster members={members} me={me.id} hidden={wide && !membersOpen} onClose={() => setMembersOpen(false)} onOpen={setProfile} />
                 </div>
 
-                {scrim && <button aria-label="Close panels" className="absolute inset-0 z-20 bg-lowest/60 backdrop-blur-sm" onClick={closeDrawers} />}
+                {scrim && <button aria-label={t('chat.stage.closePanels', 'Close panels')} className="absolute inset-0 z-20 bg-lowest/60 backdrop-blur-sm" onClick={closeDrawers} />}
             </div>
         </main>
 
         {profile && <ProfileModal person={profile} isMe={profile.id === me.id} isFriend={contacts.some(c => c.id === profile.id)}
             onMessage={person => { openConversation(person); setProfile(null); }} onFriend={add => changeFriend(profile, add)} onClose={() => setProfile(null)} />}
 
-        {deleting && <Modal title="Delete message" onClose={() => setDeleting(null)}>
+        {deleting && <Modal title={t('chat.dialogs.deleteMessageTitle', 'Delete message')} onClose={() => setDeleting(null)}>
             <div className="p-5">
-                <h3 className="text-base font-bold text-text">Delete this message?</h3>
-                <p className="mt-1 text-sm text-muted">Everyone in {roomLabel(room)} will stop seeing it. This can't be undone.</p>
-                <p className="mt-3 line-clamp-3 rounded-lg bg-lowest p-3 text-sm text-on-surface">{plainText(deleting.message) || 'Attachment'}</p>
+                <h3 className="text-base font-bold text-text">{t('chat.dialogs.deleteMessageConfirm', 'Delete this message?')}</h3>
+                <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteMessageDesc', { room: roomLabel(room), defaultValue: `Everyone in ${roomLabel(room)} will stop seeing it. This can't be undone.` })}</p>
+                <p className="mt-3 line-clamp-3 rounded-lg bg-lowest p-3 text-sm text-on-surface">{plainText(deleting.message) || t('chat.dialogs.attachment', 'Attachment')}</p>
                 <div className="mt-4 flex justify-end gap-2">
-                    <Button tone="ghost" autoFocus onClick={() => setDeleting(null)}>Cancel</Button>
-                    <Button tone="danger" onClick={() => deleteMessage(deleting)}>Delete</Button>
+                    <Button tone="ghost" autoFocus onClick={() => setDeleting(null)}>{t('common.cancel', 'Cancel')}</Button>
+                    <Button tone="danger" onClick={() => deleteMessage(deleting)}>{t('common.delete', 'Delete')}</Button>
                 </div>
             </div>
         </Modal>}
@@ -1604,35 +1630,35 @@ function ChatPage({ me, onSignOut }) {
             <img src={preview.url} alt={preview.name} className="max-h-[75dvh] w-full rounded-t-xl bg-lowest object-contain" />
             <div className="flex items-center justify-between gap-3 p-3 text-sm">
                 <span className="min-w-0 truncate text-text">{preview.name} <span className="text-muted">· {formatSize(preview.size)}</span></span>
-                <a href={preview.url} download={preview.name} className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"><Icon size={18}>download</Icon>Download</a>
+                <a href={preview.url} download={preview.name} className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"><Icon size={18}>download</Icon>{t('chat.dialogs.download', 'Download')}</a>
             </div>
         </Modal>}
 
         {dialog === 'invite' && collective && <InviteDialog collective={collective} onClose={closeDialog} />}
-        {dialog === 'create-collective' && <ActionDialog title="Create collective" action="Create" disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">You will be its owner. It starts with a #general room.</p>
-            <Field label="Name"><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+        {dialog === 'create-collective' && <ActionDialog title={t('chat.dialogs.createCollectiveTitle', 'Create collective')} action={t('common.create', 'Create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.createCollectiveDesc', 'You will be its owner. It starts with a #general room.')}</p>
+            <Field label={t('chat.dialogs.nameLabel', 'Name')}><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'join' && <ActionDialog title="Join with code" action="Join" disabled={!form.code.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label="Invite code"><input autoFocus required value={form.code} onChange={setField('code')} autoComplete="off" className={fieldInput} /></Field>
+        {dialog === 'join' && <ActionDialog title={t('chat.dialogs.joinTitle', 'Join with code')} action={t('chat.dialogs.join', 'Join')} disabled={!form.code.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label={t('chat.dialogs.inviteCode', 'Invite code')}><input autoFocus required value={form.code} onChange={setField('code')} autoComplete="off" className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'create-room' && collective && <ActionDialog title="Create room" action="Create" disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label="Name"><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
-            <Field label="Topic (optional)"><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
+        {dialog === 'create-room' && collective && <ActionDialog title={t('chat.dialogs.createRoomTitle', 'Create room')} action={t('common.create', 'Create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label={t('chat.dialogs.nameLabel', 'Name')}><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+            <Field label={t('chat.dialogs.topicLabel', 'Topic (optional)')}><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
             <fieldset className="mt-3 flex gap-4 text-sm">
-                <legend className="mb-1.5 text-xs font-semibold text-muted">Type</legend>
-                <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />Text</label>
-                <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title="Coming soon"><input type="radio" name="room-type" disabled />Voice <Pill>coming soon</Pill></label>
+                <legend className="mb-1.5 text-xs font-semibold text-muted">{t('chat.dialogs.typeLabel', 'Type')}</legend>
+                <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />{t('chat.dialogs.textType', 'Text')}</label>
+                <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}><input type="radio" name="room-type" disabled />{t('chat.dialogs.voiceType', 'Voice')} <Pill>{t('chat.dialogs.comingSoon', 'coming soon')}</Pill></label>
             </fieldset>
         </ActionDialog>}
-        {dialog === 'leave' && collective && <ActionDialog title="Leave collective" action="Leave" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">You will stop seeing the rooms of {collective.name}. You need a new invite code to come back.</p>
+        {dialog === 'leave' && collective && <ActionDialog title={t('chat.dialogs.leaveCollectiveTitle', 'Leave collective')} action={t('chat.dialogs.leave', 'Leave')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.leaveCollectiveDesc', { name: collective.name, defaultValue: `You will stop seeing the rooms of ${collective.name}. You need a new invite code to come back.` })}</p>
         </ActionDialog>}
-        {dialog === 'delete-collective' && collective && <ActionDialog title="Delete collective" action="Delete" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">Delete {collective.name} for everyone? All its rooms and messages go. This can't be undone.</p>
+        {dialog === 'delete-collective' && collective && <ActionDialog title={t('chat.dialogs.deleteCollectiveTitle', 'Delete collective')} action={t('common.delete', 'Delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteCollectiveDesc', { name: collective.name, defaultValue: `Delete ${collective.name} for everyone? All its rooms and messages go. This can't be undone.` })}</p>
         </ActionDialog>}
-        {dialog === 'delete-room' && room && <ActionDialog title="Delete room" action="Delete" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">Delete {roomLabel(room)} for everyone? All its messages go. This can't be undone.</p>
+        {dialog === 'delete-room' && room && <ActionDialog title={t('chat.dialogs.deleteRoomTitle', 'Delete room')} action={t('common.delete', 'Delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteRoomDesc', { name: roomLabel(room), defaultValue: `Delete ${roomLabel(room)} for everyone? All its messages go. This can't be undone.` })}</p>
         </ActionDialog>}
         {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">
             <Icon size={18}>error</Icon>{toast}

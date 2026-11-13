@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../context/auth/AuthContext";
 import { ScheduleWelcome } from "./schedule/welcome";
 import { ScheduleWeekGrid } from "./schedule/ScheduleWeekGrid";
@@ -12,6 +13,7 @@ import { ScheduleAPI, DashboardAPI, type ScheduleItem } from "../../../api/platf
 import { applyDynamicStatus } from "./schedule/scheduleUtils";
 
 export function MySchedule() {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const userTagId = user?.userTagId;
 
@@ -37,7 +39,7 @@ export function MySchedule() {
       }
     } catch (err) {
       console.error("Failed to load schedule items", err);
-      if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : "Could not load your schedule.");
+      if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : t("schedule.toasts.loadError"));
     }
   };
 
@@ -78,7 +80,7 @@ export function MySchedule() {
 
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
     if (!userTagId) {
-      showToast("Cannot add task without an active user.");
+      showToast(t("schedule.toasts.cannotAddNoUser"));
       return;
     }
     try {
@@ -87,7 +89,7 @@ export function MySchedule() {
       if (activeTag === 'all' || withDynamic.tag === activeTag) {
         setItems((prev) => [withDynamic, ...prev]);
       }
-      showToast(`Added event: "${withDynamic.title}"`);
+      showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
       void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
@@ -107,7 +109,7 @@ export function MySchedule() {
           .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
           .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
       );
-      showToast(`Updated event: "${withDynamic.title || updated.title}"`);
+      showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
       void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
@@ -138,28 +140,28 @@ export function MySchedule() {
         badge_label: nextBadge,
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
-      showToast(`Updated status to ${nextBadge}`);
+      showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
       void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error(err);
-      showToast("Failed to update task status");
+      showToast(t("schedule.toasts.failedUpdateStatus"));
     }
   };
 
   const handleDeleteItem = async (id: string | number) => {
     if (!userTagId) return;
-    const result = confirm("are you sure you want to delete this item");
+    const result = confirm(t("schedule.toasts.confirmDelete"));
     if (result) {
       try {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
-        showToast("Event removed from schedule");
+        showToast(t("schedule.toasts.eventRemoved"));
         void DashboardAPI.invalidate(userTagId);
         window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
       } catch (err) {
         console.error(err);
-        showToast("Failed to remove task");
+        showToast(t("schedule.toasts.failedRemove"));
       }
     }
   };
@@ -246,7 +248,7 @@ export function MySchedule() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <p className="font-body-md text-body-md text-text-muted">Loading schedule...</p>
+        <p className="font-body-md text-body-md text-text-muted">{t("schedule.loading")}</p>
       </div>
     );
   }
@@ -255,7 +257,7 @@ export function MySchedule() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-space-lg">
         <p className="font-headline-md text-headline-md text-text-muted">
-          Please sign in to view and manage your personal schedule.
+          {t("schedule.signInRequired")}
         </p>
       </div>
     );

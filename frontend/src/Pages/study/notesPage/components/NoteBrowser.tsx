@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Folder, 
   FolderOpen, 
@@ -41,6 +42,7 @@ export function NoteBrowser({
   onDeleteItem,
   onError,
 }: NoteBrowserProps) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
   
@@ -157,21 +159,21 @@ export function NoteBrowser({
                   
                   <div className="hidden group-hover:flex items-center gap-1">
                     <button 
-                      title="New Sub-folder"
+                      title={t('notes.browser.newSubFolder', 'New Sub-folder')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'folder'); }}
                       className="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-white"
                     >
                       <FolderPlus size={14} />
                     </button>
                     <button 
-                      title="New Note"
+                      title={t('notes.browser.newNote', 'New Note')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'note'); }}
                       className="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-white"
                     >
                       <Plus size={14} />
                     </button>
                     <button
-                      title="Delete Folder"
+                      title={t('notes.browser.deleteFolder', 'Delete Folder')}
                       onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
                       className="p-1 hover:bg-red-900/50 rounded text-slate-400 hover:text-red-300"
                     >
@@ -200,7 +202,7 @@ export function NoteBrowser({
               <FileText size={16} className={`shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-500'}`} />
               <span className="truncate">{node.name}</span>
               <button
-                title="Delete Note"
+                title={t('notes.browser.deleteNote', 'Delete Note')}
                 onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
                 className="ml-auto hidden group-hover:block p-1 hover:bg-red-900/50 rounded text-slate-500 hover:text-red-300"
               >
@@ -220,7 +222,7 @@ export function NoteBrowser({
             <input 
               ref={inputRef}
               type="text"
-              placeholder={`Enter ${creatingState.type} name...`}
+              placeholder={t('notes.enterName', `Enter ${creatingState.type} name...`)}
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -237,19 +239,21 @@ export function NoteBrowser({
     <div className="flex flex-col h-full bg-[#111625] border border-slate-800/80 rounded-xl p-3 text-slate-200">
       <div className="flex flex-col gap-2 mb-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-mono tracking-wider text-slate-400 uppercase">Explorer</span>
+          <span className="text-xs font-mono tracking-wider text-slate-400 uppercase">
+            {t('notes.explorer', 'Explorer')}
+          </span>
           <div className="flex items-center gap-1">
             <button 
               onClick={() => startCreating(null, 'folder')}
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center"
-              title="New Root Folder"
+              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center cursor-pointer"
+              title={t('notes.newFolder', 'New Root Folder')}
             >
               <FolderPlus size={15} />
             </button>
             <button 
               onClick={() => startCreating(null, 'note')}
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center"
-              title="New Root Note"
+              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center cursor-pointer"
+              title={t('notes.newNote', 'New Root Note')}
             >
               <Plus size={15} />
             </button>
@@ -260,7 +264,7 @@ export function NoteBrowser({
           <Search size={14} className="absolute left-2.5 text-slate-500" />
           <input 
             type="text"
-            placeholder="Search workspace..."
+            placeholder={t('notes.search', 'Search workspace...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#0b0f19] border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-slate-700"

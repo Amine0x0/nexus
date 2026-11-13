@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface SecuritySectionProps {
   twoFactorAuth: boolean;
   onChangeTwoFactor: (enabled: boolean) => void;
@@ -7,6 +9,8 @@ export function SecuritySection({
   twoFactorAuth,
   onChangeTwoFactor,
 }: SecuritySectionProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -14,10 +18,10 @@ export function SecuritySection({
           <span className="material-symbols-outlined text-primary text-2xl">shield</span>
           <div>
             <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-              Security &amp; 2FA
+              {t("settings.security.title")}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Account authentication and verification settings
+              {t("settings.security.subtitle")}
             </p>
           </div>
         </div>
@@ -34,17 +38,17 @@ export function SecuritySection({
               twoFactorAuth ? "bg-secondary" : "bg-text-muted"
             }`}
           />
-          {twoFactorAuth ? "2FA Enabled" : "2FA Disabled"}
+          {twoFactorAuth ? t("settings.security.enabled") : t("settings.security.disabled")}
         </span>
       </div>
 
       <div className="flex items-center justify-between p-3.5 rounded-lg bg-surface-container-high/30 border border-white/5">
         <div className="space-y-0.5">
           <span className="font-label-md text-label-md text-text-main font-medium block">
-            Two-Factor Authentication (2FA)
+            {t("settings.security.twoFactorLabel")}
           </span>
           <span className="font-body-sm text-body-sm text-text-muted text-xs block">
-            Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login
+            {t("settings.security.twoFactorDesc")}
           </span>
         </div>
         <input

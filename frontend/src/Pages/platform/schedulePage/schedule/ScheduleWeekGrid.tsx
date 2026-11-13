@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleWeekGridProps {
@@ -8,7 +9,7 @@ interface ScheduleWeekGridProps {
   onEditItem?: (item: ScheduleItem) => void;
 }
 
-function getWeekDays(baseDate: Date) {
+function getWeekDays(baseDate: Date, lang: string) {
   const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const current = new Date(baseDate);
   const day = current.getDay();
@@ -16,7 +17,6 @@ function getWeekDays(baseDate: Date) {
   const monday = new Date(current);
   monday.setDate(diffToMonday);
 
-  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const todayStr = dateKey(new Date());
   const days = [];
 
@@ -25,11 +25,11 @@ function getWeekDays(baseDate: Date) {
     d.setDate(monday.getDate() + i);
     const isoDate = dateKey(d);
     days.push({
-      key: dayNames[i],
+      key: d.toLocaleDateString(lang, { weekday: "short" }),
       dateNum: d.getDate().toString(),
       isoDate,
       isToday: isoDate === todayStr,
-      fullDisplay: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      fullDisplay: d.toLocaleDateString(lang, { month: "short", day: "numeric" }),
     });
   }
   return days;
@@ -42,7 +42,8 @@ export function ScheduleWeekGrid({
   onDeleteItem,
   onEditItem,
 }: ScheduleWeekGridProps) {
-  const days = getWeekDays(currentDate);
+  const { t, i18n } = useTranslation();
+  const days = getWeekDays(currentDate, i18n.language);
 
   const getTagColor = (tag?: string) => {
     switch (tag) {
@@ -110,14 +111,14 @@ export function ScheduleWeekGrid({
                 </span>
                 {d.isToday && (
                   <span className="font-code-sm text-code-sm text-primary font-bold">
-                    TODAY
+                    {t("schedule.todayUpper")}
                   </span>
                 )}
               </div>
 
               {dayItems.length === 0 ? (
                 <div className="flex-1 flex items-center justify-center text-text-muted/30 font-code-sm text-code-sm italic py-4">
-                  No tasks
+                  {t("schedule.noTasks")}
                 </div>
               ) : (
                 dayItems.slice(-5).reverse().map((item) => {
@@ -142,8 +143,8 @@ export function ScheduleWeekGrid({
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => onToggleStatus(item)}
-                            title="Toggle status"
-                            className="p-1 rounded hover:bg-white/10 transition-colors"
+                            title={t("schedule.markDone")}
+                            className="p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">
                               {isFinished
@@ -156,16 +157,16 @@ export function ScheduleWeekGrid({
                           {onEditItem && (
                             <button
                               onClick={() => onEditItem(item)}
-                              title="Edit event"
-                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-0 group-hover:opacity-100"
+                              title={t("common.edit")}
+                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-sm">edit</span>
                             </button>
                           )}
                           <button
                             onClick={() => onDeleteItem(item.id)}
-                            title="Delete event"
-                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-0 group-hover:opacity-100"
+                            title={t("common.delete")}
+                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">delete</span>
                           </button>
@@ -199,7 +200,7 @@ export function ScheduleWeekGrid({
                               : "bg-surface-container-highest text-text-muted"
                           }`}
                         >
-                          {isFinished ? "Done" : isNow ? "Active" : "Upcoming"}
+                          {isFinished ? t("schedule.completed") : isNow ? t("schedule.inProgress") : t("schedule.upcoming")}
                         </span>
                       </div>
                     </div>
