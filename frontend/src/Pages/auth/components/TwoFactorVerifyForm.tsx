@@ -63,9 +63,9 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
       }, 1000);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'Invalid code or backup code.');
+        setError(err.response?.data?.message || t('auth.twoFactor.errInvalidCode'));
       } else {
-        setError('An unexpected network error occurred.');
+        setError(t('auth.errors.networkError'));
       }
     } finally {
       setLoading(false);

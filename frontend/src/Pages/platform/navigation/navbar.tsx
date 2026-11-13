@@ -135,11 +135,13 @@ function SearchBar() {
     );
 }
 
+type NotificationText = (t: ReturnType<typeof useTranslation>['t']) => string;
+
 interface NotificationItem {
     id: string;
-    title: string;
-    desc: string;
-    time: string;
+    title: NotificationText;
+    desc: NotificationText;
+    time: NotificationText;
     icon: string;
     read: boolean;
     urgent?: boolean;
@@ -190,17 +192,21 @@ function NotificationDropdown() {
             // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
             schedules.forEach((task) => {
                 const dynamic = applyDynamicStatus(task, now);
-                const title = task.title || task.name || 'Untitled Task';
-                const startTime = task.startTime || task.start_time || 'Now';
+                const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
+                const startTime = task.startTime || task.start_time;
 
                 if (dynamic.status === 'now') {
                     const id = `task-now-${task.id}`;
                     const isRead = readIdsRef.current.has(id);
                     const notif: NotificationItem = {
                         id,
-                        title: `⏰ Task Time: ${title}`,
-                        desc: `It's time for "${title}"! Scheduled at ${startTime} (${task.duration || '60 Mins'}).`,
-                        time: 'Happening Now',
+                        title: taskTitle,
+                        desc: (t) => t('notification.taskNowDesc', {
+                            title: taskTitle(t),
+                            time: startTime || t('notification.now'),
+                            duration: task.duration || t('notification.defaultDuration'),
+                        }),
+                        time: (t) => t('notification.happeningNow'),
                         icon: 'alarm',
                         read: isRead,
                         urgent: true,
@@ -229,9 +235,9 @@ function NotificationDropdown() {
                     const id = `act-completed-${s.id}`;
                     items.push({
                         id,
-                        title: `Task Completed`,
-                        desc: `You completed "${s.title || s.name}".`,
-                        time: s.startTime || 'Recent',
+                        title: (t) => t('notification.taskCompleted'),
+                        desc: (t) => t('notification.taskCompletedDesc', { title: s.title || s.name || t('notification.untitledTask') }),
+                        time: (t) => s.startTime || s.start_time || t('notification.recent'),
                         icon: 'task_alt',
                         read: readIdsRef.current.has(id),
                         link: '/schedule',
@@ -247,9 +253,13 @@ function NotificationDropdown() {
                     const id = `act-sched-${s.id}`;
                     items.push({
                         id,
-                        title: `Task Scheduled`,
-                        desc: `"${s.title || s.name}" scheduled for ${s.startTime || s.start_time} (${s.date || 'Today'}).`,
-                        time: s.startTime || 'Scheduled',
+                        title: (t) => t('notification.taskScheduled'),
+                        desc: (t) => t('notification.taskScheduledDesc', {
+                            title: s.title || s.name || t('notification.untitledTask'),
+                            time: s.startTime || s.start_time || t('notification.unspecifiedTime'),
+                            date: s.date || t('notification.today'),
+                        }),
+                        time: (t) => s.startTime || s.start_time || t('notification.scheduled'),
                         icon: 'calendar_month',
                         read: readIdsRef.current.has(id),
                         link: '/schedule',
@@ -271,9 +281,9 @@ function NotificationDropdown() {
 
                 items.push({
                     id,
-                    title: `Note Created`,
-                    desc: `Study note "${n.name || 'Untitled Note'}" was added to your notes.`,
-                    time: reverseRank === 0 ? 'Just now' : 'Recently',
+                    title: (t) => t('notification.noteCreated'),
+                    desc: (t) => t('notification.noteCreatedDesc', { title: n.name || t('notification.untitledNote') }),
+                    time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
                     icon: 'menu_book',
                     read: readIdsRef.current.has(id),
                     link: '/notes',
@@ -286,9 +296,9 @@ function NotificationDropdown() {
                 const id = `act-rooms-${roomsCount}`;
                 items.push({
                     id,
-                    title: `Live Study Rooms`,
-                    desc: `You have joined ${roomsCount} active study ${roomsCount === 1 ? 'room' : 'rooms'}.`,
-                    time: 'Live',
+                    title: (t) => t('notification.liveRooms'),
+                    desc: (t) => t('notification.liveRoomsDesc', { count: roomsCount }),
+                    time: (t) => t('chat.connection.live'),
                     icon: 'meeting_room',
                     read: readIdsRef.current.has(id),
                     link: '/live-study-rooms',
@@ -406,6 +416,7 @@ function NotificationDropdown() {
                             </span>
                             <button
                                 onClick={() => setActiveToast(null)}
+                                aria-label={t('nav.dismiss')}
                                 className="text-text-muted hover:text-text-main p-0.5 cursor-pointer"
                                 type="button"
                             >
@@ -413,10 +424,10 @@ function NotificationDropdown() {
                             </button>
                         </div>
                         <h4 className="font-headline-sm text-sm font-semibold text-text-main mt-1 truncate">
-                            {activeToast.title.replace(/^⏰\s*Task Time:\s*/i, '')}
+                            {activeToast.title(t)}
                         </h4>
                         <p className="font-body-sm text-xs text-text-muted mt-0.5 line-clamp-2">
-                            {activeToast.desc}
+                            {activeToast.desc(t)}
                         </p>
                         <div className="mt-3 flex items-center gap-2">
                             <button
@@ -468,7 +479,7 @@ function NotificationDropdown() {
                                 <h3 className="font-headline-sm text-headline-sm text-text-main">{t('nav.notifications', 'Notifications')}</h3>
                                 {unreadCount > 0 && (
                                     <span className="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-code-sm text-code-sm">
-                                        {unreadCount} {t('nav.new', 'new')}
+                                        {t('notification.unreadCount', { count: unreadCount })}
                                     </span>
                                 )}
                             </div>
@@ -518,17 +529,17 @@ function NotificationDropdown() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-1">
                                                 <p className="font-label-md text-label-md text-text-main truncate font-medium flex items-center gap-1.5">
-                                                    {item.title}
+                                                    {item.urgent ? t('notification.taskNowTitle', { title: item.title(t) }) : item.title(t)}
                                                     {item.urgent && (
                                                         <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
                                                     )}
                                                 </p>
                                                 <span className="font-code-sm text-code-sm text-text-muted shrink-0 text-[10px]">
-                                                    {item.time}
+                                                    {item.time(t)}
                                                 </span>
                                             </div>
                                             <p className="font-body-sm text-body-sm text-text-muted text-xs line-clamp-2 mt-0.5">
-                                                {item.desc}
+                                                {item.desc(t)}
                                             </p>
                                         </div>
                                     </div>

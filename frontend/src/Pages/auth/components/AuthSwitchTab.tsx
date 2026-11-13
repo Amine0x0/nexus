@@ -15,14 +15,14 @@ export default function AuthSwitchTab({ activeTab, onTabChange }: AuthSwitchTabP
         onClick={() => onTabChange('signin')}
         type="button"
       >
-        {t('auth.tab.signIn', 'Sign In')}
+        {t('auth.tabs.signIn', 'Sign In')}
       </button>
       <button
         className={`auth-tab ${activeTab === 'signup' ? 'auth-tab--active' : 'auth-tab--inactive'}`}
         onClick={() => onTabChange('signup')}
         type="button"
       >
-        {t('auth.tab.createAccount', 'Create Account')}
+        {t('auth.tabs.createAccount', 'Create Account')}
       </button>
     </div>
   );

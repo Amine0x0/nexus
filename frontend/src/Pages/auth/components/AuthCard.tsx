@@ -64,9 +64,9 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
     const errCode = searchParams.get('error');
     if (errCode) {
       const translatedMap: Record<string, string> = {
-        github_cancelled: t('auth.errors.github_cancelled', errorMapping.github_cancelled),
-        google_cancelled: t('auth.errors.google_cancelled', errorMapping.google_cancelled),
-        intra_cancelled: t('auth.errors.intra_cancelled', errorMapping.intra_cancelled),
+        github_cancelled: t('auth.errors.githubCancelled', errorMapping.github_cancelled),
+        google_cancelled: t('auth.errors.googleCancelled', errorMapping.google_cancelled),
+        intra_cancelled: t('auth.errors.intraCancelled', errorMapping.intra_cancelled),
         oauth_failed: t('auth.errors.oauth_failed', errorMapping.oauth_failed),
         oauth_conflict: t('auth.errors.oauth_conflict', errorMapping.oauth_conflict),
         default: t('auth.errors.default', errorMapping.default),
@@ -176,7 +176,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
             <div className="relative flex items-center justify-center my-space-xs">
               <div className="w-full h-px bg-surface-container-highest"></div>
               <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
-                {t('auth.card.orDevCredentials', 'Or developer credentials')}
+                {t('auth.orDeveloperCredentials', 'Or developer credentials')}
               </span>
             </div>
 

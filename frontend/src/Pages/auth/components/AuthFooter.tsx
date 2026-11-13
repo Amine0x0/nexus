@@ -5,7 +5,7 @@ export default function AuthFooter() {
 
   return (
     <p className="text-center font-label-sm text-label-sm text-text-muted pt-space-xs">
-      {t('auth.footer.byContinuing', 'By continuing you accept the')}{' '}
+      {t('auth.footer.notice', 'By continuing you accept the')}{' '}
       <a href="/terms" className="text-primary hover:text-primary-fixed transition-colors">
         {t('auth.footer.terms', 'Terms of Service')}
       </a>

@@ -8,9 +8,9 @@ import {
 } from '../../api/auth/gdprApi';
 
 const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
-  { value: 'pdf', label: 'PDF', hint: 'Readable document' },
-  { value: 'csv', label: 'CSV', hint: 'Open in a spreadsheet' },
-  { value: 'json', label: 'JSON', hint: 'Machine-readable' },
+  { value: 'pdf', label: 'PDF', hint: 'auth.gdpr.pdfHint' },
+  { value: 'csv', label: 'CSV', hint: 'auth.gdpr.csvHint' },
+  { value: 'json', label: 'JSON', hint: 'auth.gdpr.jsonHint' },
 ];
 
 /**
@@ -132,7 +132,7 @@ export function GdprPage() {
                   }`}
                 >
                   <span className="block font-semibold">{option.label}</span>
-                  <span className="block text-[10px] opacity-80">{option.hint}</span>
+                  <span className="block text-[10px] opacity-80">{t(option.hint)}</span>
                 </button>
               );
             })}

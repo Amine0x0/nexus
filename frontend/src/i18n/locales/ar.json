@@ -29,7 +29,39 @@
     "mAgo": "دقيقة مضت",
     "hAgo": "ساعة مضت",
     "dAgo": "يوم مضى",
-    "you": "أنت"
+    "you": "أنت",
+    "done": "تم"
+  },
+  "notification": {
+    "untitledTask": "مهمة بلا عنوان",
+    "untitledNote": "ملاحظة بلا عنوان",
+    "now": "الآن",
+    "defaultDuration": "60 دقيقة",
+    "happeningNow": "جارية الآن",
+    "taskNowTitle": "⏰ حان وقت المهمة: {{title}}",
+    "taskNowDesc": "حان وقت «{{title}}»! موعدها {{time}} ({{duration}}).",
+    "taskCompleted": "اكتملت المهمة",
+    "taskCompletedDesc": "أكملت «{{title}}».",
+    "recent": "مؤخرًا",
+    "taskScheduled": "تمت جدولة المهمة",
+    "taskScheduledDesc": "جُدولت «{{title}}» في {{date}} الساعة {{time}}.",
+    "scheduled": "مجدولة",
+    "unspecifiedTime": "غير محددة",
+    "today": "اليوم",
+    "noteCreated": "أُنشئت ملاحظة",
+    "noteCreatedDesc": "أُضيفت ملاحظة الدراسة «{{title}}» إلى ملاحظاتك.",
+    "justNow": "الآن للتو",
+    "liveRooms": "غرف الدراسة المباشرة",
+    "liveRoomsDesc_one": "انضممت إلى غرفة دراسة نشطة واحدة.",
+    "liveRoomsDesc_other": "عدد غرف الدراسة النشطة التي انضممت إليها: {{count}}.",
+    "unreadCount_one": "إشعار جديد واحد",
+    "unreadCount_other": "{{count}} إشعار جديد",
+    "liveRoomsDesc_two": "انضممت إلى غرفتي دراسة نشطتين.",
+    "liveRoomsDesc_few": "انضممت إلى {{count}} غرف دراسة نشطة.",
+    "liveRoomsDesc_many": "انضممت إلى {{count}} غرفة دراسة نشطة.",
+    "unreadCount_two": "إشعاران جديدان",
+    "unreadCount_few": "{{count}} إشعارات جديدة",
+    "unreadCount_many": "{{count}} إشعارًا جديدًا"
   },
   "nav": {
     "navigation": "التنقل",
@@ -44,7 +76,14 @@
     "copilot": "المساعد الذكي",
     "notifications": "الإشعارات",
     "profile": "الملف الشخصي",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "taskTimeArrived": "انتهى وقت",
+    "openSchedule": "فتح الجدول الزمني",
+    "dismiss": "إغلاق",
+    "new": "جديد",
+    "markAllRead": "تحديد الكل كمقروء",
+    "noNotifications": "لا توجد إشعارات",
+    "privacyData": "الخصوصية والبيانات"
   },
   "dashboard": {
     "welcome": "مرحباً بعودتك،",
@@ -172,7 +211,16 @@
       "errSendFailed": "فشل إرسال رمز التحقق. يرجى المحاولة مرة أخرى.",
       "errCodeEmpty": "يرجى إدخال رمز التحقق.",
       "errCodeInvalid": "يرجى إدخال رمز تحقق صالح.",
-      "errVerificationFailed": "رمز التحقق غير صالح. يرجى التحقق والمحاولة مجدداً."
+      "errVerificationFailed": "رمز التحقق غير صالح. يرجى التحقق والمحاولة مجدداً.",
+      "unverified": "غير موثق",
+      "errStartFailed": "تعذّر بدء تغيير البريد الإلكتروني. يرجى المحاولة مجدداً.",
+      "sendingLink": "جارٍ إرسال الرابط…",
+      "sendLink": "إرسال رابط التحقق",
+      "confirmInbox": "تحقق من بريدك الوارد",
+      "sentLinkTo": "أرسلنا رابطاً إلى",
+      "openToFinish": "افتحه لإتمام التغيير.",
+      "resendLinkIn": "إعادة إرسال الرابط خلال",
+      "resendLink": "إعادة إرسال رابط التحقق"
     },
     "appearance": {
       "title": "المظهر والسمة",
@@ -199,7 +247,11 @@
       "twoFactorLabel": "المصادقة الثنائية (2FA)",
       "twoFactorDesc": "طلب رمز تحقق TOTP من تطبيق المصادقة (Google Authenticator أو Authy) عند تسجيل الدخول",
       "enabled": "المصادقة مفعّلة",
-      "disabled": "المصادقة معطلة"
+      "disabled": "المصادقة معطلة",
+      "twoFactorDescEnabled": "المصادقة الثنائية مفعّلة على حسابك.",
+      "twoFactorDescDisabled": "يتطلب رمز TOTP من تطبيق المصادقة عند تسجيل الدخول.",
+      "enableBtn": "تفعيل 2FA",
+      "disableBtn": "إلغاء 2FA"
     }
   },
   "schedule": {
@@ -306,7 +358,8 @@
       "apiTitle": "واجهة برمجة التطبيقات العامة",
       "apiDesc": "ابنِ تطبيقاتك وتكامل مع بياناتك باستخدام مفتاح API.",
       "securityTitle": "تسجيل دخول آمن",
-      "securityDesc": "تسجيل عبر موفري OAuth والمصادقة الثنائية."
+      "securityDesc": "تسجيل عبر موفري OAuth والمصادقة الثنائية.",
+      "logoAlt": "شعار NexusCampus"
     },
     "tabs": {
       "signIn": "تسجيل الدخول",
@@ -345,7 +398,17 @@
       "verifiedSuccess": "تم التحقق بنجاح!",
       "useBackupLink": "فقدت هاتفك؟ استخدم رمز الطوارئ الاحتياطي",
       "useOtpLink": "استخدام رمز المصادقة المكون من 6 أرقام بدلاً من ذلك",
-      "backToSignIn": "العودة لتسجيل الدخول"
+      "backToSignIn": "العودة لتسجيل الدخول",
+      "errAllDigits": "يجب أن يتكون الرمز من 6 أرقام بالضبط.",
+      "errValidBackup": "يرجى إدخال رمز احتياطي صالح (مثال: 4f666-875db).",
+      "useBackupTitle": "استخدام رمز احتياطي طارئ",
+      "enterCodeTitle": "أدخل رمزك المكوّن من 6 أرقام",
+      "backupDesc": "أدخل أحد رموزك الاحتياطية المكوّنة من 10 أحرف (مثال: 4f666-875db).",
+      "appDesc": "افتح تطبيق المصادقة وأدخل الرمز.",
+      "verifying": "جارٍ التحقق…",
+      "useOtpInstead": "استخدم رمز OTP المكوّن من 6 أرقام بدلاً من ذلك",
+      "lostPhone": "فقدت هاتفك؟ استخدم رمزاً احتياطياً طارئاً",
+      "errInvalidCode": "الرمز أو رمز الاسترداد غير صالح."
     },
     "footer": {
       "notice": "بالمتابعة فإنك توافق على",
@@ -358,7 +421,12 @@
       "githubCancelled": "تم إلغاء أو فشل تسجيل الدخول عبر GitHub.",
       "googleCancelled": "تم إلغاء أو فشل تسجيل الدخول عبر Google.",
       "intraCancelled": "تم إلغاء أو فشل تسجيل الدخول عبر Intra42.",
-      "default": "فشلت المصادقة. يرجى المحاولة مرة أخرى."
+      "default": "فشلت المصادقة. يرجى المحاولة مرة أخرى.",
+      "oauth_failed": "تعذّر تسجيل الدخول عبر OAuth. حاول مرة أخرى.",
+      "oauth_conflict": "هذا البريد الإلكتروني مرتبط بالفعل بطريقة تسجيل دخول أخرى. استخدم تلك الطريقة.",
+      "signInFailed": "تعذّر تسجيل الدخول. حاول مرة أخرى.",
+      "networkError": "حدث خطأ غير متوقع في الشبكة.",
+      "regFailed": "تعذّر التسجيل. حاول مرة أخرى."
     },
     "twoFactorModal": {
       "title": "المصادقة الثنائية",
@@ -380,7 +448,98 @@
       "confirmEnable": "تأكيد وتفعيل",
       "activated": "تم تفعيل المصادقة الثنائية!",
       "activatedDesc": "حسابك الآن مؤمن بالمصادقة الثنائية.",
-      "digitError": "يجب أن يتكون الرمز من 6 أرقام بالضبط."
+      "digitError": "يجب أن يتكون الرمز من 6 أرقام بالضبط.",
+      "oauthNote": "حسابات OAuth فقط لا تحتوي على كلمة مرور، لذا يتجاوز الخادم هذا التحقق لها.",
+      "errInit": "تعذّر بدء إعداد المصادقة الثنائية.",
+      "errInvalidCode": "الرمز غير صالح. حاول مرة أخرى.",
+      "confirmPwdLabel": "أكّد كلمة المرور إذا كان حسابك يستخدم واحدة:",
+      "pwdPlaceholder": "أدخل كلمة المرور الحالية أو اترك الحقل فارغًا إذا كنت تستخدم OAuth فقط",
+      "copyAllCodes": "نسخ جميع الرموز",
+      "downloadCodes": "تنزيل الرموز"
+    },
+    "checkInbox": {
+      "title": "تحقق من بريدك الوارد",
+      "notVerifiedDesc": "قبل تسجيل الدخول، يرجى التحقق من بريدك الإلكتروني. أرسلنا رابطاً إلى",
+      "sentDesc": "أرسلنا رابط التحقق إلى",
+      "clickToActivate": "انقر عليه لتفعيل حسابك.",
+      "errResend": "تعذّر إعادة إرسال الرابط. يرجى المحاولة مجدداً.",
+      "resendIn": "إعادة الإرسال خلال",
+      "resending": "جارٍ الإرسال…",
+      "resendBtn": "إعادة إرسال بريد التحقق",
+      "backToSignIn": "العودة لتسجيل الدخول"
+    },
+    "disable2fa": {
+      "title": "إلغاء المصادقة الثنائية",
+      "warningDesc": "إزالة المصادقة الثنائية ستجعل حسابك أقل أماناً. تابع فقط إذا كنت تريد تعطيلها.",
+      "currentPwdLabel": "كلمة المرور الحالية",
+      "pwdPlaceholder": "أدخل كلمة مرورك الحالية",
+      "oauthNote": "لقد سجّلت الدخول عبر OAuth — لا حاجة لكلمة مرور.",
+      "codeLabel": "رمز المصادقة",
+      "keepOn": "الإبقاء على 2FA",
+      "disabling": "جارٍ الإلغاء…",
+      "disableBtn": "إلغاء 2FA",
+      "errDisable": "تعذّر إلغاء 2FA. يرجى التحقق من بيانات الاعتماد والمحاولة مجدداً."
+    },
+    "deleteAccount": {
+      "confirmTitle": "حذف حسابك؟",
+      "pendingTitle": "الحذف قيد الانتظار…",
+      "successTitle": "تم حذف الحساب",
+      "errorTitle": "تعذّر حذف الحساب",
+      "missingToken": "هذا الرابط يفتقر إلى رمزه. افتح الرابط من بريدك الإلكتروني مجدداً.",
+      "confirmWarning": "هذا الإجراء دائم ولا يمكن التراجع عنه. ستُمحى جميع بياناتك.",
+      "pendingDesc": "أرسلنا بريد تأكيد. انقر على الرابط لإتمام الحذف.",
+      "yesDeleteBtn": "نعم، احذف حسابي",
+      "keepBtn": "الإبقاء على حسابي",
+      "goToSignIn": "الذهاب لتسجيل الدخول",
+      "errExpired": "هذا الرابط غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً."
+    },
+    "gdpr": {
+      "pageTitle": "الخصوصية والبيانات",
+      "pageSubtitle": "أدر بياناتك الشخصية، صدّر نسخة، أو احذف حسابك نهائياً.",
+      "exportTitle": "تصدير بياناتك",
+      "exportSubtitle": "حمّل نسخة كاملة من بيانات NexusCampus الخاصة بك بالتنسيق الذي تختاره.",
+      "formatLabel": "تنسيق التصدير",
+      "exportStarted": "بدأ التصدير! تحقق من بريدك الإلكتروني لرابط التنزيل.",
+      "errBuildExport": "تعذّر إنشاء الملف المُصدَّر. يرجى المحاولة مجدداً.",
+      "preparing": "جارٍ التحضير…",
+      "downloadBtn": "تنزيل بياناتي",
+      "deleteTitle": "حذف الحساب",
+      "deleteSubtitle": "احذف حسابك وجميع البيانات المرتبطة به نهائياً.",
+      "deleteBtn": "حذف حسابي",
+      "warnPermanent": "هذا نهائي.",
+      "warnPermanentDesc": "سيؤدي حذف حسابك إلى إزالة جميع ملاحظاتك وغرفك ورسائلك وبيانات ملفك الشخصي. لا يمكن التراجع عن ذلك.",
+      "understandContinue": "أفهم — متابعة",
+      "confirmWithPwd": "تأكيد بكلمة المرور",
+      "enterPwdToContinue": "أدخل كلمة مرورك لإرسال بريد تأكيد.",
+      "noPwdNote": "لقد سجّلت الدخول عبر OAuth — لا حاجة لكلمة مرور.",
+      "pwdPlaceholder": "أدخل كلمة مرورك الحالية",
+      "sendingConfirm": "جارٍ الإرسال…",
+      "emailLinkBtn": "إرسال بريد التأكيد",
+      "cancel": "إلغاء",
+      "confirmSentTo": "تم إرسال بريد التأكيد إلى",
+      "openLinkToFinish": "افتح الرابط لإتمام الحذف.",
+      "errStartDeletion": "تعذّر بدء الحذف. يرجى المحاولة مجدداً.",
+      "keepMyAccount": "الإبقاء على حسابي",
+      "pdfHint": "مستند قابل للقراءة",
+      "csvHint": "افتح في برنامج جداول البيانات",
+      "jsonHint": "قابل للقراءة آليًا"
+    },
+    "verifyEmail": {
+      "changePending": "جارٍ تأكيد بريدك الإلكتروني الجديد…",
+      "changeSuccess": "تم تحديث البريد الإلكتروني",
+      "changeError": "تعذّر تأكيد التغيير",
+      "verifyPending": "جارٍ التحقق من بريدك الإلكتروني…",
+      "verifySuccess": "تم التحقق من البريد الإلكتروني",
+      "verifyError": "فشل التحقق",
+      "checkingLink": "لحظة بينما نتحقق من رابطك.",
+      "goToSignIn": "الذهاب لتسجيل الدخول",
+      "missingToken": "هذا الرابط يفتقر إلى رمزه. افتح الرابط من بريدك الإلكتروني مجدداً.",
+      "errExpired": "هذا الرابط غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً."
+    },
+    "validation": {
+      "email": "عنوان البريد الإلكتروني غير صالح",
+      "password": "يجب ألا تقل كلمة المرور عن 8 أحرف",
+      "username": "يجب ألا يقل اسم المستخدم عن 3 أحرف"
     }
   },
   "roadmap": {
@@ -516,7 +675,23 @@
       "deleteMessageDesc": "لن يتمكن أي شخص في {{room}} من رؤيتها بعد الآن. لا يمكن التراجع عن هذا الإجراء.",
       "attachment": "مرفق",
       "download": "تنزيل",
-      "soon": "قريباً"
+      "soon": "قريباً",
+      "renameTitle": "إعادة تسمية المجموعة",
+      "removeMember": "إزالة العضو",
+      "kickBan": "طرد وحظر",
+      "kickDesc": "هل تريد إزالة {{user}} من {{name}}؟ سيُحظر ولن يتمكن من العودة إلا بعد رفع الحظر من إدارة الأعضاء.",
+      "manageMembers": "إدارة الأعضاء",
+      "owner": "المالك",
+      "muted": "مكتوم",
+      "mute": "كتم الصوت",
+      "unmute": "إلغاء كتم الصوت",
+      "kick": "طرد",
+      "openToLoad": "افتح غرفة لعرض الأعضاء.",
+      "unbanByUsername": "رفع الحظر باسم المستخدم",
+      "unban": "رفع الحظر",
+      "noBans": "لا يوجد مستخدمون محظورون.",
+      "singleUse": "الرمز صالح للاستخدام مرة واحدة. ينتهي بعد انضمام أول شخص يستخدمه. أنشئ رمزًا جديدًا لكل شخص تدعوه.",
+      "save": "حفظ"
     },
     "channels": {
       "rooms": "الغرف",
@@ -534,7 +709,13 @@
       "themeDark": "داكن",
       "themeLight": "فاتح",
       "communityMember": "عضو في المجتمع",
-      "readyToConnect": "جاهز للتواصل"
+      "readyToConnect": "جاهز للتواصل",
+      "requests": "الطلبات",
+      "noRequests": "لا توجد طلبات معلقة.",
+      "statusLabel": "الحالة",
+      "blocked": "المحظورون — {{count}}",
+      "received": "الواردة — {{count}}",
+      "sent": "الصادرة — {{count}}"
     },
     "stage": {
       "selectRoom": "اختر غرفة",
@@ -553,12 +734,19 @@
       "noMessagesSearch": "لا توجد رسائل مطابقة لبحثك.",
       "noMessagesYet": "لا توجد رسائل بعد. قل مرحباً!",
       "newMessages_one": "رسالة جديدة",
-      "newMessages_other": "{{count}} رسائل جديدة",
+      "newMessages_other": "{{count}} رسالة جديدة",
       "jumpToLatest": "الانتقال إلى الأحدث",
-      "isTyping": "{{name}} يكتب الآن…",
+      "isTyping": "يكتب الآن…",
       "typing": "يكتب الآن…",
       "closePanels": "إغلاق اللوحات",
-      "directMessage": "رسالة مباشرة"
+      "directMessage": "رسالة مباشرة",
+      "more": "المزيد",
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "newMessages_zero": "لا رسائل جديدة",
+      "newMessages_two": "رسالتان جديدتان",
+      "newMessages_few": "{{count}} رسائل جديدة",
+      "newMessages_many": "{{count}} رسالة جديدة"
     },
     "composer": {
       "placeholder": "مراسلة {{room}}",
@@ -577,7 +765,8 @@
       "uploadingFiles": "جارٍ رفع الملفات",
       "messageAria": "رسالة",
       "escapeTo": "هروب لـ",
-      "enterTo": "إدخال لـ"
+      "enterTo": "إدخال لـ",
+      "removeFile": "إزالة {{name}}"
     },
     "message": {
       "jumpOriginal": "الانتقال إلى الرسالة الأصلية",
@@ -602,7 +791,8 @@
       "hideRoster": "إخفاء الأعضاء",
       "empty": "يظهر الأعضاء عند فتح غرفة.",
       "openProfile": "فتح الملف الشخصي لـ {{name}}",
-      "you": "أنت"
+      "you": "أنت",
+      "removeMember": "إزالة {{name}} من المجموعة"
     },
     "profileModal": {
       "role": "الدور",
@@ -611,7 +801,16 @@
       "remove": "إزالة",
       "removeFriend": "إزالة من الأصدقاء",
       "addFriend": "إضافة كصديق",
-      "message": "مراسلة"
+      "message": "مراسلة",
+      "accept": "قبول",
+      "decline": "رفض",
+      "cancelRequest": "إلغاء الطلب",
+      "pending": "قيد الانتظار",
+      "cancelRequestHint": "انقر لإلغاء الطلب",
+      "block": "حظر",
+      "unblock": "إلغاء الحظر",
+      "blockConfirm": "هل تريد حظر {{name}}؟ ستُزال الصداقة والطلبات المعلقة. لن يتمكن هذا الشخص من مراسلتك أو إرسال طلبات إليك.",
+      "unblockUser": "إلغاء حظر {{name}}"
     },
     "auth": {
       "title": "يرجى تسجيل الدخول",
@@ -633,7 +832,24 @@
       "deleteFailed": "فشل الحذف",
       "reactionFailed": "فشل التفاعل",
       "friendsFailed": "تعذر تحديث قائمة الأصدقاء",
-      "olderFailed": "فشل تحميل الرسائل القديمة"
+      "olderFailed": "فشل تحميل الرسائل القديمة",
+      "unexpected": "حدث خطأ",
+      "actionFailed": "تعذّر تنفيذ الإجراء",
+      "removeSelf": "لا يمكنك إزالة نفسك",
+      "sendRequestFailed": "تعذّر إرسال طلب الصداقة",
+      "blockFailed": "تعذّر الحظر",
+      "loadRequests": "تعذّر تحميل طلبات الصداقة",
+      "loadBlocked": "تعذّر تحميل المستخدمين المحظورين",
+      "requestFailed": "فشل الطلب",
+      "unblockFailed": "تعذّر إلغاء الحظر"
+    },
+    "emojiGroups": {
+      "Recent": "المستخدمة مؤخرًا",
+      "Smileys": "الوجوه",
+      "Gestures": "الإيماءات",
+      "Hearts": "القلوب",
+      "Study": "الدراسة",
+      "Fun": "الترفيه"
     }
   }
 }

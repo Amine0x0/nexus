@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { confirmEmailChange, verifyEmail } from '../../api/auth/emailApi';
 
 type Status = 'pending' | 'success' | 'error';
@@ -7,6 +8,7 @@ type Status = 'pending' | 'success' | 'error';
 
 export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' }) {
   const { hash } = useLocation();
+  const { t } = useTranslation();
   const [status, setStatus] = useState<Status>('pending');
   const [message, setMessage] = useState('');
   // a ref keeps us from firing two verification requests for the same single-use token.
@@ -19,7 +21,7 @@ export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' })
     const token = new URLSearchParams(hash.replace(/^#/, '')).get('token');
     if (!token) {
       setStatus('error');
-      setMessage('This link is missing its token. Open the link from your email again.');
+      setMessage(t('auth.verifyEmail.missingToken'));
       return;
     }
 
@@ -33,21 +35,21 @@ export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' })
         setStatus('error');
         const serverMessage =
           (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-        setMessage(serverMessage || 'This link is invalid or has expired. Request a new one.');
+        setMessage(serverMessage || t('auth.verifyEmail.errExpired'));
       });
   }, [hash, mode]);
 
   const heading =
     mode === 'change'
       ? {
-          pending: 'Confirming your new email…',
-          success: 'Email updated',
-          error: 'Could not confirm the change',
+          pending: t('auth.verifyEmail.changePending'),
+          success: t('auth.verifyEmail.changeSuccess'),
+          error: t('auth.verifyEmail.changeError'),
         }
       : {
-          pending: 'Verifying your email…',
-          success: 'Email verified',
-          error: 'Verification failed',
+          pending: t('auth.verifyEmail.verifyPending'),
+          success: t('auth.verifyEmail.verifySuccess'),
+          error: t('auth.verifyEmail.verifyError'),
         };
 
   const icon = { pending: 'hourglass_top', success: 'mark_email_read', error: 'error' }[status];
@@ -67,7 +69,7 @@ export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' })
 
         {status === 'pending' ? (
           <p className="font-body-md text-body-md text-text-muted">
-            One moment while we check your link.
+            {t('auth.verifyEmail.checkingLink')}
           </p>
         ) : (
           <p className={`font-body-md text-body-md ${status === 'error' ? 'text-error' : 'text-text-muted'}`}>
@@ -81,8 +83,8 @@ export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' })
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-semibold hover:bg-primary/90 transition-all shadow-md"
           >
             <span className="material-symbols-outlined text-base">login</span>
-            Go to sign in
-          </Link>
+            {t('auth.verifyEmail.goToSignIn')}
+            </Link>
         )}
       </div>
     </div>

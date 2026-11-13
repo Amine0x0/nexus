@@ -5,33 +5,33 @@ export default function AuthBranding() {
   const features = [
     {
       icon: 'forum',
-      title: t('auth.branding.feat1Title', 'Real-time study rooms'),
-      desc: t('auth.branding.feat1Desc', 'Chat, presence and friends, live across every connected browser.'),
+      title: t('auth.branding.roomsTitle', 'Real-time study rooms'),
+      desc: t('auth.branding.roomsDesc', 'Chat, presence and friends, live across every connected browser.'),
     },
     {
       icon: 'auto_awesome',
-      title: t('auth.branding.feat2Title', 'AI note copilot'),
-      desc: t('auth.branding.feat2Desc', 'Streamed answers, summaries and flashcards next to your notes.'),
+      title: t('auth.branding.copilotTitle', 'AI note copilot'),
+      desc: t('auth.branding.copilotDesc', 'Streamed answers, summaries and flashcards next to your notes.'),
     },
     {
       icon: 'corporate_fare',
-      title: t('auth.branding.feat3Title', 'Organizations and roles'),
-      desc: t('auth.branding.feat3Desc', 'Create cohorts, manage members, and control access by role.'),
+      title: t('auth.branding.orgsTitle', 'Organizations and roles'),
+      desc: t('auth.branding.orgsDesc', 'Create cohorts, manage members, and control access by role.'),
     },
     {
       icon: 'folder_special',
-      title: t('auth.branding.feat4Title', 'Resource vault'),
-      desc: t('auth.branding.feat4Desc', 'Upload, preview and manage your study files.'),
+      title: t('auth.branding.vaultTitle', 'Resource vault'),
+      desc: t('auth.branding.vaultDesc', 'Upload, preview and manage your study files.'),
     },
     {
       icon: 'terminal',
-      title: t('auth.branding.feat5Title', 'Public API'),
-      desc: t('auth.branding.feat5Desc', 'Build on your data with an API key and documentation.'),
+      title: t('auth.branding.apiTitle', 'Public API'),
+      desc: t('auth.branding.apiDesc', 'Build on your data with an API key and documentation.'),
     },
     {
       icon: 'lock',
-      title: t('auth.branding.feat6Title', 'Secure sign-in'),
-      desc: t('auth.branding.feat6Desc', 'OAuth providers and two-factor authentication.'),
+      title: t('auth.branding.securityTitle', 'Secure sign-in'),
+      desc: t('auth.branding.securityDesc', 'OAuth providers and two-factor authentication.'),
     },
   ];
 
@@ -40,7 +40,7 @@ export default function AuthBranding() {
       <div className="flex items-center gap-3">
         <div className="relative flex h-14 w-14 items-center justify-center rounded-xl bg-surface-container p-2.5 shadow-inner ring-1 ring-primary-container/30">
           <img
-            alt="NexusCampus Logo"
+            alt={t('auth.branding.logoAlt')}
             className="h-full w-full object-contain"
             src="/logoNexus.png"
           />
@@ -50,10 +50,10 @@ export default function AuthBranding() {
 
       <div className="mt-12">
         <h1 className="mb-4 text-4xl font-extrabold leading-[1.15] tracking-tight text-text-main lg:text-5xl">
-          {t('auth.branding.title', 'Study together, think faster.')}
+          {t('auth.branding.headline', 'Study together, think faster.')}
         </h1>
         <p className="mb-10 max-w-xl text-base font-normal leading-relaxed text-text-muted lg:text-lg">
-          {t('auth.branding.subtitle', 'Real-time rooms, AI-assisted notes and organizations for your cohort, in one workspace.')}
+          {t('auth.branding.subheadline', 'Real-time rooms, AI-assisted notes and organizations for your cohort, in one workspace.')}
         </p>
       </div>
 

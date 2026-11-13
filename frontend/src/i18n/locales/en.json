@@ -29,7 +29,33 @@
     "mAgo": "m ago",
     "hAgo": "h ago",
     "dAgo": "d ago",
-    "you": "You"
+    "you": "You",
+    "done": "Done"
+  },
+  "notification": {
+    "untitledTask": "Untitled Task",
+    "untitledNote": "Untitled Note",
+    "now": "Now",
+    "defaultDuration": "60 min",
+    "happeningNow": "Happening Now",
+    "taskNowTitle": "⏰ Task Time: {{title}}",
+    "taskNowDesc": "It's time for “{{title}}”! Scheduled at {{time}} ({{duration}}).",
+    "taskCompleted": "Task Completed",
+    "taskCompletedDesc": "You completed “{{title}}”.",
+    "recent": "Recently",
+    "taskScheduled": "Task Scheduled",
+    "taskScheduledDesc": "“{{title}}” scheduled for {{time}} ({{date}}).",
+    "scheduled": "Scheduled",
+    "unspecifiedTime": "an unspecified time",
+    "today": "Today",
+    "noteCreated": "Note Created",
+    "noteCreatedDesc": "Study note “{{title}}” was added to your notes.",
+    "justNow": "Just now",
+    "liveRooms": "Live Study Rooms",
+    "liveRoomsDesc_one": "You have joined {{count}} active study room.",
+    "liveRoomsDesc_other": "You have joined {{count}} active study rooms.",
+    "unreadCount_one": "{{count}} new",
+    "unreadCount_other": "{{count}} new"
   },
   "nav": {
     "navigation": "Navigation",
@@ -44,7 +70,14 @@
     "copilot": "Copilot",
     "notifications": "Notifications",
     "profile": "Profile",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "taskTimeArrived": "Time's up for",
+    "openSchedule": "Open Schedule",
+    "dismiss": "Dismiss",
+    "new": "New",
+    "markAllRead": "Mark all as read",
+    "noNotifications": "No notifications",
+    "privacyData": "Privacy & Data"
   },
   "dashboard": {
     "welcome": "Welcome back,",
@@ -172,7 +205,16 @@
       "errSendFailed": "Failed to send verification code. Please try again.",
       "errCodeEmpty": "Please enter the verification code.",
       "errCodeInvalid": "Please enter a valid verification code.",
-      "errVerificationFailed": "Invalid verification code. Please check and try again."
+      "errVerificationFailed": "Invalid verification code. Please check and try again.",
+      "unverified": "Unverified",
+      "errStartFailed": "Could not start email change. Please try again.",
+      "sendingLink": "Sending link…",
+      "sendLink": "Send verification link",
+      "confirmInbox": "Check your inbox",
+      "sentLinkTo": "We sent a link to",
+      "openToFinish": "Open it to finish the change.",
+      "resendLinkIn": "Resend link in",
+      "resendLink": "Resend verification link"
     },
     "appearance": {
       "title": "Appearance & Theme",
@@ -199,7 +241,11 @@
       "twoFactorLabel": "Two-Factor Authentication (2FA)",
       "twoFactorDesc": "Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login",
       "enabled": "2FA Enabled",
-      "disabled": "2FA Disabled"
+      "disabled": "2FA Disabled",
+      "twoFactorDescEnabled": "Two-factor authentication is active on your account.",
+      "twoFactorDescDisabled": "Require a TOTP verification code from an authenticator app on login.",
+      "enableBtn": "Enable 2FA",
+      "disableBtn": "Disable 2FA"
     }
   },
   "schedule": {
@@ -306,7 +352,8 @@
       "apiTitle": "Public API",
       "apiDesc": "Build on your data with an API key and documentation.",
       "securityTitle": "Secure sign-in",
-      "securityDesc": "OAuth providers and two-factor authentication."
+      "securityDesc": "OAuth providers and two-factor authentication.",
+      "logoAlt": "NexusCampus Logo"
     },
     "tabs": {
       "signIn": "Sign In",
@@ -345,7 +392,17 @@
       "verifiedSuccess": "Verified successfully!",
       "useBackupLink": "Lost your phone? Use an emergency backup code",
       "useOtpLink": "Use 6-digit authenticator code instead",
-      "backToSignIn": "Back to sign in"
+      "backToSignIn": "Back to sign in",
+      "errAllDigits": "Code must be exactly 6 digits.",
+      "errValidBackup": "Please enter a valid backup code (e.g. 4f666-875db).",
+      "useBackupTitle": "Use an Emergency Backup Code",
+      "enterCodeTitle": "Enter your 6-digit code",
+      "backupDesc": "Enter one of your 10-character backup codes (e.g. 4f666-875db).",
+      "appDesc": "Open your authenticator app and enter the code.",
+      "verifying": "Verifying…",
+      "useOtpInstead": "Use 6-digit authenticator code instead",
+      "lostPhone": "Lost your phone? Use an emergency backup code",
+      "errInvalidCode": "Invalid code or backup code."
     },
     "footer": {
       "notice": "By continuing you accept the",
@@ -358,7 +415,12 @@
       "githubCancelled": "GitHub sign-in was cancelled or failed.",
       "googleCancelled": "Google sign-in was cancelled or failed.",
       "intraCancelled": "Intra42 sign-in was cancelled or failed.",
-      "default": "Authentication failed. Please try again."
+      "default": "Authentication failed. Please try again.",
+      "oauth_failed": "OAuth sign-in failed. Please try again.",
+      "oauth_conflict": "This email is already linked to another sign-in method. Use that method instead.",
+      "signInFailed": "Sign-in failed. Please try again.",
+      "networkError": "An unexpected network error occurred.",
+      "regFailed": "Registration failed. Please try again."
     },
     "twoFactorModal": {
       "title": "Two-Factor Authentication",
@@ -380,7 +442,98 @@
       "confirmEnable": "Confirm & Enable",
       "activated": "2FA Activated!",
       "activatedDesc": "Your account is now secured with Two-Factor Authentication.",
-      "digitError": "Code must be exactly 6 digits."
+      "digitError": "Code must be exactly 6 digits.",
+      "oauthNote": "OAuth-only accounts have no password, so the server skips this check for them.",
+      "errInit": "Failed to initialize 2FA setup.",
+      "errInvalidCode": "Invalid code. Please try again.",
+      "confirmPwdLabel": "Confirm your password (if your account uses one):",
+      "pwdPlaceholder": "Enter current password, or leave empty for OAuth-only",
+      "copyAllCodes": "Copy All Codes",
+      "downloadCodes": "Download Codes"
+    },
+    "checkInbox": {
+      "title": "Check your inbox",
+      "notVerifiedDesc": "Before you can sign in, please verify your email. We sent a link to",
+      "sentDesc": "We sent a verification link to",
+      "clickToActivate": "Click it to activate your account.",
+      "errResend": "Could not resend the link. Please try again.",
+      "resendIn": "Resend in",
+      "resending": "Resending…",
+      "resendBtn": "Resend verification email",
+      "backToSignIn": "Back to sign in"
+    },
+    "disable2fa": {
+      "title": "Disable Two-Factor Authentication",
+      "warningDesc": "Removing 2FA will make your account less secure. Only continue if you intend to disable it.",
+      "currentPwdLabel": "Current Password",
+      "pwdPlaceholder": "Enter your current password",
+      "oauthNote": "You signed in with OAuth — no password needed.",
+      "codeLabel": "Authenticator Code",
+      "keepOn": "Keep 2FA On",
+      "disabling": "Disabling…",
+      "disableBtn": "Disable 2FA",
+      "errDisable": "Could not disable 2FA. Please check your credentials and try again."
+    },
+    "deleteAccount": {
+      "confirmTitle": "Delete your account?",
+      "pendingTitle": "Deletion pending…",
+      "successTitle": "Account deleted",
+      "errorTitle": "Could not delete account",
+      "missingToken": "This link is missing its token. Open the link from your email again.",
+      "confirmWarning": "This action is permanent and cannot be undone. All your data will be erased.",
+      "pendingDesc": "We sent a confirmation email. Click the link inside to finalise deletion.",
+      "yesDeleteBtn": "Yes, delete my account",
+      "keepBtn": "Keep my account",
+      "goToSignIn": "Go to sign in",
+      "errExpired": "This link is invalid or has expired. Request a new one."
+    },
+    "gdpr": {
+      "pageTitle": "Privacy & Data",
+      "pageSubtitle": "Manage your personal data, export a copy, or permanently delete your account.",
+      "exportTitle": "Export Your Data",
+      "exportSubtitle": "Download a full copy of your NexusCampus data in the format of your choice.",
+      "formatLabel": "Export format",
+      "exportStarted": "Export started! Check your email for the download link.",
+      "errBuildExport": "Could not build your export. Please try again.",
+      "preparing": "Preparing…",
+      "downloadBtn": "Download my data",
+      "deleteTitle": "Delete Account",
+      "deleteSubtitle": "Permanently erase your account and all associated data.",
+      "deleteBtn": "Delete my account",
+      "warnPermanent": "This is permanent.",
+      "warnPermanentDesc": "Deleting your account will remove all your notes, rooms, messages, and profile data. This cannot be undone.",
+      "understandContinue": "I understand — continue",
+      "confirmWithPwd": "Confirm with password",
+      "enterPwdToContinue": "Enter your password to send a confirmation email.",
+      "noPwdNote": "You signed in with OAuth — no password needed.",
+      "pwdPlaceholder": "Enter your current password",
+      "sendingConfirm": "Sending…",
+      "emailLinkBtn": "Send confirmation email",
+      "cancel": "Cancel",
+      "confirmSentTo": "Confirmation email sent to",
+      "openLinkToFinish": "Open the link to finalise deletion.",
+      "errStartDeletion": "Could not start deletion. Please try again.",
+      "keepMyAccount": "Keep my account",
+      "pdfHint": "Readable document",
+      "csvHint": "Open in a spreadsheet",
+      "jsonHint": "Machine-readable"
+    },
+    "verifyEmail": {
+      "changePending": "Confirming your new email…",
+      "changeSuccess": "Email updated",
+      "changeError": "Could not confirm the change",
+      "verifyPending": "Verifying your email…",
+      "verifySuccess": "Email verified",
+      "verifyError": "Verification failed",
+      "checkingLink": "One moment while we check your link.",
+      "goToSignIn": "Go to sign in",
+      "missingToken": "This link is missing its token. Open the link from your email again.",
+      "errExpired": "This link is invalid or has expired. Request a new one."
+    },
+    "validation": {
+      "email": "Invalid email address",
+      "password": "Password must be at least 8 characters",
+      "username": "Username must be at least 3 characters"
     }
   },
   "roadmap": {
@@ -516,7 +669,23 @@
       "deleteMessageDesc": "Everyone in {{room}} will stop seeing it. This can't be undone.",
       "attachment": "Attachment",
       "download": "Download",
-      "soon": "soon"
+      "soon": "soon",
+      "renameTitle": "Rename collective",
+      "removeMember": "Remove member",
+      "kickBan": "Kick & ban",
+      "kickDesc": "Remove {{user}} from {{name}}? They will be banned and cannot rejoin unless you unban them from Manage members.",
+      "manageMembers": "Manage members",
+      "owner": "owner",
+      "muted": "muted",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "kick": "Kick",
+      "openToLoad": "Open a room to load members.",
+      "unbanByUsername": "Unban by username",
+      "unban": "Unban",
+      "noBans": "No banned users.",
+      "singleUse": "Single-use code — the first person to use it joins, then it expires. Generate a new code for each person you invite.",
+      "save": "Save"
     },
     "channels": {
       "rooms": "Rooms",
@@ -534,7 +703,13 @@
       "themeDark": "Dark",
       "themeLight": "Light",
       "communityMember": "Community member",
-      "readyToConnect": "Ready to connect"
+      "readyToConnect": "Ready to connect",
+      "requests": "Requests",
+      "noRequests": "No pending requests.",
+      "statusLabel": "Status",
+      "blocked": "Blocked — {{count}}",
+      "received": "Received — {{count}}",
+      "sent": "Sent — {{count}}"
     },
     "stage": {
       "selectRoom": "Select a room",
@@ -555,10 +730,13 @@
       "newMessages_one": "{{count}} new message",
       "newMessages_other": "{{count}} new messages",
       "jumpToLatest": "Jump to latest",
-      "isTyping": "{{name}} is typing…",
+      "isTyping": "is typing…",
       "typing": "is typing…",
       "closePanels": "Close panels",
-      "directMessage": "Direct message"
+      "directMessage": "Direct message",
+      "more": "More",
+      "today": "Today",
+      "yesterday": "Yesterday"
     },
     "composer": {
       "placeholder": "Message {{room}}",
@@ -577,7 +755,8 @@
       "uploadingFiles": "Uploading files",
       "messageAria": "Message",
       "escapeTo": "escape to",
-      "enterTo": "enter to"
+      "enterTo": "enter to",
+      "removeFile": "Remove {{name}}"
     },
     "message": {
       "jumpOriginal": "Jump to the original message",
@@ -602,7 +781,8 @@
       "hideRoster": "Hide roster",
       "empty": "Members appear when you open a room.",
       "openProfile": "Open {{name}}'s profile",
-      "you": "you"
+      "you": "you",
+      "removeMember": "Remove {{name}} from collective"
     },
     "profileModal": {
       "role": "Role",
@@ -611,7 +791,16 @@
       "remove": "Remove",
       "removeFriend": "Remove friend",
       "addFriend": "Add friend",
-      "message": "Message"
+      "message": "Message",
+      "accept": "Accept",
+      "decline": "Decline",
+      "cancelRequest": "Cancel request",
+      "pending": "Pending",
+      "cancelRequestHint": "Click to cancel the request",
+      "block": "Block",
+      "unblock": "Unblock",
+      "blockConfirm": "Block {{name}}? The friendship and pending requests are removed. They can't message you or send you requests.",
+      "unblockUser": "Unblock {{name}}"
     },
     "auth": {
       "title": "Please sign in",
@@ -633,7 +822,24 @@
       "deleteFailed": "Delete failed",
       "reactionFailed": "Reaction failed",
       "friendsFailed": "Friends could not be updated",
-      "olderFailed": "Older messages failed to load"
+      "olderFailed": "Older messages failed to load",
+      "unexpected": "Something went wrong",
+      "actionFailed": "Action failed",
+      "removeSelf": "You cannot remove yourself",
+      "sendRequestFailed": "Friend request failed",
+      "blockFailed": "Block failed",
+      "loadRequests": "Friend requests failed to load",
+      "loadBlocked": "Blocked users failed to load",
+      "requestFailed": "Request failed",
+      "unblockFailed": "Unblock failed"
+    },
+    "emojiGroups": {
+      "Recent": "Recent",
+      "Smileys": "Smileys",
+      "Gestures": "Gestures",
+      "Hearts": "Hearts",
+      "Study": "Study",
+      "Fun": "Fun"
     }
   }
 }

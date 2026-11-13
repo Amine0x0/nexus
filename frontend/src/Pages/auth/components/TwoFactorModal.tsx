@@ -64,7 +64,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.length !== 6) {
-      setError(t('auth.twoFactorModal.errCode6', 'Code must be exactly 6 digits.'));
+      setError(t('auth.twoFactorModal.digitError', 'Code must be exactly 6 digits.'));
       return;
     }
 
@@ -139,7 +139,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-container/20 text-primary mb-4">
               <Key size={32} />
             </div>
-            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.protectTitle', 'Protect Your Account')}</h4>
+            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.protectAccount', 'Protect Your Account')}</h4>
             <p className="mt-2 text-xs text-text-muted leading-relaxed mb-4">
               {t('auth.twoFactorModal.protectDesc', 'An extra layer of security to your NexusCampus account using Google Authenticator, Authy, or 1Password.')}
             </p>
@@ -176,7 +176,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
         {step === 'qr' && (
           <div className="mt-4 flex flex-col items-center">
             <p className="text-xs text-text-muted text-center mb-3">
-              {t('auth.twoFactorModal.scanQrStep', '1. Scan this QR code with your authenticator app:')}
+              {t('auth.twoFactorModal.step1', '1. Scan this QR code with your authenticator app:')}
             </p>
 
             <div className="rounded-xl border border-white/10 bg-white p-2.5 shadow-inner">
@@ -206,7 +206,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               <div className="mt-3 w-full rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold text-amber-400">
-                    {t('auth.twoFactorModal.backupCodesTitle', 'Emergency Backup Codes')}
+                    {t('auth.twoFactorModal.emergencyBackup', 'Emergency Backup Codes')}
                   </span>
                   <div className="flex gap-1">
                     <button
@@ -239,7 +239,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
                   ))}
                 </div>
                 <p className="mt-1 text-[10px] text-text-muted text-center">
-                  {t('auth.twoFactorModal.backupCodesDesc', 'Save these! Each code can be used once if you lose your phone.')}
+                  {t('auth.twoFactorModal.backupWarning', 'Save these! Each code can be used once if you lose your phone.')}
                 </p>
               </div>
             )}
@@ -258,7 +258,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
         {step === 'verify' && (
           <form onSubmit={handleVerifyCode} className="mt-6 flex flex-col items-center">
             <p className="text-xs text-text-muted text-center mb-4">
-              {t('auth.twoFactorModal.enter6Step', '2. Enter the 6-digit verification code from your authenticator app to finalize setup:')}
+              {t('auth.twoFactorModal.step2', '2. Enter the 6-digit verification code from your authenticator app to finalize setup:')}
             </p>
 
             <input
@@ -295,7 +295,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 text-green-400 mb-4">
               <ShieldCheck size={36} />
             </div>
-            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.activatedTitle', '2FA Activated!')}</h4>
+            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.activated', '2FA Activated!')}</h4>
             <p className="mt-2 text-xs text-text-muted">
               {t('auth.twoFactorModal.activatedDesc', 'Your account is now secured with Two-Factor Authentication.')}
             </p>
