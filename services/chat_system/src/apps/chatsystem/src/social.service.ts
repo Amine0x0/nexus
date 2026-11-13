@@ -264,9 +264,9 @@ export class SocialService {
     });  
     const users = await this.publicUsers(bans.map(b => b.userId));  
     return bans.flatMap(b => users.has(b.userId)  
-      ? [{ ...users.get(b.userId), bannedAt: b.createdAt.toISOString(), reason: b.reason }]  
+      ? [{ ...users.get(b.userId), createdAt: b.createdAt.toISOString(), reason: b.reason }]  
       : []);  
-  }
+  }  
 
   async setCollectiveMute(tag: string, collectiveId: string, userId: string, muted: boolean) {  
     const { guild } = await this.ownedGuild(tag, collectiveId);  

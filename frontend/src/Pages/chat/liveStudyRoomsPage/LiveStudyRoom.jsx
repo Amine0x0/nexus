@@ -532,7 +532,6 @@ function ChatPage({ me, onSignOut }) {
     const profileIncoming = profile && requests.incoming.find(r => r.from.id === profile.id);
     const profileIsFriend = !!profile && contacts.some(c => c.id === profile.id);
     // the owner can add a friend who is not in the open room (any DM has no roster, so the check is on the room's members)
-    const profileCanAdd = !!profile && isOwner && profileIsFriend && !blockedIds.has(profile.id) && !members.some(m => m.id === profile.id);
     const handleCollectiveHeaderAction = (kind) => {
         if (kind === 'manage-members') {
             setShowMemberModal(true); loadBans();
@@ -636,7 +635,7 @@ function ChatPage({ me, onSignOut }) {
         </main>
 
         {profile && <ProfileModal person={profile} isMe={profile.id === me.id}
-            isFriend={profileIsFriend} outgoing={profileOutgoing} incoming={profileIncoming} isBlocked={blockedIds.has(profile.id)} canAdd={profileCanAdd}
+            isFriend={profileIsFriend} outgoing={profileOutgoing} incoming={profileIncoming} isBlocked={blockedIds.has(profile.id)}
             onMessage={person => { openConversation(person); setProfile(null); }}
             onFriend={add => changeFriend(profile, add)}
             onRequest={() => friendAction(() => chatApi.sendFriendRequest(profile.id), 'Friend request failed')}

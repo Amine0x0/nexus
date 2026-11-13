@@ -66,8 +66,8 @@ function Roster({ members = [], me, hidden, canManage = false, onKick, onClose, 
 // Message only for friends. Block removes the friendship and the requests.  
 // State comes from the server (outgoing / incoming / isFriend / isBlocked): nothing is kept here but the card's own busy / confirm / refusal.  
 // Every handler returns a promise; a refusal (rejected promise) is shown in the card  
-function ProfileModal({ person, isMe, isFriend, outgoing, incoming, isBlocked, canAdd,  
-    onMessage, onFriend, onRequest, onCancel, onAccept, onDecline, onBlock, onUnblock, onAddToCollective, onClose }) {  
+function ProfileModal({ person, isMe, isFriend, outgoing, incoming, isBlocked,
+    onMessage, onFriend, onRequest, onCancel, onAccept, onDecline, onBlock, onUnblock, onClose }) {  
     const [confirming, setConfirming] = useState(null);   // null | 'remove' | 'block': both ask first  
     const [busy, setBusy] = useState(false);  
     const [refusal, setRefusal] = useState('');  

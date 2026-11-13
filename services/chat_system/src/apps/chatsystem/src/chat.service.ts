@@ -564,6 +564,13 @@ async joinByInvite(token: string, userTagId: string) {
     if (text.length > 4000) throw new BadRequestException('Message too long');
     if (files.length > 5) throw new BadRequestException('A message can contain at most 5 files');
     const resolved = await this.assertCanReadChannel(cid, uid);
+    if (resolved.kind === 'guild') {  
+      const member = await this.prisma.member.findUnique({  
+        where: { guildId_userId: { guildId: resolved.channel.guildId, userId: uid } },  
+        select: { muted: true },  
+      });  
+      if (member?.muted) throw new ForbiddenException('You are muted in this collective');  
+    }  
     const replyId = replyToId ? parseId(replyToId, 'replyToId') : undefined;
     if (replyId) {
       const original = await this.prisma.message.findUnique({ where: { messageId: replyId }, select: { channelId: true, dmChannelId: true } });
@@ -703,19 +710,20 @@ async joinByInvite(token: string, userTagId: string) {
       orderBy: { joinedAt: 'asc' },
     });
     const statuses = await this.presenceReader.statuses(members.map((m) => m.userId));
-    return members.map((m) => ({
-      id: s(m.userId),
-      userId: s(m.userId),
-      username: m.user.username,
-      name: m.user.username,
-      nickname: m.nickname,
-      avatarUrl: m.user.avatarUrl,
-      roleTitle: m.user.roleTitle,
-      currentActivity: m.user.currentActivity,
-      status: statuses.get(String(m.userId)) ?? 'offline',
-      inVoice: m.voiceChannelId != null,
-      voiceChannelId: s(m.voiceChannelId),
-    }));
+        return members.map((m) => ({  
+      id: s(m.userId),  
+      userId: s(m.userId),  
+      username: m.user.username,  
+      name: m.user.username,  
+      nickname: m.nickname,  
+      avatarUrl: m.user.avatarUrl,  
+      roleTitle: m.user.roleTitle,  
+      currentActivity: m.user.currentActivity,  
+      status: statuses.get(String(m.userId)) ?? 'offline',  
+      inVoice: m.voiceChannelId != null,  
+      voiceChannelId: s(m.voiceChannelId),  
+      muted: m.muted,  
+    }));  
   }
 
   async setPresence(userTagId: string, status: string) {

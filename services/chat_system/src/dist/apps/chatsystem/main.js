@@ -1718,6 +1718,20 @@ class ChatService {
         if (text.length > 4000) throw new _nestjs_common__rspack_import_1.BadRequestException('Message too long');
         if (files.length > 5) throw new _nestjs_common__rspack_import_1.BadRequestException('A message can contain at most 5 files');
         const resolved = await this.assertCanReadChannel(cid, uid);
+        if (resolved.kind === 'guild') {
+            const member = await this.prisma.member.findUnique({
+                where: {
+                    guildId_userId: {
+                        guildId: resolved.channel.guildId,
+                        userId: uid
+                    }
+                },
+                select: {
+                    muted: true
+                }
+            });
+            if (member?.muted) throw new _nestjs_common__rspack_import_1.ForbiddenException('You are muted in this collective');
+        }
         const replyId = replyToId ? (0,_auth_check_service__rspack_import_6.parseId)(replyToId, 'replyToId') : undefined;
         if (replyId) {
             const original = await this.prisma.message.findUnique({
@@ -1953,7 +1967,8 @@ class ChatService {
                 currentActivity: m.user.currentActivity,
                 status: statuses.get(String(m.userId)) ?? 'offline',
                 inVoice: m.voiceChannelId != null,
-                voiceChannelId: s(m.voiceChannelId)
+                voiceChannelId: s(m.voiceChannelId),
+                muted: m.muted
             }));
     }
     async setPresence(userTagId, status) {
@@ -3312,7 +3327,7 @@ class SocialService {
         return bans.flatMap((b)=>users.has(b.userId) ? [
                 {
                     ...users.get(b.userId),
-                    bannedAt: b.createdAt.toISOString(),
+                    createdAt: b.createdAt.toISOString(),
                     reason: b.reason
                 }
             ] : []);
