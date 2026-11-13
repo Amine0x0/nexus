@@ -1,5 +1,4 @@
 name: shared_db
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -59,7 +58,7 @@ services:
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
       DB_HOST: postgres
       DB_PORT: "5432"
-      FORCE_MIGRATE: ${FORCE_MIGRATE:-0}
+      FORCE_MIGRATE: ${FORCE_MIGRATE:-1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -192,6 +191,8 @@ services:
     #   - "3011:3001"
     networks:
       - nexus-net
+
+
 
   study-service:
     build:

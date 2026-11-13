@@ -11,37 +11,22 @@ import type {
     User
 } from './types';
 
-// export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+// export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3010').replace(/\/$/, '');
 export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 // the team's login writes the tag here; the chat only reads it (ADR 0002)
 export const TAG_KEY = 'chatsystem.user-tag-id';
 
-// export const getUserTag = (): string | null => { try { return localStorage.getItem(TAG_KEY); } catch { return null; } };
-// export const setUserTag = (tag: string | null) => { try { tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY); } catch { /* storage blocked */ } };
 
-export const getUserTag = (): string | null => {
-    try {
-        return localStorage.getItem(TAG_KEY);
-    } catch {
-        return null;
-    }
-}
-export const setUserTag = (tag: string | null) => {
-    try {
-        tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY);
-    } catch {
-
-    }
-}
-
+export const getUserTag = (): string | null => localStorage.getItem(TAG_KEY);  
+export const setUserTag = (tag: string | null) => {  
+    if (tag === null) localStorage.removeItem(TAG_KEY);  
+    else localStorage.setItem(TAG_KEY, tag);  
+};
 
 // a non-2xx answer; `message` is the backend's plain-words reason
 export class ApiError extends Error {
     status: number;
-    constructor(status: number, message: string) {
-        super(message); this.name = 'ApiError';
-        this.status = status;
-    }
+    constructor(status: number, message: string) { super(message); this.name = 'ApiError'; this.status = status; }
 }
 
 // the backend's error body is { message } (a string, or a list of strings for validation errors)
@@ -67,6 +52,8 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
 
 const request = <T>(path: string, options?: RequestInit): Promise<T> => send(path, options).then(response => response.json() as Promise<T>);
 const withJson = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+type FriendRequest = { id: string; createdAt: string; from: User; to: User };   // incoming: `from` set, outgoing: `to` set
+type FriendRequests = { incoming: FriendRequest[]; outgoing: FriendRequest[] };
 
 export const chatApi = {
     getMe: () => request<User>('/api/me'),
@@ -122,6 +109,29 @@ export const chatApi = {
     openDm: (partnerId: string) => request<DmPage>(`/api/dms/${partnerId}`),
     markDmRead: (partnerId: string) => request<Ok>(`/api/dms/${partnerId}/read`, { method: 'PATCH' }),
 
-    addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),
+    // addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),
+    // removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
+
+
+    addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),   // remove once backend locks it
     removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
+
+    getFriendRequests: () => request<FriendRequests>('/api/friends/requests'),
+    sendFriendRequest: (userId: string) => request<FriendRequest>('/api/friends/requests', withJson('POST', { userId })),
+    cancelFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}`, { method: 'DELETE' }),
+    acceptFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}/accept`, { method: 'POST' }),
+    declineFriendRequest: (requestId: string) => request<Ok>(`/api/friends/requests/${requestId}/decline`, { method: 'POST' }),
+
+    getBlocked: () => request<User[]>('/api/blocks'),
+    blockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'PUT' }),
+    unblockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'DELETE' }),
+
+    updateCollective: (id: string, patch: { name: string }) => request<Collective>(`/api/collectives/${id}`, withJson('PATCH', patch)),
+    removeMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members/${userId}`, { method: 'DELETE' }),
+    getBans: (collectiveId: string) => request<User[]>(`/api/collectives/${collectiveId}/bans`),  
+    unbanMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/bans/${userId}`, { method: 'DELETE' }),  
+    muteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'PUT' }),  
+    unmuteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'DELETE' }),  
 };

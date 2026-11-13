@@ -7,6 +7,7 @@ import { PrismaService } from './prisma.service';
 import { UserCheckService } from './auth-check.service';
 import { RequestLoggingInterceptor } from './request-logging.interceptor';
 import { PresenceReader } from './presence-reader.service';
+import { SocialService } from './social.service';
 
 @Module({
   imports: [],
@@ -17,6 +18,7 @@ import { PresenceReader } from './presence-reader.service';
     PrismaService,
     UserCheckService,
     PresenceReader,
+    SocialService,
     {
       provide: APP_INTERCEPTOR,
       useClass: RequestLoggingInterceptor,
