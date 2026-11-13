@@ -677,7 +677,7 @@ export function MyNavbar({
     useEffect(() => {
         let isMounted = true;
         const activeTag = user?.userTagId;
-        SettingsAPI.get(activeTag)
+        DashboardAPI.get(activeTag)
             .then((res) => {
                 if (!isMounted || !res?.profile) return;
                 setProfile({
@@ -686,12 +686,17 @@ export function MyNavbar({
                     avatarUrl: res.profile.avatarUrl || user?.avatarUrl || null,
                     roleTitle: res.profile.roleTitle || user?.role || '',
                 });
-                if (res.settings?.language) {
-                    void i18n.changeLanguage(res.settings.language);
-                }
             })
             .catch(() => {});
-
+        SettingsAPI.get(activeTag).then(
+            (res) => {
+                if(!isMounted) return;
+                if(res.settings?.language)
+                {
+                    void i18n.changeLanguage(res.settings.language);
+                }
+            }
+        )
         return () => {
             isMounted = false;
         };
