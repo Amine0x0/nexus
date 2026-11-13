@@ -122,5 +122,8 @@ export const chatApi = {
     removeMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members/${userId}`, { method: 'DELETE' }),
     getBans: (collectiveId: string) => request<User[]>(`/api/collectives/${collectiveId}/bans`),  
     unbanMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/bans/${userId}`, { method: 'DELETE' }),  
-
+    muteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'PUT' }),  
+    unmuteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'DELETE' }),  
 };

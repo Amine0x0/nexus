@@ -117,6 +117,7 @@ model Member {
   userId         BigInt   @map("user_id")
   nickname       String?
   roleIds        Json     @default("[]") @map("role_ids")
+  muted          Boolean  @default(false) 
   joinedAt       DateTime @default(now()) @map("joined_at")
   voiceChannelId BigInt?  @map("voice_channel_id")
   guild          Guild    @relation(fields: [guildId], references: [guildId], onDelete: Cascade)

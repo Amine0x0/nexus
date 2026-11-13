@@ -83,10 +83,11 @@ function AuthPanel({ error, onSubmit }) {
 //     // key: another user remounts the chat, so nothing of the previous user's state is kept
 //     return <ChatPage key={me.id} me={me} onSignOut={() => signOut('This user tag is not known')} />;
 // }
+
 export function LiveStudyRooms() {
     const users = {
         jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
-        test: { id: '2', username: 'test', tag: '12345678912345678913,' },
+        // test: { id: '2', username: 'test', tag: '12345678911' },
         uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
         yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
 
@@ -493,7 +494,8 @@ function ChatPage({ me, onSignOut }) {
     const [showMemberModal, setShowMemberModal] = useState(false);
     const [bans, setBans] = useState([]);  
     const loadBans = () => collective && chatApi.getBans(collective.id).then(setBans).catch(() => setBans([]));  
-
+    const muteUser = user => chatApi.muteMember(collective.id, user.id).then(resync);  
+    const unmuteUser = user => chatApi.unmuteMember(collective.id, user.id).then(resync);  
     const setField = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
     const collective = collectives.find(c => c.id === collectiveId);
     const isOwner = collective?.ownerId === me.id;
@@ -539,8 +541,7 @@ function ChatPage({ me, onSignOut }) {
 
         openDialog(kind);
     };
-    // the user comes from the card's list, so the ids are known; resync() refreshes the roster and the member counts
-    const inviteUser = user => chatApi.addMember(collective.id, user.id).then(resync);
+
     const kickUser = user => {  
         if (user.id === me.id) return Promise.reject(new Error('You cannot remove yourself'));  
         return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });  
@@ -644,7 +645,6 @@ function ChatPage({ me, onSignOut }) {
             onDecline={() => friendAction(() => chatApi.declineFriendRequest(profileIncoming.id), 'Request failed')}
             onBlock={() => friendAction(() => chatApi.blockUser(profile.id), 'Block failed')}
             onUnblock={() => friendAction(() => chatApi.unblockUser(profile.id), 'Unblock failed')}
-            onAddToCollective={() => refusable(chatApi.addMember(collective.id, profile.id).then(resync), 'Member could not be added')}
             onClose={() => setProfile(null)} />}
 
         {deleting && <Modal title="Delete message" onClose={() => setDeleting(null)}>
@@ -688,9 +688,11 @@ function ChatPage({ me, onSignOut }) {
                 <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title="Coming soon"><input type="radio" name="room-type" disabled />Voice <Pill>coming soon</Pill></label>
             </fieldset>
         </ActionDialog>}
-        {dialog === 'kick' && collective && kickTarget && <ActionDialog title="Remove member" action="Remove" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">Remove {kickTarget.username} from {collective.name}? They need a new invite to come back.</p>
-        </ActionDialog>}
+
+        {dialog === 'kick' && collective && kickTarget && <ActionDialog title="Remove member" action="Kick & ban" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>  
+            <p className="mt-1 text-sm text-muted">Remove {kickTarget.username} from {collective.name}? They will be banned and cannot rejoin unless you unban them from Manage members.</p>  
+        </ActionDialog>}  
+        
         {dialog === 'leave' && collective && <ActionDialog title="Leave collective" action="Leave" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <p className="mt-1 text-sm text-muted">You will stop seeing the rooms of {collective.name}. You need a new invite code to come back.</p>
         </ActionDialog>}
@@ -710,7 +712,9 @@ function ChatPage({ me, onSignOut }) {
                 onClose={() => setShowMemberModal(false)}  
                 onInvite={inviteUser}  
                 onKick={kickUser}  
-                onUnban={unbanUser}  
+                onUnban={unbanUser}
+                onMute={muteUser}  
+                onUnmuteMember={unmuteUser} 
             />  
         )}
 

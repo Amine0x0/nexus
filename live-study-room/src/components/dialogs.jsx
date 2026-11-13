@@ -1,5 +1,3 @@
-// components/dialogs.jsx  
-  
 import { useState, useEffect } from 'react';  
 import { chatApi } from '../api/chatApi.ts';  
 import { errorText, fieldInput, isFull } from '../utils/chatUtils';  
@@ -8,7 +6,7 @@ import {
     Icon, Avatar, Pill, Button,  
     Modal, Refusal, Field, EmptyState,  
 } from '../utils/ui_primitives';  
-  
+
 // a dialog with one action; a refusal from the server shows inline, under the form  
 function ActionDialog({ title, action, tone = 'primary', disabled = false, onSubmit, onClose, children }) {  
     const [error, setError] = useState('');  
@@ -89,13 +87,13 @@ function ActionDialog({ title, action, tone = 'primary', disabled = false, onSub
 // }  
 
 // two faces: members (invite + per-row kick) and bans (unban by name + banned list)  
-function MemberManagementModal({ collective, members, me, bans = [], onClose, onInvite, onKick, onUnban }) {  
+function MemberManagementModal({ collective, members, me, bans = [], onClose, onKick, onUnban, onMute, onUnmuteMember }) {  
     const [tab, setTab] = useState('members');  
     const [name, setName] = useState('');  
     const [busy, setBusy] = useState(false);  
     const [error, setError] = useState('');  
     const [done, setDone] = useState('');  
-  
+
     // shared async wrapper: runs an action on a resolved user object  
     const act = (action, user, message) => async () => {  
         setBusy(true); setError(''); setDone('');  
@@ -103,35 +101,25 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
         catch (err) { setError(errorText(err, 'Action failed')); }  
         finally { setBusy(false); }  
     };  
-  
+
     const switchTab = next => { setTab(next); setError(''); setDone(''); setName(''); };  
-  
-    // invite by typed name — resolves against nothing, the server resolves the username  
-    const invite = async () => {  
-        const value = name.trim();  
-        if (!value) return;  
-        setBusy(true); setError(''); setDone('');  
-        try { await onInvite(value); setDone(`${value} added`); setName(''); }  
-        catch (err) { setError(errorText(err, 'Action failed')); }  
-        finally { setBusy(false); }  
-    };  
-  
+
     // unban by typed name — resolve against the bans list  
     const unbanByName = async () => {  
         const value = name.trim();  
         if (!value) return;  
         const target = bans.find(b => (b.username ?? b.user?.username ?? '').toLowerCase() === value.toLowerCase());  
         if (!target) { setError(`No banned user named ${value}`); return; }  
-        await act(onUnban, target, n => `${n} can join again`)();  
+        await act(onUnban, target.user ?? target, n => `${n} can join again`)();  
     };  
-  
+
     const tabBtn = key =>  
         `flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${tab === key ? 'bg-panel text-text ring-1 ring-border' : 'text-muted hover:text-text'}`;  
-  
+
     return <Modal title="Manage members" onClose={onClose}>  
         <div className="p-5">  
             <h3 className="text-base font-bold text-text">Manage members — {collective.memberCount}/{collective.maxMembers}</h3>  
-  
+
             <div className="mt-3 flex gap-1 rounded-xl bg-lowest p-1">  
                 <button type="button" className={tabBtn('members')} onClick={() => switchTab('members')}>  
                     Members — {members.length}  
@@ -140,17 +128,8 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                     Bans — {bans.length}  
                 </button>  
             </div>  
-  
+
             {tab === 'members' && <>  
-                <div className="mt-3 flex gap-2">  
-                    <input autoFocus value={name} onChange={event => setName(event.target.value)}  
-                        onKeyDown={event => event.key === 'Enter' && invite()}  
-                        placeholder="Invite by username" autoComplete="off" className={fieldInput} />  
-                    <Button disabled={busy || !name.trim() || isFull(collective)} onClick={invite}>  
-                        <Icon size={16}>person_add</Icon>Invite  
-                    </Button>  
-                </div>  
-  
                 <div className="mt-3 max-h-60 space-y-1 overflow-y-auto">  
                     {members.length ? members.map(member => (  
                         <div key={member.id} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-cont">  
@@ -158,16 +137,27 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                             <span className="min-w-0 flex-1 truncate text-sm text-text">{member.username}</span>  
                             {member.id === me && <Pill>you</Pill>}  
                             {member.id === collective.ownerId && <Pill>owner</Pill>}  
-                            {member.id !== me && member.id !== collective.ownerId &&  
+                            {member.muted && <Pill>muted</Pill>}  
+                            {member.id !== me && member.id !== collective.ownerId && <>  
+                                {member.muted  
+                                    ? <Button tone="ghost" disabled={busy} title="Unmute"  
+                                        onClick={act(onUnmuteMember, member, n => `${n} unmuted`)}>  
+                                        <Icon size={16}>volume_up</Icon>Unmute  
+                                    </Button>  
+                                    : <Button tone="ghost" disabled={busy} title="Mute"  
+                                        onClick={act(onMute, member, n => `${n} muted`)}>  
+                                        <Icon size={16}>volume_off</Icon>Mute  
+                                    </Button>}  
                                 <Button tone="danger" disabled={busy} title="Kick and ban"  
                                     onClick={act(onKick, member, n => `${n} kicked and banned`)}>  
                                     <Icon size={16}>gavel</Icon>Kick  
-                                </Button>}  
+                                </Button>  
+                            </>}  
                         </div>  
                     )) : <EmptyState icon="group">Open a room to load members.</EmptyState>}  
                 </div>  
             </>}  
-  
+
             {tab === 'bans' && <>  
                 <div className="mt-3 flex gap-2">  
                     <input autoFocus value={name} onChange={event => setName(event.target.value)}  
@@ -177,7 +167,7 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                         <Icon size={16}>undo</Icon>Unban  
                     </Button>  
                 </div>  
-  
+
                 <div className="mt-3 max-h-60 space-y-1 overflow-y-auto">  
                     {bans.length ? bans.map(ban => {  
                         const user = ban.user ?? ban; // supports both {user:{...}} and flat user rows  
@@ -192,10 +182,10 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                     }) : <EmptyState icon="gavel">No banned users.</EmptyState>}  
                 </div>  
             </>}  
-  
+
             {error && <Refusal>{error}</Refusal>}  
             {done && <p className="mt-3 text-sm text-secondary">{done}</p>}  
-  
+
             <div className="mt-4 flex justify-end">  
                 <Button tone="ghost" onClick={onClose}>Close</Button>  
             </div>  
@@ -216,7 +206,9 @@ function InviteDialog({ collective, onClose }) {
     return <Modal title="Invite people" onClose={onClose}>  
         <div className="p-5">  
             <h3 className="text-base font-bold text-text">Invite people to {collective.name}</h3>  
-            <p className="mt-1 text-sm text-muted">Share this code. Whoever has it can join with "Join with code".</p>  
+            <p className="mt-1 text-sm text-muted">  
+                Single-use code — the first person to use it joins, then it expires. Generate a new code for each person you invite.  
+            </p>  
             {error  
                 ? <Refusal>{error}</Refusal>  
                 : <div className="mt-3 flex items-center gap-2">  
@@ -228,6 +220,6 @@ function InviteDialog({ collective, onClose }) {
             </div>  
         </div>  
     </Modal>;  
-}  
+}    
 
 export { ActionDialog, InviteDialog, MemberManagementModal };  

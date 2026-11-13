@@ -82,12 +82,7 @@ export class AppController {
   invite(@Param('id') id: string, @UserTag() tag: string) {
     return this.chat.createInvite(id, tag);
   }
-
-  @Post('collectives/:id/members/:userId')  
-  DirectaddMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-    return this.chat.Direct_addMember(id, userId, tag);  
-  }  
-    
+  
   // @Delete('collectives/:id/members/:userId')  
   // DirectremoveMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
   //   return this.chat.Direct_removeMember(id, userId, tag);  
@@ -242,12 +237,7 @@ export class AppController {
   updateCollective(@Param('id') id: string, @UserTag() tag: string, @Body() body: { name: string }) {
     return this.social.updateCollective(tag, id, body.name);
   }
- 
-  // @Post('collectives/:id/members')
-  // addMember(@Param('id') id: string, @UserTag() tag: string, @Body() body: { userId: string }) {
-  //   return this.social.addCollectiveMember(tag, id, body.userId);
-  // }
- 
+
   @Delete('collectives/:id/members/:userId')
   removeMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {
     return this.social.removeCollectiveMember(tag, id, userId);
@@ -260,5 +250,15 @@ export class AppController {
   @Get('collectives/:id/bans')  
   getBans(@Param('id') id: string, @UserTag() tag: string) {  
       return this.social.getCollectiveBans(tag, id);  
+  }  
+
+  @Put('collectives/:id/mutes/:userId')  
+  muteMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+      return this.social.setCollectiveMute(tag, id, userId, true);  
+  }  
+    
+  @Delete('collectives/:id/mutes/:userId')  
+  unmuteMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
+      return this.social.setCollectiveMute(tag, id, userId, false);  
   }  
 }

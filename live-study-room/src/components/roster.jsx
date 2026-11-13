@@ -116,7 +116,6 @@ function ProfileModal({ person, isMe, isFriend, outgoing, incoming, isBlocked, c
                     {!isMe && isFriend && !isBlocked && <Button className="flex-1" onClick={() => onMessage(person)}>  
                         <Icon size={18}>chat</Icon>Message  
                     </Button>}  
-                    {!isMe && canAdd && <Button tone="ghost" className="flex-1" disabled={busy} onClick={() => act(onAddToCollective)}><Icon size={18}>group_add</Icon>Add to collective</Button>}  
                     {!isMe && !isBlocked && <Button tone="ghost" className="flex-1" onClick={() => setConfirming('block')}><Icon size={18}>block</Icon>Block</Button>}  
                 </div>}  
             {refusal && <p className="mt-2 text-xs text-on-danger">{refusal}</p>}  
