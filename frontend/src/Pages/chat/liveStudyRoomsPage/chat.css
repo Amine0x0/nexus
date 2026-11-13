@@ -1,7 +1,8 @@
-/* No @import "tailwindcss" here: imported from src/index.css after Tailwind. */
+@import "tailwindcss";
 
-/* ===== tokens (scoped to the page root, not :root) ===== */
-.react-app {
+/* ===== tokens ===== */
+:root {
+  --topbar: 4rem;
   --text: #F9FAFB;
   --muted: #9CA3AF;
   --subtle: #c7c4d7;
@@ -23,19 +24,39 @@
   --on-danger: #ffb4ab;
   --on-surface: #dce2f7;
   --border: rgba(255, 255, 255, .08);
-
-  background: var(--app);
-  color: var(--on-surface);
-  scrollbar-width: thin;
-  scrollbar-color: var(--highest) transparent;
 }
-
+/*
+:root {
+  --topbar: 4rem;
+  --text: #090D16;           
+  --muted: #4B5563;          
+  --subtle: #374151;         
+  --surface: #F8FAFC;        
+  --app: #F1F5F9;            
+  --rail: #E2E8F0;           
+  --lowest: #F8FAFC;         
+  --low: #F1F5F9;            
+  --cont: #E2E8F0;           
+  --high: #CBD5E1;           
+  --highest: #94A3B8;        
+  --primary: #3730A3;        
+  --primary-c: #4F46E5;      
+  --on-primary-c: #F8FAFC;   
+  --secondary: #047857;      
+  --on-secondary: #F8FAFC;   
+  --warning: #B45309;        
+  --danger: #DC2626;         
+  --on-danger: #FEF2F2;      
+  --on-surface: #111827;     
+  --border: rgba(15, 23, 42, 0.14); 
+}
+/*
 /* Tailwind reads the tokens above: bg-low, text-muted, bg-primary-c/20, border-border ... */
 @theme inline {
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
-  /* --color-surface: var(--surface); */
+  --color-surface: var(--surface);
   --color-app: var(--app);
   --color-rail: var(--rail);
   --color-lowest: var(--lowest);
@@ -43,16 +64,18 @@
   --color-cont: var(--cont);
   --color-high: var(--high);
   --color-highest: var(--highest);
-  /* --color-primary: var(--primary); */
+  --color-primary: var(--primary);
   --color-primary-c: var(--primary-c);
   --color-on-primary-c: var(--on-primary-c);
-  /* --color-secondary: var(--secondary); */
-  /* --color-on-secondary: var(--on-secondary); */
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
-  /* --color-on-surface: var(--on-surface); */
+  --color-on-surface: var(--on-surface);
   --color-border: var(--border);
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
   --text-2xs: 11px;
   --text-2xs--line-height: 1rem;
   --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
@@ -60,18 +83,47 @@
 
 @keyframes pulse-dot { 50% { opacity: .35; } }
 
-/* ===== page-only rules (everything under .react-app) ===== */
+/* ===== global ===== */
 @layer base {
-  .react-app :focus-visible { outline: 2px solid var(--primary-c); outline-offset: 2px; }
-  .react-app button:not(:disabled) { cursor: pointer; }
-  .react-app .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; user-select: none; }
+  html, body, #root { height: 100%; }
+  body { overscroll-behavior: none; background: var(--app); color: var(--on-surface); }
+  :focus-visible { outline: 2px solid var(--primary-c); outline-offset: 2px; }
+  button:not(:disabled) { cursor: pointer; }
+  .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; user-select: none; }
 
-  .react-app ::-webkit-scrollbar { width: 8px; height: 8px; }
-  .react-app ::-webkit-scrollbar-thumb { background: var(--highest); border-radius: 9999px; }
-  .react-app ::-webkit-scrollbar-track,
-  .react-app ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--highest); border-radius: 9999px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--highest) transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .react-app *, .react-app *::before, .react-app *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ===== TopBar + Sidebar (reference only, not rendered yet) ===== */
+@layer components {
+  #topbar { position: fixed; inset: 0 0 auto; z-index: 40; height: var(--topbar); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 .75rem; background: rgba(17, 24, 39, .8); backdrop-filter: blur(12px); }
+  .topbar__brand, .topbar__actions { display: flex; align-items: center; gap: .5rem; }
+  .topbar__brand strong { font-size: 1rem; color: var(--text); }
+  .topbar__user { display: flex; flex-direction: column; line-height: 1.15; }
+  .topbar__user b { font-size: 12px; color: var(--text); }
+  .topbar__user span { font-size: 11px; color: var(--muted); }
+  .copilot-button { display: inline-flex; align-items: center; gap: .375rem; padding: .375rem .75rem; border-radius: .5rem; background: var(--primary-c); color: var(--on-primary-c); font-size: 12px; font-weight: 600; }
+  #topbar-search { display: none; position: relative; flex: 1; max-width: 42rem; }
+  #topbar-search input { width: 100%; height: 2.5rem; padding: 0 1rem 0 2.5rem; border-radius: .5rem; background: var(--lowest); color: var(--text); outline: 1px solid var(--border); }
+  #topbar-search > span { position: absolute; left: .75rem; top: .65rem; color: var(--muted); }
+  #app-sidebar { display: none; padding: 1rem .75rem; }
+  #app-sidebar nav { display: flex; flex-direction: column; gap: .25rem; }
+  #app-sidebar a { padding: .5rem .75rem; border-radius: .5rem; color: var(--subtle); text-decoration: none; font-size: 13px; }
+  #app-sidebar a:hover { background: var(--high); color: var(--text); }
+  #app-sidebar a.is-current { background: var(--primary-c); color: var(--on-primary-c); font-weight: 600; }
+  #app-sidebar .nav-heading { margin: 0; padding: 0 .75rem .25rem; color: var(--muted); font-size: 11px; }
+  #app-sidebar.is-collapsed a { overflow: hidden; white-space: nowrap; font-size: 0; }
+  #app-sidebar.is-collapsed a::before { content: '•'; font-size: 1rem; }
+  @media (min-width: 768px) { #topbar-search { display: block; } }
+  @media (max-width: 1023px) { .topbar__user { display: none; } }
+  @media (min-width: 1024px) {
+    #app-sidebar { position: fixed; left: 0; top: var(--topbar); bottom: 0; width: 16rem; display: flex; flex-direction: column; justify-content: space-between; }
+  }
 }

@@ -16,32 +16,17 @@ export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$
 // the team's login writes the tag here; the chat only reads it (ADR 0002)
 export const TAG_KEY = 'chatsystem.user-tag-id';
 
-// export const getUserTag = (): string | null => { try { return localStorage.getItem(TAG_KEY); } catch { return null; } };
-// export const setUserTag = (tag: string | null) => { try { tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY); } catch { /* storage blocked */ } };
 
-export const getUserTag = (): string | null => {
-    try {
-        return localStorage.getItem(TAG_KEY);
-    } catch {
-        return null;
-    }
-}
-export const setUserTag = (tag: string | null) => {
-    try {
-        tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY);
-    } catch {
-
-    }
-}
-
+export const getUserTag = (): string | null => localStorage.getItem(TAG_KEY);  
+export const setUserTag = (tag: string | null) => {  
+    if (tag === null) localStorage.removeItem(TAG_KEY);  
+    else localStorage.setItem(TAG_KEY, tag);  
+};
 
 // a non-2xx answer; `message` is the backend's plain-words reason
 export class ApiError extends Error {
     status: number;
-    constructor(status: number, message: string) {
-        super(message); this.name = 'ApiError';
-        this.status = status;
-    }
+    constructor(status: number, message: string) { super(message); this.name = 'ApiError'; this.status = status; }
 }
 
 // the backend's error body is { message } (a string, or a list of strings for validation errors)
@@ -70,7 +55,6 @@ const withJson = (method: string, body: unknown): RequestInit => ({ method, body
 type FriendRequest = { id: string; createdAt: string; from: User; to: User };   // incoming: `from` set, outgoing: `to` set
 type FriendRequests = { incoming: FriendRequest[]; outgoing: FriendRequest[] };
 
-
 export const chatApi = {
     getMe: () => request<User>('/api/me'),
 
@@ -86,12 +70,7 @@ export const chatApi = {
 
     createInvite: (collectiveId: string) => request<{ code: string }>(`/api/collectives/${collectiveId}/invites`, { method: 'POST' }),
     joinInvite: (code: string) => request<Collective>(`/api/invites/${encodeURIComponent(code)}/join`, { method: 'POST' }),
-    Direct_addMember: (collectiveId: string, userId: string) =>  
-        request<Collective>(`/api/collectives/${collectiveId}/members/${encodeURIComponent(userId)}`, { method: 'POST' }),  
-    Direct_removeMember: (collectiveId: string, userId: string) =>  
-        request<Ok>(`/api/collectives/${collectiveId}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
-    
-    
+
     getMembers: (roomId: string) => request<Member[]>(`/api/rooms/${roomId}/members`),
 
     // rooms and DMs share these routes: `channelId` is a room id or a DM's channel id
@@ -134,7 +113,6 @@ export const chatApi = {
     // removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
 
 
-
     addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),   // remove once backend locks it
     removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
 
@@ -149,6 +127,12 @@ export const chatApi = {
     unblockUser: (userId: string) => request<Ok>(`/api/blocks/${userId}`, { method: 'DELETE' }),
 
     updateCollective: (id: string, patch: { name: string }) => request<Collective>(`/api/collectives/${id}`, withJson('PATCH', patch)),
-    addMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members`, withJson('POST', { userId })),
+    // addMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members`, withJson('POST', { userId })),
     removeMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/members/${userId}`, { method: 'DELETE' }),
+    getBans: (collectiveId: string) => request<User[]>(`/api/collectives/${collectiveId}/bans`),  
+    unbanMember: (collectiveId: string, userId: string) => request<Ok>(`/api/collectives/${collectiveId}/bans/${userId}`, { method: 'DELETE' }),  
+    muteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'PUT' }),  
+    unmuteMember: (collectiveId: string, userId: string) =>  
+        request<Ok>(`/api/collectives/${collectiveId}/mutes/${userId}`, { method: 'DELETE' }),  
 };
