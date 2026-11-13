@@ -153,6 +153,24 @@ export function MySettings() {
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+
+    const trimmedUsername = profile.username.trim();
+    const trimmedRoleTitle = profile.roleTitle.trim();
+    if(!trimmedUsername)
+    {
+      showToast("Username cannot be empty");
+      return;
+    }
+    if(trimmedUsername.length > 20)
+    {
+      showToast("Username cannot be longer than 20 characters");
+      return;
+    }
+    if(trimmedRoleTitle.length > 10)
+    {
+      showToast("Role title cannot be longer than 10 characters");
+      return;
+    }
     setSaving(true);
     try {
       const activeUserTag = user?.userTagId || profile.userTag;
@@ -219,7 +237,10 @@ export function MySettings() {
           <div className="lg:col-span-6 flex flex-col gap-space-lg">
             <ProfileSection
               profile={profile}
-              onChange={(upd) => setProfile((prev) => ({ ...prev, ...upd }))}
+              onChange={(upd) => setProfile((prev) => ({ ...prev, ...upd, 
+                ...(upd.username !== undefined && {username: upd.username.slice(0,20),}),
+                ...(upd.roleTitle !== undefined && {roleTitle: upd.roleTitle.slice(0,10),}),
+               }))}
             />
 
             {/* Language & Region */}

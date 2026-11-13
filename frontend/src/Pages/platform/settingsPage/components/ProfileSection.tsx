@@ -18,6 +18,8 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { t } = useTranslation();
+  const MAX_USERNAME_LENGTH = 20;
+  const MAX_ROLE_LENGTH = 10;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -189,6 +191,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
           <input
             type="text"
             value={profile.username}
+            maxLength={MAX_USERNAME_LENGTH}
             onChange={(e) => onChange({ username: e.target.value })}
             placeholder={t("settings.profile.usernamePlaceholder", "Username")}
             className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
@@ -202,6 +205,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
           <input
             type="text"
             value={profile.roleTitle}
+            maxLength={MAX_ROLE_LENGTH}
             onChange={(e) => onChange({ roleTitle: e.target.value })}
             placeholder={t("settings.profile.roleTitlePlaceholder", "Role title")}
             className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-sm text-code-sm"
