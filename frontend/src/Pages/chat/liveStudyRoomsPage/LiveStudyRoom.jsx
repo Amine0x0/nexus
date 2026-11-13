@@ -1,1085 +1,33 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { emojiGroups, placeholderUser } from './data/placeholders.js';
 import { ApiError, chatApi, getUserTag, setUserTag, TAG_KEY } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
+import {  
+    cx, inputClass, fieldInput,  
+    statusColors, statusLabels,  
+    roomIcon, roomLabel, shortTime, dayLabel, lastTime,  
+    formatSize, fileIcon, isImage,  
+    unreadDms, plainText, errorText, isTouch, matchesSearch, isEmojiOnly,  
+    sameAuthor, isFull,  
+    MAX_TEXT, MAX_FILES, MAX_SIZE, FILE_EXTENSIONS, RECENT_KEY,  
+    allowedFile, revokePreviews, readRecent,  
+} from './utils/chatUtils';  
+import { useCopy, useAttachments, useClickOutside, useFileUrl } from './utils/hooks';
+import {  
+    Icon, StatusDot, Avatar, IconButton, Button, Pill, Badge,  
+    EmptyState, ColumnHead, Modal, Refusal, Field, Tab, SettingRow, DraftLine,  
+} from './utils/ui_primitives';  
+import { RichText } from './utils/RichText';
+import { EmojiPicker } from './utils/EmojiPicker';
+import {  
+    CollectiveRail, CollectiveHeader,  
+    RoomCard, ContactRow, RequestRow, ProfilePanel, ChannelPanel,  
+} from './components/sidebar';
+import { ActionDialog, InviteDialog, MemberManagementModal } from './components/dialogs';  
+import {  
+    StageHeader, MessageArea, Composer,  
+} from './components/stage.jsx';
+import { Roster, ProfileModal } from './components/roster.jsx';  
 
-import "./chat.css"
-
-const cx = (...classes) => classes.filter(Boolean).join(' ');
-
-const inputClass = 'w-full rounded-lg bg-lowest px-3 py-2 text-sm text-text ring-1 ring-border outline-none placeholder:text-muted focus:ring-2 focus:ring-primary-c';
-const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');
-
-const statusColors = { online: 'bg-secondary', idle: 'bg-warning', dnd: 'bg-danger' };
-const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
-
-const roomIcon = room => room?.type === 'DM' ? 'alternate_email' : room?.type === 'VOICE' ? 'headset_mic' : 'tag';
-const roomLabel = room => room?.type === 'DM' ? room.name : `#${room?.name}`;
-const shortTime = date => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const dayLabel = (date, t) => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    if (date.toDateString() === new Date().toDateString()) return t ? t('common.today', 'Today') : 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return t ? t('common.yesterday', 'Yesterday') : 'Yesterday';
-    return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
-};
-const formatSize = bytes => bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-const fileIcon = (type = '') => type.startsWith('image/') ? 'image' : type.startsWith('video/') ? 'movie' : type.startsWith('audio/') ? 'audio_file'
-    : type === 'application/pdf' ? 'picture_as_pdf' : /zip|rar|tar|7z/.test(type) ? 'folder_zip' : 'description';
-const isImage = file => file.type?.startsWith('image/');
-const unreadDms = contacts => contacts.reduce((total, c) => total + c.unreadCount, 0);
-// contact list time: "14:05" today, "Oct 30" before
-const lastTime = iso => {
-    if (!iso) return '';
-    const date = new Date(iso);
-    return date.toDateString() === new Date().toDateString() ? shortTime(date) : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-};
-// "**hi** `x`" -> "hi x": for one-line previews (reply quotes, delete confirmation)
-const errorText = (error, fallback) => error instanceof Error ? error.message : fallback;
-const plainText = text => (text || '').replace(/```\w*\n?/g, ' ').replace(/\|\|[^|]*\|\|/g, '(spoiler)').replace(/[*`~]/g, '').replace(/\s+/g, ' ').trim();
-// phones and tablets: no hover, Enter makes a new line
-const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches;
-// the room search: a message shows when its text contains the search, ignoring case
-const matchesSearch = (message, search) => !search || message.message.toLowerCase().includes(search.toLowerCase());
-const isEmojiOnly = text => /^[\p{Extended_Pictographic}\p{Emoji_Component}‍️\s]+$/u.test(text) && /\p{Extended_Pictographic}/u.test(text) && [...text.trim()].length <= 8;
-
-// ===== small hooks =====
-
-// copy text to the clipboard; `copied` is true for 1.5s after
-function useCopy() {
-    const [copied, setCopied] = useState(false);
-    const copy = async text => {
-        try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }
-        catch { /* clipboard blocked */ }
-    };
-    return [copied, copy];
-}
-
-// call onOutside when the user clicks anywhere outside `ref` (used to close pickers)
-function useClickOutside(ref, onOutside, active) {
-    const onOutsideRef = useRef(onOutside);   // the latest callback, without listening again on every render
-    onOutsideRef.current = onOutside;
-    useEffect(() => {
-        if (!active) return undefined;
-        const handle = event => { if (!ref.current?.contains(event.target)) onOutsideRef.current(); };
-        document.addEventListener('pointerdown', handle);
-        return () => document.removeEventListener('pointerdown', handle);
-    }, [active]);
-}
-
-const MAX_FILES = 5;
-const MAX_SIZE = 10 * 1024 * 1024;
-// the one list of allowed files, by extension (BACKEND-CONTRACT.md §13); the file picker offers the same
-const FILE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf', '.txt', '.md', '.zip', '.docx', '.xlsx', '.pptx'];
-const allowedFile = file => FILE_EXTENSIONS.some(extension => file.name.toLowerCase().endsWith(extension));
-
-// files waiting in the composer: [{ id, file, url }] (url = preview for images)
-const revokePreviews = items => items.forEach(item => item.url && URL.revokeObjectURL(item.url));
-
-function useAttachments() {
-    const [files, setFiles] = useState([]);
-    const [notice, setNotice] = useState('');   // why picked files were left out: said in the composer (refusals are inline)
-    const filesRef = useRef(files);
-    filesRef.current = files;
-    // leaving the page frees the previews still waiting in the composer
-    useEffect(() => () => revokePreviews(filesRef.current), []);
-    // previews are made here, not inside setFiles: StrictMode calls that twice and one preview would leak
-    const add = list => {
-        const incoming = [...list];
-        const accepted = incoming.filter(file => allowedFile(file) && file.size <= MAX_SIZE);
-        const refused = incoming.filter(file => !accepted.includes(file));
-        setNotice([
-            refused.length && `Not added (type not allowed or over 10 MB): ${refused.map(file => file.name).join(', ')}`,
-            files.length + accepted.length > MAX_FILES && `Up to ${MAX_FILES} files per message`,
-        ].filter(Boolean).join(' · '));
-        const items = accepted.slice(0, MAX_FILES - files.length).map(file => ({
-            id: `${file.name}-${file.size}-${Math.random()}`, file, url: isImage(file) ? URL.createObjectURL(file) : null,
-        }));
-        setFiles(current => [...current, ...items]);
-    };
-    // drops the given files (all by default); files added meanwhile stay
-    const clear = (items = files) => { setNotice(''); revokePreviews(items); setFiles(current => current.filter(item => !items.includes(item))); };
-    const remove = id => clear(files.filter(item => item.id === id));
-    return { files, notice, add, remove, clear };
-}
-
-// an attachment's url needs the tag header, so it is fetched and shown as a blob url (null while loading)
-function useFileUrl(url) {
-    const [blobUrl, setBlobUrl] = useState(null);
-    useEffect(() => {
-        let active = true;
-        let objectUrl = null;
-        chatApi.getFile(url)
-            .then(blob => { if (active) { objectUrl = URL.createObjectURL(blob); setBlobUrl(objectUrl); } })
-            .catch(() => { /* a file that fails to load just shows no preview */ });
-        return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-    }, [url]);
-    return blobUrl;
-}
-
-// ===== small reusable pieces =====
-
-const Icon = ({ children, size = 20 }) => <span className="material-symbols-outlined" style={{ fontSize: size }}>{children}</span>;
-
-function StatusDot({ status, className = '' }) {
-    return <i className={cx('block size-2.5 rounded-full', statusColors[status] ?? 'bg-muted', className)} />;
-}
-
-function Avatar({ user = placeholderUser, size = 40, status }) {
-    const name = user.name || user.username || '?';
-    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase() || '?';
-    const hue = [...name].reduce((total, char) => (total * 31 + char.charCodeAt(0)) % 360, 0);
-    const face = user.avatarUrl
-        ? <img className="shrink-0 rounded-full object-cover" src={user.avatarUrl} alt={name} style={{ width: size, height: size }} />
-        : <span className="inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white select-none" title={name} style={{ width: size, height: size, fontSize: size * .38, background: `hsl(${hue} 50% 40%)` }}>{initials}</span>;
-    if (!status) return face;
-    return <span className="relative inline-flex shrink-0">
-        {face}
-        <StatusDot status={status} className={cx('absolute -right-0.5 -bottom-0.5 ring-2 ring-low', size >= 64 && 'size-4')} />
-    </span>;
-}
-
-// `soon` = feature not wired yet: greyed out, not clickable, tooltip says "coming soon"
-function IconButton({ icon, title, onClick, active = false, soon = false, danger = false }) {
-    return <button type="button" title={soon ? `${title} (coming soon)` : title} aria-label={title} aria-disabled={soon} aria-pressed={active}
-        onClick={soon ? undefined : onClick}
-        className={cx('inline-grid size-8 shrink-0 place-items-center rounded-lg transition-colors',
-            soon ? 'cursor-not-allowed text-muted opacity-40'
-                : active ? 'bg-high text-text'
-                    : danger ? 'text-muted hover:bg-danger/20 hover:text-on-danger' : 'text-muted hover:bg-high hover:text-text')}>
-        <Icon>{icon}</Icon>
-    </button>;
-}
-
-const buttonTones = {
-    primary: 'bg-primary-c text-on-primary-c shadow-lg shadow-primary-c/25 hover:bg-primary disabled:hover:bg-primary-c',
-    danger: 'bg-danger text-white shadow-lg shadow-danger/25 hover:bg-danger/85 disabled:hover:bg-danger',
-    ghost: 'bg-high text-text hover:bg-highest',
-};
-
-function Button({ tone = 'primary', children, className = '', ...props }) {
-    return <button className={cx('inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40',
-        buttonTones[tone], className)} {...props}>
-        {children}
-    </button>;
-}
-
-const pillTones = {
-    neutral: 'bg-high text-muted',
-    live: 'bg-secondary/15 text-secondary',
-    bad: 'bg-danger/20 text-on-danger',
-};
-
-function Pill({ tone = 'neutral', children }) {
-    return <span className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-px font-mono text-2xs font-semibold whitespace-nowrap', pillTones[tone])}>{children}</span>;
-}
-
-function Badge({ count }) {
-    if (!count) return null;
-    return <span className="min-w-5 shrink-0 rounded-full bg-primary-c px-1.5 text-center font-mono text-2xs leading-5 font-bold text-on-primary-c">{count > 99 ? '99+' : count}</span>;
-}
-
-function EmptyState({ icon, children }) {
-    return <div className="grid justify-items-center gap-2 px-4 py-10 text-center text-sm text-muted">
-        <span className="opacity-60"><Icon size={40}>{icon}</Icon></span>
-        <p>{children}</p>
-    </div>;
-}
-
-function ColumnHead({ children }) {
-    return <div className="flex h-14 flex-none items-center justify-between gap-2 border-b border-border px-3">{children}</div>;
-}
-
-const focusable = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// centered window over the page; click outside or Escape closes it.
-// Keyboard: focus moves in on open, Tab stays inside, and goes back to what opened it on close.
-// Every dialog has at least one button; the first control gets the focus (an autoFocus inside wins).
-function Modal({ title, onClose, wide = false, children }) {
-    const box = useRef(null);
-    const opener = useRef(document.activeElement);   // read while rendering, before autoFocus moves the focus
-    const controls = () => [...box.current.querySelectorAll(focusable)];
-    // open: focus moves in; close: it goes back to what opened the dialog
-    useEffect(() => {
-        if (!box.current.contains(document.activeElement)) controls()[0]?.focus();
-        return () => opener.current?.focus();
-    }, []);
-    useEffect(() => {
-        const onKey = event => {
-            if (event.key === 'Escape') return onClose();
-            if (event.key !== 'Tab') return;
-            // Tab past the last control goes to the first, Shift+Tab past the first goes to the last
-            const list = controls();
-            const [edge, next] = event.shiftKey ? [list[0], list.at(-1)] : [list.at(-1), list[0]];
-            if (document.activeElement === edge || !box.current.contains(document.activeElement)) { event.preventDefault(); next.focus(); }
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
-    return <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}
-        className="fixed inset-0 z-50 grid place-items-center bg-app/70 p-3 backdrop-blur-sm">
-        <div ref={box} onClick={event => event.stopPropagation()}
-            className={cx('max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl bg-cont shadow-2xl ring-1 ring-border', wide ? 'max-w-4xl' : 'max-w-sm')}>
-            {children}
-        </div>
-    </div>;
-}
-
-// ===== rich text: **bold** *italic* ~~strike~~ `code` ```block``` ||spoiler|| and links =====
-
-function Spoiler({ children }) {
-    const { t } = useTranslation();
-    const [shown, setShown] = useState(false);
-    return <span role="button" tabIndex={0} title={shown ? undefined : t('chat.message.clickToReveal', 'Click to reveal')} onClick={() => setShown(true)} onKeyDown={event => event.key === 'Enter' && setShown(true)}
-        className={cx('rounded px-0.5 transition-colors', shown ? 'bg-highest/60' : 'cursor-pointer bg-highest text-transparent select-none')}>
-        {children}
-    </span>;
-}
-
-function CodeBlock({ lang, code }) {
-    const { t } = useTranslation();
-    const [copied, copy] = useCopy();
-    return <div className="my-1.5 max-w-full overflow-hidden rounded-lg border border-border">
-        <div className="flex items-center justify-between bg-high px-3 py-1 font-mono text-2xs text-muted">
-            <span>{lang || 'code'}</span>
-            <button type="button" onClick={() => copy(code)} className="inline-flex items-center gap-1 hover:text-text">
-                <Icon size={14}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied', 'Copied') : t('chat.dialogs.copy', 'Copy')}
-            </button>
-        </div>
-        <pre className="overflow-x-auto bg-lowest p-3 font-mono text-[13px] leading-5 text-on-surface"><code>{code}</code></pre>
-    </div>;
-}
-
-const inlinePattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(~~[^~\n]+~~)|(\|\|[^|\n]+\|\|)|(https?:\/\/[^\s<]+)/g;
-
-function InlineText({ text }) {
-    const parts = [];
-    let last = 0;
-    for (const match of text.matchAll(inlinePattern)) {
-        let token = match[0];
-        const key = match.index;
-        if (match.index > last) parts.push(text.slice(last, match.index));
-        if (match[1]) parts.push(<code key={key} className="rounded border border-border bg-highest px-1.5 py-px font-mono text-[13px]">{token.slice(1, -1)}</code>);
-        else if (match[2]) parts.push(<strong key={key} className="font-bold text-text">{token.slice(2, -2)}</strong>);
-        else if (match[3]) parts.push(<em key={key}>{token.slice(1, -1)}</em>);
-        else if (match[4]) parts.push(<s key={key}>{token.slice(2, -2)}</s>);
-        else if (match[5]) parts.push(<Spoiler key={key}>{token.slice(2, -2)}</Spoiler>);
-        else {
-            token = token.replace(/[.,!?)]+$/, '');   // "see https://x.com." -> the dot is not part of the link
-            parts.push(<a key={key} href={token} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">{token}</a>);
-        }
-        last = match.index + token.length;
-    }
-    if (last < text.length) parts.push(text.slice(last));
-    return parts;
-}
-
-const blockPattern = /```(\w*)\n?([\s\S]*?)```/g;
-
-function RichText({ text }) {
-    const blocks = [];
-    let last = 0;
-    for (const match of text.matchAll(blockPattern)) {
-        if (match.index > last) blocks.push(<InlineText key={`t${last}`} text={text.slice(last, match.index)} />);
-        blocks.push(<CodeBlock key={`c${match.index}`} lang={match[1]} code={match[2].replace(/\n$/, '')} />);
-        last = match.index + match[0].length;
-    }
-    if (last < text.length) blocks.push(<InlineText key={`t${last}`} text={text.slice(last)} />);
-    return blocks;
-}
-
-// ===== emoji picker (composer + reactions) =====
-
-const RECENT_KEY = 'chat.recentEmojis';
-const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) ?? []; } catch { return []; } };
-
-function EmojiPicker({ onPick, className = '' }) {
-    const { t } = useTranslation();
-    const [recent, setRecent] = useState(readRecent);
-    const groups = recent.length ? { Recent: recent, ...emojiGroups } : emojiGroups;
-    const [group, setGroup] = useState(Object.keys(groups)[0]);
-    const pick = emoji => {
-        const next = [emoji, ...recent.filter(item => item !== emoji)].slice(0, 16);
-        setRecent(next);
-        try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
-        onPick(emoji);
-    };
-    return <div className={cx('absolute z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-highest p-2 shadow-2xl ring-1 ring-border', className)}>
-        <div className="mb-1 flex gap-0.5 border-b border-border pb-1">
-            {Object.entries(groups).map(([name, list]) => (
-                <button type="button" key={name} title={name === 'Recent' ? t('common.recent', 'Recent') : name} onClick={() => setGroup(name)}
-                    className={cx('grid size-8 place-items-center rounded-md text-lg transition', group === name ? 'bg-high' : 'opacity-50 hover:opacity-100')}>
-                    {name === 'Recent' ? <Icon size={18}>schedule</Icon> : list[0]}
-                </button>
-            ))}
-        </div>
-        <p className="px-1 pb-1 text-2xs font-semibold text-muted">{group === 'Recent' ? t('common.recent', 'Recent') : group}</p>
-        <div className="grid max-h-48 grid-cols-8 gap-0.5 overflow-y-auto">
-            {(groups[group] ?? []).map(emoji => (
-                <button type="button" key={emoji} onClick={() => pick(emoji)} className="grid size-8 place-items-center rounded-md text-xl hover:bg-high">{emoji}</button>
-            ))}
-        </div>
-    </div>;
-}
-
-// ===== reference layout pieces (shared with the other NexusCampus pages, not rendered here) =====
-
-function TopBar({ user, onToggleSidebar }) {
-    const { t } = useTranslation();
-    return <header id="topbar">
-        <div className="topbar__brand"><button className="icon-btn" aria-label={t('nav.toggleSidebar', 'Toggle sidebar')} onClick={onToggleSidebar}><Icon>menu_open</Icon></button><strong>NexusCampus</strong></div>
-        <div id="topbar-search"><Icon>search</Icon><input aria-label={t('common.search', 'Search')} placeholder={t('nav.searchPlaceholder', 'Search roadmaps, rooms, schedules...')} /></div>
-        <div className="topbar__actions"><button className="copilot-button"><Icon>auto_awesome</Icon><span>{t('nav.copilot', 'Copilot')}</span></button><button className="icon-btn" aria-label={t('nav.notifications', 'Notifications')}><Icon>notifications</Icon></button><Avatar user={user} size={32} /><div className="topbar__user"><b>{user.username}</b><span>{user.roleTitle}</span></div></div>
-    </header>;
-}
-
-function Sidebar({ collapsed }) {
-    const { t } = useTranslation();
-    const links = [t('nav.dashboard', 'Dashboard'), t('nav.roadmap', 'AI Roadmap & Tracks'), t('nav.notes', 'Notes & AI Studio'), t('nav.studyRooms', 'Live Study Rooms'), t('nav.schedule', 'Schedule'), 'SOC & Fail2ban', 'IP Blacklist & Access', 'About'];
-    return <aside id="app-sidebar" className={collapsed ? 'is-collapsed' : ''}>
-        <nav><p className="nav-heading">{t('nav.navigation', 'Navigation')}</p>{links.map(link => <a href="#" className={link === t('nav.studyRooms', 'Live Study Rooms') ? 'is-current' : ''} key={link}>{link}</a>)}</nav><nav><a href="#">{t('nav.settings', 'Settings')}</a><a href="#">{t('nav.help', 'Help & Docs')}</a></nav>
-    </aside>;
-}
-
-// ===== left: collectives rail =====
-
-const railAction = 'grid size-12 place-items-center rounded-full bg-cont text-secondary transition-all hover:rounded-xl hover:bg-secondary hover:text-on-secondary';
-
-function CollectiveRail({ collectives = [], activeId, meId, onSelect, onCreate, onJoin }) {
-    const { t } = useTranslation();
-    return <ul className="flex w-18 flex-none flex-col items-center gap-2 overflow-y-auto bg-rail py-3">
-        {collectives.map(c => (
-            <li key={c.id} className="relative">
-                <button type="button" title={c.name} onClick={() => onSelect(c.id)}
-                    className={cx('grid size-12 place-items-center overflow-hidden bg-cover bg-center text-lg font-bold transition-all',
-                        c.id === activeId ? 'rounded-xl bg-primary-c text-on-primary-c ring-2 ring-primary-c' : 'rounded-full bg-low text-subtle hover:rounded-xl hover:bg-secondary hover:text-on-secondary')}
-                    style={c.iconUrl ? { backgroundImage: `url(${c.iconUrl})` } : undefined}>
-                    {!c.iconUrl && c.name[0]}
-                </button>
-                {/* the owner sees at a glance that nobody else can join */}
-                {c.ownerId === meId && isFull(c) && <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2"><Pill tone="bad">{t('chat.rail.full', 'Full')}</Pill></span>}
-            </li>
-        ))}
-        <li className="mt-auto">
-            <button type="button" title={t('chat.rail.joinWithCode', 'Join with code')} aria-label={t('chat.rail.joinWithCode', 'Join with code')} onClick={onJoin} className={railAction}>
-                <Icon>key</Icon>
-            </button>
-        </li>
-        <li>
-            <button type="button" title={t('chat.rail.createCollective', 'Create collective')} aria-label={t('chat.rail.createCollective', 'Create collective')} onClick={onCreate} className={railAction}>
-                <Icon>add</Icon>
-            </button>
-        </li>
-    </ul>;
-}
-
-// ===== collective: header, menu and dialogs =====
-
-const isFull = c => c.memberCount >= c.maxMembers;
-
-// name, "14/20 members" and a menu; owner-only items only for the owner
-function CollectiveHeader({ collective, isOwner, room, onAction }) {
-    const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
-    const menuRef = useRef(null);
-    useClickOutside(menuRef, () => setOpen(false), open);
-    const full = isFull(collective);
-    const pick = kind => { setOpen(false); onAction(kind); };
-    const item = (kind, icon, label, { danger = false, disabled = false, hint } = {}) =>
-        <button type="button" role="menuitem" disabled={disabled} title={hint} onClick={() => pick(kind)}
-            className={cx('flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40',
-                danger ? 'text-on-danger hover:bg-danger/20' : 'text-text hover:bg-high')}>
-            <Icon size={18}>{icon}</Icon><span className="min-w-0 flex-1">{label}{hint && <span className="block text-2xs text-muted">{hint}</span>}</span>
-        </button>;
-    return <div ref={menuRef} className="relative flex h-12 flex-none items-center gap-2 border-b border-border px-3">
-        <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-text">{collective.name}</span>
-            <span className="block text-2xs text-muted">{t('chat.collective.membersCount', { current: collective.memberCount, max: collective.maxMembers, defaultValue: `${collective.memberCount}/${collective.maxMembers} members` })}</span>
-        </span>
-        <IconButton icon="more_vert" title={t('chat.collective.menu', 'Collective menu')} active={open} onClick={() => setOpen(v => !v)} />
-        {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 shadow-2xl ring-1 ring-border">
-            {item('invite', 'person_add', t('chat.collective.invitePeople', 'Invite people'), full ? { disabled: true, hint: t('chat.collective.isFull', { current: collective.memberCount, max: collective.maxMembers, defaultValue: `Collective is full (${collective.memberCount}/${collective.maxMembers})` }) } : {})}
-            {isOwner && item('create-room', 'add_circle', t('chat.collective.createRoom', 'Create room'))}
-            {isOwner && room && room.type !== 'DM' && item('delete-room', 'delete', t('chat.collective.deleteRoom', { name: room.name, defaultValue: `Delete #${room.name}` }), { danger: true })}
-            {isOwner
-                ? item('delete-collective', 'delete_forever', t('chat.collective.deleteCollective', 'Delete collective'), { danger: true })
-                : item('leave', 'logout', t('chat.collective.leaveCollective', 'Leave collective'), { danger: true })}
-        </div>}
-    </div>;
-}
-
-// a dialog with one action; a refusal from the server shows inline, under the form
-function ActionDialog({ title, action, tone = 'primary', disabled = false, onSubmit, onClose, children }) {
-    const { t } = useTranslation();
-    const [error, setError] = useState('');
-    const [busy, setBusy] = useState(false);
-    const submit = async event => {
-        event.preventDefault();
-        setBusy(true);
-        setError('');
-        try { await onSubmit(); onClose(); }
-        catch (err) { setError(errorText(err, 'Something went wrong')); setBusy(false); }
-    };
-    return <Modal title={title} onClose={onClose}>
-        <form className="p-5" onSubmit={submit}>
-            <h3 className="text-base font-bold text-text">{title}</h3>
-            {children}
-            {error && <Refusal>{error}</Refusal>}
-            <div className="mt-4 flex justify-end gap-2">
-                <Button type="button" tone="ghost" onClick={onClose}>{t('common.cancel', 'Cancel')}</Button>
-                <Button type="submit" tone={tone} disabled={busy || disabled}>{action}</Button>
-            </div>
-        </form>
-    </Modal>;
-}
-
-// a refusal shown where it happened (refusals are inline, toasts are for errors)
-const Refusal = ({ children }) => <p role="alert" className="mt-3 rounded-lg bg-danger/15 px-3 py-2 text-sm text-on-danger">{children}</p>;
-
-function Field({ label, children }) {
-    return <label className="mt-3 block text-xs font-semibold text-muted">{label}{children}</label>;
-}
-
-// any member makes a code to share; a full collective gets the server's refusal inline
-function InviteDialog({ collective, onClose }) {
-    const { t } = useTranslation();
-    const [code, setCode] = useState('');
-    const [error, setError] = useState('');
-    const [copied, copy] = useCopy();
-    useEffect(() => {
-        chatApi.createInvite(collective.id).then(result => setCode(result.code))
-            .catch(err => setError(errorText(err, 'The invite code could not be made')));
-    }, [collective.id]);
-    return <Modal title={t('chat.collective.invitePeople', 'Invite people')} onClose={onClose}>
-        <div className="p-5">
-            <h3 className="text-base font-bold text-text">{t('chat.dialogs.inviteTitle', { name: collective.name, defaultValue: `Invite people to ${collective.name}` })}</h3>
-            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.inviteDesc', 'Share this code. Whoever has it can join with "Join with code".')}</p>
-            {error
-                ? <Refusal>{error}</Refusal>
-                : <div className="mt-3 flex items-center gap-2">
-                    <code aria-label={t('chat.dialogs.inviteCode', 'Invite code')} className="min-w-0 flex-1 truncate rounded-lg bg-lowest px-3 py-2 font-mono text-sm text-text ring-1 ring-border">{code || '…'}</code>
-                    <Button disabled={!code} onClick={() => copy(code)}><Icon size={16}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied', 'Copied') : t('chat.dialogs.copy', 'Copy')}</Button>
-                </div>}
-            <div className="mt-4 flex justify-end">
-                <Button tone="ghost" onClick={onClose}>{t('common.close', 'Close')}</Button>
-            </div>
-        </div>
-    </Modal>;
-}
-
-// ===== left: rooms / contacts / profile =====
-
-function DraftLine({ draft, fallback }) {
-    return draft?.trim()
-        ? <span className="block truncate text-xs text-warning"><Icon size={12}>edit</Icon> {draft}</span>
-        : <span className="block truncate text-xs text-on-surface/80">{fallback}</span>;
-}
-
-function RoomCard({ room, active, unread, draft, onClick }) {
-    return <button onClick={onClick}
-        className={cx('relative isolate flex min-h-20 w-full items-center gap-3 overflow-hidden rounded-xl bg-low p-3 text-left transition',
-            active ? 'text-text ring-1 ring-primary/40' : 'text-subtle hover:text-text hover:brightness-110')}>
-        {room.image && <>
-            <span className="absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `url(${room.image})` }} />
-            <span className={cx('absolute inset-0 -z-10 bg-linear-to-r', active ? 'from-lowest/90 to-lowest/50' : 'from-lowest/95 to-lowest/65')} />
-        </>}
-        <span className={cx('grid size-10 shrink-0 place-items-center rounded-lg', active ? 'bg-primary/20 text-primary' : 'bg-lowest/60 text-muted')}>
-            <Icon>{roomIcon(room)}</Icon>
-        </span>
-        <span className="min-w-0 flex-1">
-            <span className={cx('block truncate text-[15px]', unread ? 'font-bold text-text' : 'font-semibold')}>{room.name}</span>
-            <DraftLine draft={active ? '' : draft} fallback={room.topic} />
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-            <Badge count={unread} />
-        </span>
-    </button>;
-}
-
-function ContactRow({ contact, active, draft, onClick }) {
-    return <button onClick={onClick}
-        className={cx('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors', active ? 'bg-high text-text' : 'text-subtle hover:bg-cont hover:text-text')}>
-        <Avatar user={contact} size={32} status={contact.status} />
-        <span className="min-w-0 flex-1">
-            <span className="flex items-center justify-between gap-2">
-                <span className={cx('truncate text-[13px] text-text', contact.unreadCount ? 'font-bold' : 'font-medium')}>{contact.username}</span>
-                <span className="shrink-0 text-[10px] text-muted">{lastTime(contact.lastMessageAt)}</span>
-            </span>
-            <DraftLine draft={active ? '' : draft} fallback={contact.lastMessage} />
-        </span>
-        <Badge count={contact.unreadCount} />
-    </button>;
-}
-
-function Tab({ active, onClick, children }) {
-    return <button role="tab" aria-selected={active} onClick={onClick}
-        className={cx('flex h-full flex-1 items-center justify-center gap-1.5 border-b-2 text-xs font-semibold transition-colors',
-            active ? 'border-primary-c text-primary' : 'border-transparent text-muted hover:bg-cont hover:text-text')}>
-        {children}
-    </button>;
-}
-
-function SettingRow({ label, children }) {
-    const { t } = useTranslation();
-    return <label className="flex cursor-not-allowed items-center justify-between gap-3 py-2 text-sm text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}>
-        <span className="flex items-center gap-2 whitespace-nowrap">{label} <Pill>{t('chat.dialogs.soon', 'soon')}</Pill></span>
-        {children}
-    </label>;
-}
-
-function ProfilePanel({ user, onStatusChange }) {
-    const { t } = useTranslation();
-    const [settings, setSettings] = useState({ notifications: true, volume: 80, theme: 'dark' });
-    const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
-
-    return <div className="flex flex-col gap-4 p-1">
-        <div className="flex flex-col items-center gap-1 rounded-xl border border-primary/15 bg-linear-to-br from-primary/10 to-lowest/10 p-4 text-center">
-            <Avatar user={user} size={64} status={user.status || 'online'} />
-            <p className="mt-2 font-semibold text-text">{user.username}</p>
-            <select value={user.status || 'online'} onChange={event => onStatusChange?.(event.target.value)} aria-label={t('settings.status', 'Status')} className={cx(inputClass, 'my-2 py-1.5')}>
-                {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(`chat.status.${value}`, label)}</option>)}
-            </select>
-            <strong className="text-[13px] text-text">{user.roleTitle || t('chat.channels.communityMember', 'Community member')}</strong>
-            <small className="text-muted">{user.currentActivity || t('chat.channels.readyToConnect', 'Ready to connect')}</small>
-        </div>
-
-        <div className="px-1">
-            <SettingRow label={t('chat.channels.notifications', 'Notifications')}>
-                <input type="checkbox" disabled checked={settings.notifications} onChange={event => update('notifications', event.target.checked)} className="accent-primary-c" />
-            </SettingRow>
-            <SettingRow label={t('chat.channels.volume', { volume: settings.volume, defaultValue: `Volume ${settings.volume}` })}>
-                <input type="range" disabled min="0" max="100" value={settings.volume} onChange={event => update('volume', +event.target.value)} className="w-24 accent-primary-c" />
-            </SettingRow>
-            <SettingRow label={t('chat.channels.theme', 'Theme')}>
-                <select disabled value={settings.theme} onChange={event => update('theme', event.target.value)} className="rounded-md bg-lowest px-2 py-1 text-xs ring-1 ring-border">
-                    <option value="dark">{t('chat.channels.themeDark', 'Dark')}</option>
-                    <option value="light">{t('chat.channels.themeLight', 'Light')}</option>
-                </select>
-            </SettingRow>
-        </div>
-    </div>;
-}
-
-function ChannelPanel({ header, user, rooms = [], contacts = [], activeRoom, unread = {}, drafts = {}, hidden, onToggle, onSelectRoom, onSelectContact, onStatusChange }) {
-    const { t } = useTranslation();
-    const [tab, setTab] = useState('rooms');   // 'rooms' | 'contacts'
-    const [showProfile, setShowProfile] = useState(false);
-    const pickTab = t => { setTab(t); setShowProfile(false); };
-    const toggleProfile = () => setShowProfile(p => !p);
-
-    return <aside hidden={hidden} className="flex h-full w-64 flex-col bg-low">
-        {header}
-        <div className="flex h-14 flex-none items-center border-b border-border" role="tablist">
-            <Tab active={!showProfile && tab === 'rooms'} onClick={() => pickTab('rooms')}>{t('chat.channels.rooms', 'Rooms')}</Tab>
-            <Tab active={!showProfile && tab === 'contacts'} onClick={() => pickTab('contacts')}>{t('chat.channels.contacts', 'Contacts')} <Badge count={unreadDms(contacts)} /></Tab>
-            <span className="px-2"><IconButton icon="left_panel_close" title={t('chat.channels.hideRooms', 'Hide rooms and contacts')} onClick={onToggle} /></span>
-        </div>
-
-        <div role="tabpanel" className="flex flex-1 flex-col gap-1.5 overflow-y-auto p-2">
-            {showProfile
-                ? <ProfilePanel user={user} onStatusChange={onStatusChange} />
-                : tab === 'rooms'
-                    ? rooms.length
-                        ? rooms.map(r => <RoomCard key={r.id} room={r} active={r.id === activeRoom} unread={unread[r.id]} draft={drafts[r.id]} onClick={() => onSelectRoom?.(r.id)} />)
-                        : <EmptyState icon="meeting_room">{t('chat.channels.noRooms', 'No rooms in this collective yet.')}</EmptyState>
-                    : contacts.length
-                        ? contacts.map(c => <ContactRow key={c.id} contact={c} active={c.channelId === activeRoom} draft={drafts[c.channelId]} onClick={() => onSelectContact?.(c)} />)
-                        : <EmptyState icon="person_search">{t('chat.channels.noContacts', "No contacts yet. Open someone's profile from the roster and add them as a friend.")}</EmptyState>}
-        </div>
-
-        <div className="flex h-14 flex-none items-center gap-2 bg-lowest px-3">
-            <button className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left hover:bg-low" onClick={toggleProfile} title={t('chat.channels.profileAndSettings', 'Profile and settings')}>
-                <Avatar user={user} size={32} status={user.status || 'online'} />
-                <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold text-text">{user.username}</span>
-                    <span className="block text-2xs text-muted">{statusLabels[user.status] ?? t('chat.status.online', 'Online')}</span>
-                </span>
-            </button>
-            <IconButton icon="mic" title={t('chat.channels.muteMic', 'Mute microphone')} soon />
-            <IconButton icon="settings" title={t('chat.channels.settings', 'Settings')} active={showProfile} onClick={toggleProfile} />
-        </div>
-    </aside>;
-}
-
-// ===== middle: stage =====
-
-// gateway status -> connection pill
-const connection = {
-    ready: { tone: 'live', label: 'Live' },
-    connecting: { tone: 'neutral', label: 'Connecting' },
-    reconnecting: { tone: 'neutral', label: 'Reconnecting' },
-    closed: { tone: 'bad', label: 'Offline' },
-};
-
-function StageHeader({ room, partner, status, channelsOpen, membersOpen, searchOpen, onChannels, onSearch, onMembers }) {
-    const { t } = useTranslation();
-    const live = connection[status] ?? connection.closed;
-    return <header className="flex h-14 flex-none items-center gap-2 border-b border-border px-3">
-        {!channelsOpen && <IconButton icon="left_panel_open" title={t('chat.channels.showRooms', 'Show rooms and contacts')} onClick={onChannels} />}
-        {partner
-            ? <Avatar user={partner} size={32} status={partner.status ?? 'offline'} />
-            : <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><Icon>{roomIcon(room)}</Icon></span>}
-        <div className="min-w-0 flex-1 leading-tight">
-            <div className="flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-[15px] font-bold text-text">{room ? room.name : t('chat.stage.selectRoom', 'Select a room')}</h1>
-                {/* <Pill tone={live.tone}><i className={cx('size-1.5 rounded-full bg-current', status === 'ready' && 'animate-pulse-dot')} />{live.label}</Pill> */}
-            </div>
-            <p className="truncate text-xs text-muted">
-                {partner ? `${statusLabels[partner.status] ?? t('chat.status.offline', 'Offline')} · ${partner.roleTitle || t('chat.stage.directMessage', 'Direct message')}` : room ? room.topic : t('chat.stage.pickRoom', 'Pick a room to start chatting')}
-            </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-            <IconButton icon="search" title={t('chat.stage.searchMessages', 'Search messages')} active={searchOpen} onClick={onSearch} />
-            {room && room.type !== 'DM' && <IconButton icon="headset_mic" title={t('chat.stage.startHuddle', 'Start huddle')} soon />}
-            <IconButton icon="group" title={t('chat.stage.members', 'Members')} active={membersOpen} onClick={onMembers} />
-            {/* <span className="hidden sm:inline-grid"><IconButton icon="more_vert" title="More" soon /></span> */}
-        </div>
-    </header>;
-}
-
-// the file needs the tag header, so it is fetched on click (not on render) and handed over as a blob
-function FileCard({ file }) {
-    const download = event => {
-        event.preventDefault();
-        chatApi.getFile(file.url).then(blob => {
-            const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        }).catch(() => { /* same as a broken link: nothing to save */ });
-    };
-    return <a href={file.url} onClick={download} download={file.name}
-        className="flex w-full max-w-sm items-center gap-3 rounded-lg bg-cont p-2.5 text-muted ring-1 ring-border transition hover:text-text hover:ring-primary-c/50">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><Icon>{fileIcon(file.type)}</Icon></span>
-        <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-text">{file.name}</span>
-            <span className="block text-2xs">{formatSize(file.size)}</span>
-        </span>
-        <Icon>download</Icon>
-    </a>;
-}
-
-function ImageThumb({ image, onPreview, onLoad }) {
-    const url = useFileUrl(image.url);
-    if (!url) return null;
-    return <button type="button" onClick={() => onPreview({ ...image, url })} title={image.name}
-        className="overflow-hidden rounded-lg ring-1 ring-border transition hover:ring-primary-c/60">
-        <img src={url} alt={image.name} onLoad={onLoad} className="max-h-64 max-w-full object-cover sm:max-w-xs" />
-    </button>;
-}
-
-function Attachments({ items = [], onPreview, onLoad }) {
-    if (!items.length) return null;
-    const images = items.filter(isImage);
-    return <div className="mt-1.5 flex flex-col gap-1.5">
-        {images.length > 0 && <div className="flex flex-wrap gap-1.5">
-            {images.map(image => <ImageThumb key={image.id} image={image} onPreview={onPreview} onLoad={onLoad} />)}
-        </div>}
-        {items.filter(item => !isImage(item)).map(file => <FileCard key={file.id} file={file} />)}
-    </div>;
-}
-
-function EditBox({ initial, onSave, onCancel }) {
-    const { t } = useTranslation();
-    const [value, setValue] = useState(initial);
-    const save = () => { if (value.trim()) onSave(value.trim()); };
-    const onKeyDown = event => {
-        if (event.key === 'Escape') onCancel();
-        else if (event.key === 'Enter' && !event.shiftKey && !isTouch()) { event.preventDefault(); save(); }
-    };
-    return <div className="mt-1">
-        <textarea autoFocus value={value} onChange={event => setValue(event.target.value)} onKeyDown={onKeyDown}
-            onFocus={event => event.target.setSelectionRange(value.length, value.length)}
-            rows={Math.min(8, value.split('\n').length + 1)} aria-label={t('chat.message.editMessage', 'Edit message')} className={cx(inputClass, 'resize-none text-base sm:text-[15px]')} />
-        <p className="mt-1 text-2xs text-muted">
-            {t('chat.composer.escapeTo', 'escape to')} <button type="button" className="text-primary hover:underline" onClick={onCancel}>{t('common.cancel', 'cancel')}</button> · {t('chat.composer.enterTo', 'enter to')} <button type="button" className="text-primary hover:underline" onClick={save}>{t('common.save', 'save')}</button>
-        </p>
-    </div>;
-}
-
-// two messages in a row from the same person, less than 5 minutes apart, share one header
-const sameAuthor = (previous, message) => previous && !message.replyTo
-    && (previous.senderId ?? previous.senderName) === (message.senderId ?? message.senderName)
-    && new Date(message.createdAt) - new Date(previous.createdAt) < 5 * 60_000;
-
-function Message({ message, grouped, me, editing, flash, replyLoaded, actions }) {
-    const { t } = useTranslation();
-    const mine = message.senderId === me;
-    const [picking, setPicking] = useState(false);
-    const [copied, copy] = useCopy();
-    const toolsRef = useRef(null);
-    useClickOutside(toolsRef, () => setPicking(false), picking);
-    const time = new Date(message.createdAt);
-    const big = isEmojiOnly(message.message);
-
-    return <article id={`msg-${message.id}`} tabIndex={-1}
-        className={cx('group relative flex gap-3 rounded-lg px-3 py-0.5 outline-none transition-colors hover:bg-low/60 focus-within:bg-low/60',
-            !grouped && 'mt-3', flash && 'bg-primary-c/15')}>
-        {grouped
-            ? <time title={time.toLocaleString()} className="w-9 shrink-0 pt-1 text-right text-[10px] whitespace-nowrap text-muted opacity-0 group-hover:opacity-100">{shortTime(time)}</time>
-            : <Avatar user={{ username: message.senderName, avatarUrl: message.avatarUrl }} size={36} />}
-        <div className="min-w-0 flex-1">
-            {/* replyTo is null once the original is deleted; an original not loaded yet cannot be jumped to */}
-            {message.replyTo && <button type="button" onClick={() => actions.jumpTo(message.replyTo.id)} disabled={!replyLoaded}
-                title={replyLoaded ? t('chat.message.jumpOriginal', 'Jump to the original message') : t('chat.message.notLoaded', 'Original message is not loaded — scroll up to load it')}
-                className="mb-0.5 flex max-w-full items-center gap-1.5 text-xs text-muted enabled:hover:text-text disabled:cursor-default">
-                <Icon size={14}>reply</Icon>
-                <strong className="shrink-0 font-semibold text-subtle">{message.replyTo.senderName}</strong>
-                <span className="truncate">{plainText(message.replyTo.message)}</span>
-            </button>}
-            {!grouped && <div className="flex items-baseline gap-2">
-                <strong className="text-sm font-semibold text-text">{message.senderName}</strong>
-                <time title={time.toLocaleString()} className="text-2xs text-muted">{shortTime(time)}</time>
-            </div>}
-            {editing
-                ? <EditBox initial={message.message} onSave={text => actions.saveEdit(message, text)} onCancel={actions.cancelEdit} />
-                : <>
-                    {message.message && <div className={cx('break-words whitespace-pre-wrap text-on-surface', big ? 'text-4xl leading-tight' : 'text-[15px] leading-6')}>
-                        <RichText text={message.message} />
-                        {message.editedAt && <small className="ml-1 text-2xs text-muted">(edited)</small>}
-                    </div>}
-                    <Attachments items={message.attachments} onPreview={actions.preview} onLoad={actions.mediaLoaded} />
-                    {message.reactions?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">
-                        {message.reactions.map(r => {
-                            // the backend sends who reacted; "mine" and the count are worked out here
-                            const reacted = r.userIds.includes(me);
-                            return <button type="button" key={r.emoji} onClick={() => actions.react(message, r.emoji)} title={reacted ? t('chat.message.removeReaction', 'Remove your reaction') : t('chat.message.reactToo', 'React too')}
-                                className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ring-1 transition-colors',
-                                    reacted ? 'bg-primary-c/20 text-primary ring-primary-c' : 'bg-cont text-muted ring-border hover:ring-muted')}>
-                                <span className="text-sm">{r.emoji}</span>{r.userIds.length}
-                            </button>;
-                        })}
-                    </div>}
-                </>}
-        </div>
-
-        {/* hover toolbar (tap a message on touch screens) */}
-        {!editing && <div ref={toolsRef}
-            className={cx('absolute -top-4 right-3 z-10 flex items-center rounded-lg bg-cont p-0.5 shadow-lg ring-1 ring-border transition-opacity',
-                picking ? 'opacity-100' : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100')}>
-            <IconButton icon="add_reaction" title={t('chat.message.addReaction', 'Add reaction')} active={picking} onClick={() => setPicking(v => !v)} />
-            <IconButton icon="reply" title={t('chat.message.reply', 'Reply')} onClick={() => actions.reply(message)} />
-            {message.message && <IconButton icon={copied ? 'check' : 'content_copy'} title={copied ? t('chat.message.copied', 'Copied') : t('chat.message.copyText', 'Copy text')} onClick={() => copy(message.message)} />}
-            {mine && <IconButton icon="edit" title={t('chat.message.edit', 'Edit')} onClick={() => actions.startEdit(message)} />}
-            {mine && <IconButton icon="delete" title={t('chat.message.delete', 'Delete')} danger onClick={() => actions.askDelete(message)} />}
-            {picking && <EmojiPicker className="top-full right-0 mt-1" onPick={emoji => { setPicking(false); actions.react(message, emoji); }} />}
-        </div>}
-    </article>;
-}
-
-function DaySeparator({ date }) {
-    const { t } = useTranslation();
-    return <div className="mx-3 mt-5 mb-1 flex items-center gap-3 text-2xs font-semibold text-muted">
-        <span className="h-px flex-1 bg-border" />{dayLabel(date, t)}<span className="h-px flex-1 bg-border" />
-    </div>;
-}
-
-function MessageArea({ room, messages, search, me, editingId, hasMore, loadingOlder, actions }) {
-    const { t } = useTranslation();
-    const list = useRef(null);
-    const atBottom = useRef(true);
-    const lastCount = useRef(0);
-    const firstId = useRef(null);
-    const fromBottom = useRef(null);   // distance to the bottom when an older page was asked for
-    const [unseen, setUnseen] = useState(0);
-    const [showJump, setShowJump] = useState(false);
-    const [flashId, setFlashId] = useState(null);
-    const visible = messages.filter(message => matchesSearch(message, search));
-    const loadedIds = new Set(messages.map(message => message.id));
-
-    const toBottom = smooth => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-    const onScroll = () => {
-        const el = list.current;
-        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-        setShowJump(!atBottom.current);
-        if (atBottom.current) setUnseen(0);
-        // near the top: load the page before; the message you were reading stays put
-        if (el.scrollTop < 100 && hasMore && !loadingOlder && fromBottom.current === null) {
-            fromBottom.current = el.scrollHeight - el.scrollTop;
-            actions.loadOlder().then(added => { if (!added) fromBottom.current = null; });
-        }
-    };
-    const scrollToMessage = id => {
-        const el = document.getElementById(`msg-${id}`);
-        if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setFlashId(id);
-        setTimeout(() => setFlashId(null), 1600);
-    };
-    // the original may be hidden by the search: clear it, then jump once the full list is drawn
-    const jumpTo = id => {
-        const original = messages.find(message => message.id === id);
-        if (!original || matchesSearch(original, search)) return scrollToMessage(id);
-        actions.clearSearch();
-        requestAnimationFrame(() => scrollToMessage(id));
-    };
-
-    // a room's first page goes to the bottom before the browser paints, or the top looks "reached" and loads a page
-    useLayoutEffect(() => { if (lastCount.current === 0 && messages.length) toBottom(false); }, [messages.length]);
-    // an older page was put on top: keep the same distance to the bottom, so nothing moves on screen
-    useLayoutEffect(() => {
-        if (fromBottom.current === null || !list.current) return;
-        list.current.scrollTop = list.current.scrollHeight - fromBottom.current;
-        fromBottom.current = null;
-    }, [messages[0]?.id]);
-    // new messages: follow them if you were at the bottom (or sent it yourself), otherwise count them
-    useEffect(() => {
-        const added = messages.length - lastCount.current;
-        const olderPage = lastCount.current > 0 && messages[0]?.id !== firstId.current;
-        lastCount.current = messages.length;
-        firstId.current = messages[0]?.id;
-        if (added <= 0 || olderPage) return;
-        if (atBottom.current || messages[messages.length - 1]?.senderId === me) requestAnimationFrame(() => toBottom(true));
-        else setUnseen(n => n + added);
-    }, [messages.length]);
-
-    const messageActions = { ...actions, jumpTo, mediaLoaded: () => atBottom.current && toBottom(false) };
-
-    return <div className="relative min-h-0 flex-1">
-        <div ref={list} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-1 pt-3 pb-4 sm:px-2" role="log" aria-live="polite">
-            {room && hasMore && <p className="px-3 py-3 text-center text-2xs text-muted">{loadingOlder ? t('chat.stage.loadingOlder', 'Loading older messages…') : t('chat.stage.scrollForOlder', 'Scroll up for older messages')}</p>}
-            {room && !hasMore && <div className="mb-2 border-b border-border px-3 pt-4 pb-4">
-                <div className="mb-3 grid size-16 place-items-center rounded-full bg-primary/15 text-primary"><Icon size={36}>{roomIcon(room)}</Icon></div>
-                <h2 className="text-2xl font-bold break-words text-text">{t('chat.stage.welcomeTo', { room: roomLabel(room), defaultValue: `Welcome to ${roomLabel(room)}` })}</h2>
-                <p className="mt-1 max-w-xl text-sm text-muted">{room.type === 'DM' ? t('chat.stage.dmStart', { name: room.name, defaultValue: `This is the start of your conversation with ${room.name}.` }) : room.topic || t('chat.stage.roomStart', 'This is the start of the room.')}</p>
-            </div>}
-            {visible.length
-                ? visible.map((message, index) => {
-                    const previous = visible[index - 1];
-                    const date = new Date(message.createdAt);
-                    const newDay = !previous || new Date(previous.createdAt).toDateString() !== date.toDateString();
-                    return <Fragment key={message.id}>
-                        {newDay && <DaySeparator date={date} />}
-                        <Message message={message} grouped={!newDay && sameAuthor(previous, message)} me={me}
-                            editing={message.id === editingId} flash={message.id === flashId}
-                            replyLoaded={!!message.replyTo && loadedIds.has(message.replyTo.id)} actions={messageActions} />
-                    </Fragment>;
-                })
-                : <EmptyState icon="forum">{search ? t('chat.stage.noMessagesSearch', 'No messages match your search.') : room ? t('chat.stage.noMessagesYet', 'No messages yet. Say hello.') : t('chat.stage.pickRoom', 'Pick a room to see its messages.')}</EmptyState>}
-        </div>
-        {showJump && <button type="button" onClick={() => toBottom(true)}
-            className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary-c px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-on-primary-c shadow-lg">
-            <Icon size={18}>arrow_downward</Icon>{unseen ? t(unseen === 1 ? 'chat.stage.newMessages_one' : 'chat.stage.newMessages_other', { count: unseen, defaultValue: `${unseen} new messages` }) : t('chat.stage.jumpToLatest', 'Jump to latest')}
-        </button>}
-    </div>;
-}
-
-function TypingLine({ name }) {
-    const { t } = useTranslation();
-    return <div className="flex h-6 items-center gap-1.5 px-1 text-2xs text-muted" aria-live="polite">
-        {name && <>
-            <span className="flex gap-0.5">{[0, 150, 300].map(wait => <i key={wait} className="size-1 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${wait}ms` }} />)}</span>
-            <span><strong className="font-semibold text-subtle">{name}</strong> {t('chat.stage.typing', 'is typing…')}</span>
-        </>}
-    </div>;
-}
-
-function PendingFile({ item, onRemove }) {
-    return <span className="relative">
-        {item.url
-            ? <img src={item.url} alt={item.file.name} className="size-16 rounded-lg object-cover ring-1 ring-border" />
-            : <span className="flex h-16 w-44 items-center gap-2 rounded-lg bg-highest px-2.5 text-muted ring-1 ring-border">
-                <Icon>{fileIcon(item.file.type)}</Icon>
-                <span className="min-w-0">
-                    <span className="block truncate text-xs text-text">{item.file.name}</span>
-                    <span className="block text-2xs">{formatSize(item.file.size)}</span>
-                </span>
-            </span>}
-        <button type="button" aria-label={`Remove ${item.file.name}`} onClick={onRemove}
-            className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-danger text-white shadow">
-            <Icon size={14}>close</Icon>
-        </button>
-    </span>;
-}
-
-const MAX_TEXT = 4000;   // BACKEND-CONTRACT.md §13
-
-function Composer({ room, text, setText, attachments, replyTo, typing, onTyping, onCancelReply, onSend, onEditLast, progress }) {
-    const { t } = useTranslation();
-    const [emojiOpen, setEmojiOpen] = useState(false);
-    const input = useRef(null);
-    const textRef = useRef(null);
-    const emojiRef = useRef(null);
-    useClickOutside(emojiRef, () => setEmojiOpen(false), emojiOpen);
-    const { files } = attachments;
-    const sending = progress !== null;
-    const canSend = Boolean(room && !sending && (text.trim() || files.length));
-
-    // grow with the text, up to 12rem
-    useEffect(() => {
-        const el = textRef.current;
-        if (!el) return;
-        el.style.height = 'auto';
-        el.style.height = `${Math.min(el.scrollHeight, 192)}px`;
-    }, [text]);
-    useEffect(() => { if (replyTo) textRef.current?.focus(); }, [replyTo]);
-
-    const submit = event => {
-        event.preventDefault();
-        if (!canSend) return;
-        // the files leave the composer only once the server has them: on an error they stay
-        onSend(text.trim(), files.map(item => item.file), replyTo).then(sent => { if (sent) attachments.clear(files); });
-        setText('');
-        onCancelReply();
-    };
-    // put `before`/`after` around the selected text (or at the cursor)
-    const wrap = (before, after = before) => {
-        const el = textRef.current;
-        const start = el?.selectionStart ?? text.length;
-        const end = el?.selectionEnd ?? text.length;
-        setText(text.slice(0, start) + before + text.slice(start, end) + after + text.slice(end));
-        requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + before.length, end + before.length); });
-    };
-    const onKeyDown = event => {
-        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouch()) submit(event);
-        else if (event.key === 'Escape' && replyTo) onCancelReply();
-        else if (event.key === 'ArrowUp' && !text) { event.preventDefault(); onEditLast(); }
-        else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); }
-    };
-    const onPaste = event => {
-        if (!event.clipboardData.files.length) return;
-        event.preventDefault();
-        attachments.add(event.clipboardData.files);
-    };
-
-    return <footer className="relative flex-none px-2 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-3">
-        <TypingLine name={typing} />
-        <form onSubmit={submit}
-            className="relative rounded-xl border border-primary/15 bg-linear-to-br from-high to-cont shadow-xl transition focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary-c/20">
-            <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-linear-to-r from-primary-c to-secondary" />
-            {replyTo && <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted">
-                <Icon size={16}>reply</Icon>
-                <span className="min-w-0 flex-1 truncate">{t('chat.composer.replyingTo', { name: replyTo.senderName, defaultValue: `Replying to ${replyTo.senderName}` })} — {plainText(replyTo.message) || t('chat.dialogs.attachment', 'attachment')}</span>
-                <IconButton icon="close" title={t('chat.composer.cancelReply', 'Cancel reply')} onClick={onCancelReply} />
-            </div>}
-            {files.length > 0 && <div className="flex flex-wrap gap-2 px-3 pt-3">
-                {files.map(item => <PendingFile key={item.id} item={item} onRemove={() => attachments.remove(item.id)} />)}
-            </div>}
-            {attachments.notice && <p role="alert" className="px-3 pt-2 text-xs text-on-danger">{attachments.notice}</p>}
-            {sending && files.length > 0 && <div role="progressbar" aria-label={t('chat.composer.uploadingFiles', 'Uploading files')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}
-                className="mx-3 mt-3 h-1.5 overflow-hidden rounded-full bg-highest">
-                <div className="h-full rounded-full bg-primary-c transition-[width]" style={{ width: `${progress * 100}%` }} />
-            </div>}
-            <textarea ref={textRef} rows={1} value={text} disabled={!room} onKeyDown={onKeyDown} onPaste={onPaste} onChange={event => { setText(event.target.value); onTyping(); }} aria-label={t('chat.composer.messageAria', 'Message')} maxLength={MAX_TEXT}
-                placeholder={room ? t('chat.composer.placeholder', { room: roomLabel(room), defaultValue: `Message ${roomLabel(room)}` }) : t('chat.composer.placeholderPick', 'Pick a room to start chatting')}
-                className="block max-h-48 min-h-12 w-full resize-none bg-transparent px-3.5 pt-3 pb-2 text-base leading-6 text-on-surface outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]" />
-            <div className="flex items-center justify-between gap-2 border-t border-white/5 px-1.5 py-1.5">
-                <div className="flex flex-wrap items-center gap-0.5">
-                    <IconButton icon="add_circle" title={t('chat.composer.attachFiles', 'Attach files (or drop / paste them)')} onClick={() => input.current?.click()} />
-                    <input ref={input} type="file" hidden multiple accept={FILE_EXTENSIONS.join(',')} onChange={event => { attachments.add(event.target.files); event.target.value = ''; }} />
-                    <span ref={emojiRef} className="relative">
-                        <IconButton icon="sentiment_satisfied" title={t('chat.composer.emoji', 'Emoji')} active={emojiOpen} onClick={() => setEmojiOpen(current => !current)} />
-                        {emojiOpen && <EmojiPicker className="bottom-full left-0 mb-2" onPick={emoji => { wrap(emoji, ''); setEmojiOpen(false); }} />}
-                    </span>
-                    <IconButton icon="format_bold" title={t('chat.composer.bold', 'Bold (Ctrl+B)')} onClick={() => wrap('**')} />
-                    <IconButton icon="code" title={t('chat.composer.inlineCode', 'Inline code')} onClick={() => wrap('`')} />
-                    <IconButton icon="code_blocks" title={t('chat.composer.codeBlock', 'Code block')} onClick={() => wrap('```\n', '\n```')} />
-                    <IconButton icon="visibility_off" title={t('chat.composer.spoiler', 'Spoiler')} onClick={() => wrap('||')} />
-                </div>
-                <div className="flex items-center gap-2">
-                    {text.length > MAX_TEXT - 400 && <span className="font-mono text-2xs text-muted">{text.length}/{MAX_TEXT}</span>}
-                    <Button disabled={!canSend} aria-label={t('chat.composer.send', 'Send')}><span className="hidden sm:inline">{t('chat.composer.send', 'Send')}</span> <Icon size={18}>send</Icon></Button>
-                </div>
-            </div>
-        </form>
-        <p className="mt-2 px-1 text-2xs text-muted pointer-coarse:hidden">
-            {t('chat.composer.hints', 'Enter send · Shift + Enter new line · ↑ edit last')}
-        </p>
-    </footer>;
-}
-
-// ===== right: roster =====
-
-function MemberCard({ member, isMe, onOpen }) {
-    const { t } = useTranslation();
-    const offline = !statusLabels[member.status];
-    return <button type="button" onClick={() => onOpen(member)} title={t('chat.roster.openProfile', { name: member.username, defaultValue: `Open ${member.username}'s profile` })}
-        className={cx('group flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-cont', offline && 'opacity-55 hover:opacity-100')}>
-        <Avatar user={member} size={40} status={member.status ?? 'offline'} />
-        <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-                <span className="truncate text-[13px] font-semibold text-text">{member.username}</span>
-                {isMe && <Pill>{t('chat.roster.you', 'you')}</Pill>}
-            </span>
-            <span className="block truncate text-2xs text-primary/80">{member.roleTitle || t('chat.channels.communityMember', 'Community member')}</span>
-            {member.currentActivity && <span className="mt-0.5 flex items-center gap-1 text-2xs text-muted">
-                <Icon size={12}>bolt</Icon><span className="truncate">{member.currentActivity}</span>
-            </span>}
-        </span>
-        {!isMe && <span className="text-muted opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100"><Icon size={18}>person</Icon></span>}
-    </button>;
-}
-
-function Roster({ members = [], me, hidden, onClose, onOpen }) {
-    const { t } = useTranslation();
-    const groups = [
-        [t('chat.roster.online', 'Online'), members.filter(member => member.status === 'online')],
-        [t('chat.roster.away', 'Away'), members.filter(member => member.status === 'idle' || member.status === 'dnd')],
-        [t('chat.roster.offline', 'Offline'), members.filter(member => !statusLabels[member.status])],
-    ].filter(([, list]) => list.length);
-
-    return <aside hidden={hidden} className="flex h-full w-72 flex-none flex-col bg-low">
-        <ColumnHead>
-            <strong className="text-sm text-text">{t('chat.roster.title', 'Roster')}</strong>
-            <span className="flex items-center gap-1">
-                <Pill tone="live">{t('chat.roster.onlineCount', { count: members.filter(member => member.status === 'online').length, defaultValue: `${members.filter(member => member.status === 'online').length} online` })}</Pill>
-                <IconButton icon="right_panel_close" title={t('chat.roster.hideRoster', 'Hide roster')} onClick={onClose} />
-            </span>
-        </ColumnHead>
-        <div className="flex-1 overflow-y-auto p-2">
-            {groups.length ? groups.map(([label, list]) => (
-                <section key={label} className="mb-3">
-                    <h3 className="px-2.5 pb-1 text-2xs font-semibold tracking-wider text-muted uppercase">{label} — {list.length}</h3>
-                    {list.map(member => <MemberCard key={member.id} member={member} isMe={member.id === me} onOpen={onOpen} />)}
-                </section>
-            )) : <EmptyState icon="group">{t('chat.roster.empty', 'Members appear when you open a room.')}</EmptyState>}
-        </div>
-    </aside>;
-}
-
-// friends (ADR 0005): Add / Remove friend here; Message only for friends.
-// onFriend(add) resolves when done; a refusal (rejected promise) is shown in the card
-function ProfileModal({ person, isMe, isFriend, onMessage, onFriend, onClose }) {
-    const { t } = useTranslation();
-    const [confirming, setConfirming] = useState(false);   // "Remove friend" asks first
-    const [busy, setBusy] = useState(false);
-    const [refusal, setRefusal] = useState('');
-    const changeFriend = add => {
-        setBusy(true);
-        setRefusal('');
-        onFriend(add).catch(error => setRefusal(error.message)).finally(() => { setBusy(false); setConfirming(false); });
-    };
-    return <Modal title={person.username} onClose={onClose}>
-        <div className="h-20 bg-linear-to-r from-primary-c/60 to-secondary/40" />
-        <div className="-mt-10 px-5 pb-5">
-            <span className="inline-block rounded-full ring-4 ring-cont"><Avatar user={person} size={80} status={person.status ?? 'offline'} /></span>
-            <h3 className="mt-2 text-lg font-bold text-text">{person.username}</h3>
-            <p className="text-xs text-muted">{person.status && t(`chat.status.${person.status}`, { defaultValue: statusLabels[person.status] }) || t('chat.status.offline', 'Offline')}</p>
-            <dl className="mt-4 space-y-2 rounded-lg bg-lowest p-3 text-sm">
-                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">{t('chat.profileModal.role', 'Role')}</dt><dd className="text-text">{person.roleTitle || t('chat.channels.communityMember', 'Community member')}</dd></div>
-                <div><dt className="text-2xs font-semibold tracking-wider text-muted uppercase">{t('chat.profileModal.doingNow', 'Doing now')}</dt><dd className="text-text">{person.currentActivity || '—'}</dd></div>
-            </dl>
-            {confirming
-                ? <div className="mt-4 rounded-lg bg-lowest p-3">
-                    <p className="text-sm text-text">{t('chat.profileModal.removeFriendConfirm', { name: person.username, defaultValue: `Remove ${person.username} from your friends? You won't be able to message each other.` })}</p>
-                    <div className="mt-3 flex justify-end gap-2">
-                        <Button tone="ghost" autoFocus onClick={() => setConfirming(false)}>{t('common.cancel', 'Cancel')}</Button>
-                        <Button tone="danger" disabled={busy} onClick={() => changeFriend(false)}>{t('chat.profileModal.remove', 'Remove')}</Button>
-                    </div>
-                </div>
-                : <div className="mt-4 flex flex-wrap gap-2">
-                    <Button tone="ghost" className="flex-1" onClick={onClose}>{t('common.close', 'Close')}</Button>
-                    {!isMe && (isFriend
-                        ? <Button tone="ghost" className="flex-1" onClick={() => setConfirming(true)}><Icon size={18}>person_remove</Icon>{t('chat.profileModal.removeFriend', 'Remove friend')}</Button>
-                        : <Button className="flex-1" disabled={busy} onClick={() => changeFriend(true)}><Icon size={18}>person_add</Icon>{t('chat.profileModal.addFriend', 'Add friend')}</Button>)}
-                    {!isMe && isFriend && <Button className="flex-1" onClick={() => onMessage(person)}>
-                        <Icon size={18}>chat</Icon>{t('chat.profileModal.message', 'Message')}
-                    </Button>}
-                </div>}
-            {refusal && <p className="mt-2 text-xs text-on-danger">{refusal}</p>}
-        </div>
-    </Modal>;
-}
 
 // ===== sign in =====
 
@@ -1119,7 +67,7 @@ export function LiveStudyRooms() {
             setError(cause instanceof ApiError && cause.status === 401 ? t('chat.auth.unknownTag', 'This user tag is not known') : errorText(cause, t('chat.auth.signInFailed', 'Sign-in failed')));
         }
     };
-    const signOut = message => { setUserTag(null); setMe(null); setError(message); };
+    const signOut = message => { setMe(null); setError(message); };
 
     useEffect(() => {
         if (getUserTag()) signIn();
@@ -1138,6 +86,20 @@ export function LiveStudyRooms() {
     return <ChatPage key={me.id} me={me} onSignOut={() => signOut(t('chat.auth.unknownTag', 'This user tag is not known'))} />;
 }
 
+// export function LiveStudyRooms() {
+//     const users = {
+//         jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
+//         // test: { id: '2', username: 'test', tag: '12345678911' },
+//         uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
+//         yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
+
+//     };
+//     const which = new URLSearchParams(window.location.search).get('user') ?? 'dev';
+//     const me = users[which] ?? users.dev;
+//     setUserTag(me.tag);
+//     return <ChatPage key={me.id} me={me} onSignOut={() => {}} />;
+// }
+
 function ChatPage({ me, onSignOut }) {
     const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState(false);
@@ -1150,6 +112,8 @@ function ChatPage({ me, onSignOut }) {
     const [collectives, setCollectives] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [contacts, setContacts] = useState([]);
+    const [requests, setRequests] = useState({ incoming: [], outgoing: [] });   // friend requests, from the server
+    const [blocked, setBlocked] = useState([]);                                 // users I blocked
     const [members, setMembers] = useState([]);
     const [collectiveId, setCollectiveId] = useState(null);
     const [room, setRoom] = useState(null);
@@ -1166,6 +130,7 @@ function ChatPage({ me, onSignOut }) {
     const [deleting, setDeleting] = useState(null);
     const [preview, setPreview] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [kickTarget, setKickTarget] = useState(null);   // the member the owner is removing
     const [dragging, setDragging] = useState(false);
     const roomRef = useRef(null);
     roomRef.current = room;
@@ -1188,6 +153,8 @@ function ChatPage({ me, onSignOut }) {
     const wide = layoutMode === 'wide';
     const partner = room?.type === 'DM' ? contacts.find(c => c.id === room.partnerId) : null;
     const friendGone = room?.type === 'DM' && !partner;   // the open DM's partner was removed as a friend (by either side)
+    const blockedIds = new Set(blocked.map(person => person.id));
+    const shownMessages = messages.filter(message => !blockedIds.has(message.senderId));   // a blocked user's messages are hidden
 
     // toasts are for errors only; a message appearing in the list is its own confirmation
     const notify = message => { setToast(message); window.setTimeout(() => setToast(''), 3000); };
@@ -1208,12 +175,19 @@ function ChatPage({ me, onSignOut }) {
     const loadContacts = () => chatApi.getContacts()
         // the open DM is being read: a count fetched before its read marker landed is not shown
         .then(list => { setContacts(list.map(c => c.channelId === roomRef.current?.id ? { ...c, unreadCount: 0 } : c)); return list; })
-        .catch(fail(t('chat.errors.loadContacts', 'Contacts failed to load')));
+        .catch(fail('Contacts failed to load'));
+    const loadRequests = () => chatApi.getFriendRequests().then(setRequests).catch(fail('Friend requests failed to load'));
+    const loadBlocked = () => chatApi.getBlocked().then(setBlocked).catch(fail('Blocked users failed to load'));
     // MEMBERSHIP_UPDATE and reconnects: fetch the lists again; the effects below refetch on syncCount too.
     // Contacts come first, so an open DM whose friend is gone is left, not fetched again (it would be refused)
-    const resync = () => { loadCollectives(); loadContacts().finally(() => setSyncCount(count => count + 1)); };
+    const resync = () => {
+        loadCollectives();
+        loadRequests();
+        loadBlocked();
+        loadContacts().finally(() => setSyncCount(count => count + 1));
+    };
 
-    useEffect(() => { loadCollectives(); loadContacts(); }, []);
+    useEffect(() => { loadCollectives(); loadContacts(); loadRequests(); loadBlocked(); }, []);
 
     // the open room stays open when the list comes again; otherwise the first room opens
     useEffect(() => {
@@ -1316,13 +290,25 @@ function ChatPage({ me, onSignOut }) {
             .then(reactions => setMessages(current => current.map(item => item.id === message.id ? { ...item, reactions } : item)))
             .catch(fail(t('chat.errors.reactionFailed', 'Reaction failed')));
     };
-    // add or remove a friend: a refusal (4xx) goes back to the card, any other error is a toast
-    const changeFriend = (person, add) => (add ? chatApi.addFriend(person.id) : chatApi.removeFriend(person.id))
-        .then(loadContacts)
-        .catch(error => {
-            if (error instanceof ApiError && error.status < 500) throw error;
-            fail(t('chat.errors.friendsFailed', 'Friends could not be updated'))(error);
-        });
+
+    // ----- friends, requests, blocks -----
+
+    // a refusal (4xx) goes back to the card (it rejects); any other error is a toast
+    const refusable = (promise, fallback) => promise.catch(error => {
+        if (error instanceof ApiError && error.status < 500) throw error;
+        fail(fallback)(error);
+    });
+    // the card's actions: do the call, then fetch what it may have changed
+    const friendAction = (call, fallback = 'Friends could not be updated') =>
+        refusable(call().then(() => Promise.all([loadRequests(), loadContacts(), loadBlocked()])), fallback);
+    // removing a friend (the old call, kept for the "Remove friend" confirmation)
+    const changeFriend = (person, add) => friendAction(() => add ? chatApi.addFriend(person.id) : chatApi.removeFriend(person.id));
+    // the Requests tab's rows never reject: an error is a toast
+    const answer = (id, accept) => chatApi[accept ? 'acceptFriendRequest' : 'declineFriendRequest'](id)
+        .then(() => Promise.all([loadRequests(), loadContacts()]))
+        .catch(fail('Request failed'));
+    const cancelRequest = id => chatApi.cancelFriendRequest(id).then(loadRequests).catch(fail('Request failed'));
+    const unblock = id => chatApi.unblockUser(id).then(loadBlocked).catch(fail('Unblock failed'));
 
     // the last message may be hidden by the search: clear it so the edit box shows
     const editLast = () => {
@@ -1456,17 +442,20 @@ function ChatPage({ me, onSignOut }) {
             setContacts(current => current.map(update));
         });
         const removeMembership = gateway.on('MEMBERSHIP_UPDATE', resync);
+        // a request was sent, cancelled, accepted or declined (the other user's side): fetch both lists
+        const removeFriendRequest = gateway.on('FRIEND_REQUEST_UPDATE', () => { loadRequests(); loadContacts(); });
 
         gateway.connect(getUserTag() ?? '');
         return () => {
-            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership].forEach(remove => remove());
+            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership, removeFriendRequest].forEach(remove => remove());
             clearTimeout(typingTimer.current);
             gateway.disconnect();
             gatewayRef.current = null;
-        };
+        }
     }, []);
 
-    const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0) + unreadDms(contacts);
+    // the tab title counts unread messages and the friend requests waiting for an answer
+    const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0) + unreadDms(contacts) + requests.incoming.length;
     useEffect(() => {
         document.title = `${totalUnread ? `(${totalUnread}) ` : ''}${room ? `${roomLabel(room)} · NexusCampus` : 'NexusCampus'}`;
     }, [room, totalUnread]);
@@ -1503,13 +492,18 @@ function ChatPage({ me, onSignOut }) {
 
     // ===== collectives =====
 
-    const [dialog, setDialog] = useState(null);   // 'create-collective' | 'join' | 'invite' | 'create-room' | 'leave' | 'delete-collective' | 'delete-room'
+    const [dialog, setDialog] = useState(null);   // 'create-collective' | 'join' | 'invite' | 'rename' | 'create-room' | 'leave' | 'delete-collective' | 'delete-room' | 'kick'
     const [form, setForm] = useState({ name: '', topic: '', code: '' });
+    const [showMemberModal, setShowMemberModal] = useState(false);
+    const [bans, setBans] = useState([]);  
+    const loadBans = () => collective && chatApi.getBans(collective.id).then(setBans).catch(() => setBans([]));  
+    const muteUser = user => chatApi.muteMember(collective.id, user.id).then(resync);  
+    const unmuteUser = user => chatApi.unmuteMember(collective.id, user.id).then(resync);  
     const setField = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
-    const openDialog = kind => { setForm({ name: '', topic: '', code: '' }); setDialog(kind); };
-    const closeDialog = () => setDialog(null);
     const collective = collectives.find(c => c.id === collectiveId);
     const isOwner = collective?.ownerId === me.id;
+    const openDialog = kind => { setForm({ name: kind === 'rename' ? collective?.name ?? '' : '', topic: '', code: '' }); setDialog(kind); };
+    const closeDialog = () => setDialog(null);
     // after a create or a join the collective opens; the list is fetched again for the member counts
     const openCollective = next => {
         setCollectives(current => current.some(c => c.id === next.id) ? current : [...current, next]);
@@ -1525,20 +519,44 @@ function ChatPage({ me, onSignOut }) {
     const collectiveActions = {
         'create-collective': () => chatApi.createCollective(form.name.trim()).then(openCollective),
         join: () => chatApi.joinInvite(form.code.trim()).then(openCollective),
+        rename: () => chatApi.updateCollective(collective.id, { name: form.name.trim() })
+            .then(updated => setCollectives(current => current.map(c => c.id === collective.id ? { ...c, ...updated } : c))),
         'create-room': () => chatApi.createRoom(collective.id, { name: form.name.trim(), topic: form.topic.trim() || undefined })
             .then(created => { setRoom(created); resync(); }),
         leave: () => chatApi.leaveCollective(collective.id).then(() => goneCollective(collective.id)),
         'delete-collective': () => chatApi.deleteCollective(collective.id).then(() => goneCollective(collective.id)),
         'delete-room': () => chatApi.deleteRoom(room.id).then(() => { setRoom(rooms.find(r => r.id !== room.id) ?? null); resync(); }),
+        kick: () => chatApi.removeMember(collective.id, kickTarget.id).then(resync),
+        'manage-members': () => setShowMemberModal(true),
     };
 
+    // the open profile: what the server says about this person (request sent / received, friend, blocked)
+    const profileOutgoing = profile && requests.outgoing.find(r => r.to.id === profile.id);
+    const profileIncoming = profile && requests.incoming.find(r => r.from.id === profile.id);
+    const profileIsFriend = !!profile && contacts.some(c => c.id === profile.id);
+    // the owner can add a friend who is not in the open room (any DM has no roster, so the check is on the room's members)
+    const handleCollectiveHeaderAction = (kind) => {
+        if (kind === 'manage-members') {
+            setShowMemberModal(true); loadBans();
+            return;
+        }
 
+        openDialog(kind);
+    };
+
+    const kickUser = user => {  
+        if (user.id === me.id) return Promise.reject(new Error('You cannot remove yourself'));  
+        return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });  
+    };  
+    const unbanUser = user => chatApi.unbanMember(collective.id, user.id).then(loadBans);  
+
+
+    
     return <div className={cx('react-app h-full', collapsed && 'sidebar-collapsed')}>
-
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
-        <main className="h-full overflow-hidden bg-app">
-            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl">
+        <main className="h-full min-h-0 bg-app sm:p-3 lg:px-6">
+            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl sm:rounded-xl">
                 <div className={cx('flex h-full flex-none', leftDrawer)}>
                     <CollectiveRail
                         collectives={collectives}
@@ -1549,10 +567,12 @@ function ChatPage({ me, onSignOut }) {
                         onJoin={() => openDialog('join')}
                     />
                     <ChannelPanel
-                        header={collective && <CollectiveHeader collective={collective} isOwner={isOwner} room={room} onAction={openDialog} />}
+                        header={collective && <CollectiveHeader collective={collective} isOwner={isOwner} room={room} onAction={handleCollectiveHeaderAction} />}
                         user={user}
                         rooms={rooms}
                         contacts={contacts}
+                        requests={requests}
+                        blocked={blocked}
                         activeRoom={room?.id}
                         unread={unread}
                         drafts={drafts}
@@ -1561,10 +581,14 @@ function ChatPage({ me, onSignOut }) {
                         onSelectRoom={id => { setRoom(rooms.find(r => r.id === id) ?? null); closeDrawers(); }}
                         onSelectContact={openConversation}
                         onStatusChange={pickStatus}
+                        onAnswer={answer}
+                        onCancelRequest={cancelRequest}
+                        onOpenPerson={setProfile}
+                        onUnblock={unblock}
                     />
                 </div>
 
-                <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg-surface" {...dropFiles}>
+                <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface" {...dropFiles}>
                     <StageHeader
                         room={room}
                         partner={partner}
@@ -1575,6 +599,7 @@ function ChatPage({ me, onSignOut }) {
                         onChannels={() => setChannelsOpen(v => !v)}
                         onSearch={() => setSearchOpen(v => !v)}
                         onMembers={() => setMembersOpen(v => !v)}
+                        onProfile={setProfile}
                     />
                     {searchOpen && (
                         <div className="flex flex-none items-center gap-2 border-b border-border bg-cont px-3 py-2 text-muted">
@@ -1584,7 +609,7 @@ function ChatPage({ me, onSignOut }) {
                         </div>
                     )}
                     {/* keyed by room: every scroll position and counter starts fresh in a new room */}
-                    <MessageArea key={room?.id} room={room} messages={messages} search={search} me={me.id} editingId={editingId} hasMore={hasMore} loadingOlder={loadingOlder} actions={messageActions} />
+                    <MessageArea key={room?.id} room={room} messages={shownMessages} search={search} me={me.id} editingId={editingId} hasMore={hasMore} loadingOlder={loadingOlder} actions={messageActions} />
                     <Composer
                         room={room}
                         text={drafts[room?.id] ?? ''}
@@ -1598,21 +623,31 @@ function ChatPage({ me, onSignOut }) {
                         onEditLast={editLast}
                         progress={uploadProgress}
                     />
-                    {dragging && <div className="pointer-events-none absolute inset-2 z-40 grid place-items-center rounded-xl border-2 border-dashed border-primary-c bg-bg-surface/85 text-center font-semibold text-text">
-                        <span><Icon size={40}>upload_file</Icon><br />{t('chat.stage.dropFiles', { room: roomLabel(room), defaultValue: `Drop files to send them in ${roomLabel(room)}` })}</span>
+                    {dragging && <div className="pointer-events-none absolute inset-2 z-40 grid place-items-center rounded-xl border-2 border-dashed border-primary-c bg-surface/85 text-center font-semibold text-text">
+                        <span><Icon size={40}>upload_file</Icon><br />Drop files to send them in {roomLabel(room)}</span>
                     </div>}
                 </section>
 
                 <div className={cx('flex h-full flex-none', rightDrawer)}>
-                    <Roster members={members} me={me.id} hidden={wide && !membersOpen} onClose={() => setMembersOpen(false)} onOpen={setProfile} />
+                    <Roster members={members} me={me.id} hidden={wide && !membersOpen} canManage={isOwner && room?.type !== 'DM'}
+                        onKick={member => { setKickTarget(member); openDialog('kick'); }} onClose={() => setMembersOpen(false)} onOpen={setProfile} />
                 </div>
 
                 {scrim && <button aria-label={t('chat.stage.closePanels', 'Close panels')} className="absolute inset-0 z-20 bg-lowest/60 backdrop-blur-sm" onClick={closeDrawers} />}
             </div>
         </main>
 
-        {profile && <ProfileModal person={profile} isMe={profile.id === me.id} isFriend={contacts.some(c => c.id === profile.id)}
-            onMessage={person => { openConversation(person); setProfile(null); }} onFriend={add => changeFriend(profile, add)} onClose={() => setProfile(null)} />}
+        {profile && <ProfileModal person={profile} isMe={profile.id === me.id}
+            isFriend={profileIsFriend} outgoing={profileOutgoing} incoming={profileIncoming} isBlocked={blockedIds.has(profile.id)}
+            onMessage={person => { openConversation(person); setProfile(null); }}
+            onFriend={add => changeFriend(profile, add)}
+            onRequest={() => friendAction(() => chatApi.sendFriendRequest(profile.id), 'Friend request failed')}
+            onCancel={() => friendAction(() => chatApi.cancelFriendRequest(profileOutgoing.id), 'Request failed')}
+            onAccept={() => friendAction(() => chatApi.acceptFriendRequest(profileIncoming.id), 'Request failed')}
+            onDecline={() => friendAction(() => chatApi.declineFriendRequest(profileIncoming.id), 'Request failed')}
+            onBlock={() => friendAction(() => chatApi.blockUser(profile.id), 'Block failed')}
+            onUnblock={() => friendAction(() => chatApi.unblockUser(profile.id), 'Unblock failed')}
+            onClose={() => setProfile(null)} />}
 
         {deleting && <Modal title={t('chat.dialogs.deleteMessageTitle', 'Delete message')} onClose={() => setDeleting(null)}>
             <div className="p-5">
@@ -1642,24 +677,48 @@ function ChatPage({ me, onSignOut }) {
         {dialog === 'join' && <ActionDialog title={t('chat.dialogs.joinTitle', 'Join with code')} action={t('chat.dialogs.join', 'Join')} disabled={!form.code.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <Field label={t('chat.dialogs.inviteCode', 'Invite code')}><input autoFocus required value={form.code} onChange={setField('code')} autoComplete="off" className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'create-room' && collective && <ActionDialog title={t('chat.dialogs.createRoomTitle', 'Create room')} action={t('common.create', 'Create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label={t('chat.dialogs.nameLabel', 'Name')}><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
-            <Field label={t('chat.dialogs.topicLabel', 'Topic (optional)')}><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
+        {dialog === 'rename' && collective && <ActionDialog title="Rename collective" action="Save"
+            disabled={!form.name.trim() || form.name.trim() === collective.name} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label="Name"><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+        </ActionDialog>}
+        {dialog === 'create-room' && collective && <ActionDialog title="Create room" action="Create" disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label="Name"><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+            <Field label="Topic (optional)"><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
             <fieldset className="mt-3 flex gap-4 text-sm">
                 <legend className="mb-1.5 text-xs font-semibold text-muted">{t('chat.dialogs.typeLabel', 'Type')}</legend>
                 <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />{t('chat.dialogs.textType', 'Text')}</label>
                 <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}><input type="radio" name="room-type" disabled />{t('chat.dialogs.voiceType', 'Voice')} <Pill>{t('chat.dialogs.comingSoon', 'coming soon')}</Pill></label>
             </fieldset>
         </ActionDialog>}
-        {dialog === 'leave' && collective && <ActionDialog title={t('chat.dialogs.leaveCollectiveTitle', 'Leave collective')} action={t('chat.dialogs.leave', 'Leave')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.leaveCollectiveDesc', { name: collective.name, defaultValue: `You will stop seeing the rooms of ${collective.name}. You need a new invite code to come back.` })}</p>
+
+        {dialog === 'kick' && collective && kickTarget && <ActionDialog title="Remove member" action="Kick & ban" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>  
+            <p className="mt-1 text-sm text-muted">Remove {kickTarget.username} from {collective.name}? They will be banned and cannot rejoin unless you unban them from Manage members.</p>  
+        </ActionDialog>}  
+        
+        {dialog === 'leave' && collective && <ActionDialog title="Leave collective" action="Leave" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">You will stop seeing the rooms of {collective.name}. You need a new invite code to come back.</p>
         </ActionDialog>}
         {dialog === 'delete-collective' && collective && <ActionDialog title={t('chat.dialogs.deleteCollectiveTitle', 'Delete collective')} action={t('common.delete', 'Delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteCollectiveDesc', { name: collective.name, defaultValue: `Delete ${collective.name} for everyone? All its rooms and messages go. This can't be undone.` })}</p>
         </ActionDialog>}
-        {dialog === 'delete-room' && room && <ActionDialog title={t('chat.dialogs.deleteRoomTitle', 'Delete room')} action={t('common.delete', 'Delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteRoomDesc', { name: roomLabel(room), defaultValue: `Delete ${roomLabel(room)} for everyone? All its messages go. This can't be undone.` })}</p>
+                {dialog === 'delete-room' && room && <ActionDialog title="Delete room" action="Delete" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">Delete {roomLabel(room)} for everyone? All its messages go. This can't be undone.</p>
         </ActionDialog>}
+
+        {showMemberModal && collective && (
+            <MemberManagementModal  
+                collective={collective}  
+                members={members}  
+                me={me.id}  
+                bans={bans}  
+                onClose={() => setShowMemberModal(false)}  
+                onKick={kickUser}  
+                onUnban={unbanUser}
+                onMute={muteUser}  
+                onUnmuteMember={unmuteUser} 
+            />  
+        )}
+
         {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">
             <Icon size={18}>error</Icon>{toast}
         </div>}
