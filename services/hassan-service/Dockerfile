@@ -5,15 +5,19 @@ RUN apt-get update -y \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund \
+    && npm cache clean --force
 
 COPY services/hassan-service/package*.json ./services/hassan-service/
-RUN cd services/hassan-service && npm ci
+RUN cd services/hassan-service \
+    && npm ci --no-audit --no-fund \
+    && npm cache clean --force
 
 COPY prisma ./prisma
 COPY services/hassan-service ./services/hassan-service
 RUN SERVICE=schedule SCHEDULE_MIGRATE_URL=postgresql://migrator:build@localhost:5432/build npx prisma generate --config prisma/prisma.config.ts
 RUN cd services/hassan-service && npm run build
+RUN cd services/hassan-service && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app

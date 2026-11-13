@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SettingsAPI, DashboardAPI, ScheduleAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
+import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
 
@@ -18,6 +18,7 @@ const SEARCH_TARGETS: SearchItem[] = [
     { title: 'Live Study Rooms', path: '/live-study-rooms', icon: 'meeting_room', category: 'Social' },
     { title: 'AI Learning Roadmap', path: '/ai-roadmap', icon: 'alt_route', category: 'Learning' },
     { title: 'Account Settings', path: '/settings', icon: 'settings', category: 'Preferences' },
+    { title: 'Privacy & Data', path: '/privacy-and-data', icon: 'privacy_tip', category: 'Preferences' },
     { title: 'Help & Documentation', path: '/help-and-documentation', icon: 'help', category: 'Support' },
 ];
 
@@ -173,22 +174,11 @@ function NotificationDropdown() {
         if (!userTagId) return;
 
         try {
-            const [dashRes, schedRes, notesRes] = await Promise.allSettled([
-                DashboardAPI.get(userTagId, true),
-                ScheduleAPI.getAll(userTagId),
-                fetch('/api/study/notes', { headers: { 'x-user-tag': userTagId } }).then((r) => r.ok ? r.json() : []),
-            ]);
-
-            const dashboard = dashRes.status === 'fulfilled' ? dashRes.value : null;
-            const schedules: ScheduleItem[] =
-                schedRes.status === 'fulfilled' && Array.isArray(schedRes.value)
-                    ? schedRes.value
-                    : dashboard?.schedules || [];
-            const directNotes =
-                notesRes.status === 'fulfilled' && Array.isArray(notesRes.value)
-                    ? notesRes.value
-                    : [];
-            const notes = directNotes.length > 0 ? directNotes : dashboard?.notes || [];
+            const dashboard = await DashboardAPI.get(userTagId, true);
+            const schedules: ScheduleItem[] = Array.isArray(dashboard.schedules)
+                ? dashboard.schedules
+                : [];
+            const notes = Array.isArray(dashboard.notes) ? dashboard.notes : [];
             const roomsCount = dashboard?.metrics?.roomsCount ?? 0;
 
             const now = new Date();

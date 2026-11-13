@@ -1,0 +1,25 @@
+
+
+Mailpit was developed to provide a performant, modern, open-source utility for testing emails and SMTP delivery. it provides an ituitive web user interface for viewing messages and API for integration testing
+Mailpit serves a local SMTP server, allowing developers to view emails without sending them to real email addresses.
+Key features of Mailpit include:
+1- Web interface: provide a user-friendly web interface where you can view search, and inspect the emails that have been captured, including their content and headers. Additional tooling provides insight into email client comptability and "spammines"
+
+2- SMTP server: it acts as a local SMTP server, which means you can configure your application to send emails directly to Mailpit instead of email server.
+
+3- Easy setup: is easy to install and can be run using Docker or as a standalone application, making it convienient for various developement environments
+4- Real-time email capture: it captures emails in real-time, allowing developers to see the result of their email sending functionality immediately, either via the web UI or API
+5- Lightweight and fast: is designed to be lightweight and fast, running natively or in DOcker, making it suitable for quick testing scenarios.
+
+
+
+SMTP => Simpler Mail Transfer Protocol, is the standard internet protocol used tp send and relay email messages between servers. 
+it operates as a "push" protocol, meaning it transmits email from the sender's client to the recipient's mail server, but it does not retrieve or download messages for the user
+
+
+
+How SMTP works:
+* Client-Server Connection: When you send an email, you mail client (e.g outlook , Gmail)
+establishes a connections with an outgoing mail server using SMTP
+* Routing: The SMTP server processes the message and routes it through other SMTP servers until it reaches the recipient's incoming mail server.
+Ports: The SMTP typically uses port 25 for server-to-server relay, while clients often  use port 587 or port 465 for secure submission

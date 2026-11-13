@@ -6,9 +6,10 @@ interface TwoFactorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  hasPassword?: boolean;
 }
 
-export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalProps) => {
+export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true }: TwoFactorModalProps) => {
   const [step, setStep] = useState<'idle' | 'qr' | 'verify' | 'success'>('idle');
   const [loading, setLoading] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
@@ -32,6 +33,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
     setError('');
     setCopiedSecret(false);
     setCopiedCodes(false);
+    setPassword('');
   };
 
   const handleClose = () => {
@@ -143,21 +145,24 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess }: TwoFactorModalPro
             {/* Password confirmation input for H4 re-authentication */}
             <div className="w-full mb-4">
               <label className="block text-left text-xs text-text-muted mb-1 font-medium">
-                Confirm your password to continue:
+                Confirm your password (if your account uses one):
               </label>
               <input
                 type="password"
-                required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder="Enter current password, or leave empty for OAuth-only"
                 className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
               />
+              <p className="mt-1 text-[10px] text-text-muted text-left">
+                OAuth-only accounts have no password; the server skips this check for them.
+              </p>
             </div>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (hasPassword && password.length === 0)}
               className="w-full rounded-xl bg-primary-container py-3 text-sm font-semibold text-on-primary-container transition hover:bg-primary disabled:opacity-50 cursor-pointer"
             >
               {loading ? 'Generating QR Code...' : 'Enable Two-Factor Authentication'}

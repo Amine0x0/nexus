@@ -35,7 +35,6 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   const port = Number(config.get<string>('AUTH_PORT') ?? 3333);
-  console.log("port taken is ======> ", port);
   await app.listen(port, '0.0.0.0');
   console.log(`Auth service listening on http://0.0.0.0:${port} (prefix: /api)`);
 }

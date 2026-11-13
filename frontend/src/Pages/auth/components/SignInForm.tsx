@@ -59,6 +59,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           </span>
           <input
             {...register('email')}
+            autoComplete="username"
             className="auth-input"
             placeholder="name@nexus.com or UID"
             type="text"
@@ -78,6 +79,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           </span>
           <input
             {...register('password')}
+            autoComplete="current-password"
             className="auth-input auth-input--password"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}

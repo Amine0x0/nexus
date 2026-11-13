@@ -60,7 +60,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
             person
           </span>
-          <input {...register('username')} className="auth-input" placeholder="Falco" type="text" />
+          <input {...register('username')} autoComplete="username" className="auth-input" placeholder="Falco" type="text" />
         </div>
         <FieldError message={errors.username?.message} />
       </div>
@@ -78,6 +78,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           </span>
           <input
             {...register('email')}
+            autoComplete="email"
             className="auth-input"
             placeholder="name@nexus.com"
             type="text"
@@ -98,6 +99,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           <input
             className="auth-input auth-input--password"
             {...register('password')}
+            autoComplete="new-password"
             id="password"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}

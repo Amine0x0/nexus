@@ -4,7 +4,7 @@ import {
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { generateSecret, generateURI, verify } from 'otplib';
 import { toDataURL } from 'qrcode';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +20,7 @@ type CheckMode = 'setup' | 'login';
 @Injectable()
 export class TwoFactorService {
   private encryptionKey: string;
+  private backupCodePepper: string;
 
   constructor(
     private prisma: PrismaService,
@@ -27,6 +28,11 @@ export class TwoFactorService {
     private readonly passwordHasher: PasswordHasher,
   ) {
     this.encryptionKey = this.config.getOrThrow<string>('ENCRYPTION_KEY_2FA_BACKUP');
+    // Derived from (not equal to) the encryption key so the same secret material
+    // is never reused as both an AES key and an HMAC key.
+    this.backupCodePepper = createHash('sha256')
+      .update(`${this.encryptionKey}:backup-codes`)
+      .digest('hex');
   }
 
   async generateTwoFactorQRCode(userId: number, userEmail: string, password?: string) {
@@ -55,7 +61,9 @@ export class TwoFactorService {
     const encryptedSecret = encryptSecret(secret, this.encryptionKey);
 
     const plaintextBackupCodes = this.generatePlaintextBackupCodes();
-    const hashedBackupCodes = plaintextBackupCodes.map(hashBackupCode);
+    const hashedBackupCodes = plaintextBackupCodes.map((code) =>
+      hashBackupCode(code, this.backupCodePepper),
+    );
 
     const otpauthUrl = generateURI({
       issuer: 'NexusCampus',
@@ -98,6 +106,40 @@ export class TwoFactorService {
     return { message: '2FA has been successfully verified and enabled.' };
   }
 
+  async disableTwoFactor(userId: number, code: string, password?: string) {
+    const user = await this.prisma.user.findUnique({ where: { userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found.');
+    }
+
+    if (user.passwordHash) {
+      if (!password) {
+        throw new BadRequestException('Password confirmation is required to disable 2FA.');
+      }
+      const isPasswordValid = await this.passwordHasher.verify(password, user.passwordHash);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Incorrect password. Please re-enter your password to disable 2FA.');
+      }
+    }
+
+    const record = await this.prisma.twoFactor.findUnique({ where: { userId } });
+    if (!record || !record.isEnabled) {
+      throw new BadRequestException('2FA is not enabled for this account.');
+    }
+
+    // Verifies the code (TOTP or backup) and applies the same lockout policy as
+    // login. Runs before any mutation so a bad code changes nothing.
+    await this.checkCode(userId, code, 'login');
+
+    await this.prisma.$transaction([
+      this.prisma.twoFactor.delete({ where: { userId } }),
+      // Any half-finished sign-in challenge is meaningless once 2FA is off.
+      this.prisma.twoFactorChallenge.deleteMany({ where: { userId } }),
+    ]);
+
+    return { message: '2FA has been successfully disabled.' };
+  }
+
   async authenticateWithTwoFactor(userId: number, code: string) {
     await this.checkCode(userId, code, 'login');
     return { message: '2FA authentication successful.' };
@@ -128,8 +170,8 @@ export class TwoFactorService {
       });
     }
 
-    if (code.includes('-') || code.length > 6) {
-      const inputHash = hashBackupCode(code);
+    if (!/^\d{6}$/.test(code)) {
+      const inputHash = hashBackupCode(code, this.backupCodePepper);
       const backupCodeIndex = record.backupCodes.indexOf(inputHash);
 
       if (backupCodeIndex !== -1) {
@@ -151,11 +193,8 @@ export class TwoFactorService {
       }
     }
 
-    if (code.length !== 6) {
-      await this.registerFailure(userId);
-      throw new BadRequestException('The 2FA code must be exactly 6 digits.');
-    }
-
+    // Anything that is not exactly 6 digits is handled by the backup-code
+    // branch above, so `code` is guaranteed to be 6 digits here.
     const decryptedSecret = decryptSecret(record.secret, this.encryptionKey);
 
     const totpResult = await verify({ token: code, secret: decryptedSecret });
@@ -193,10 +232,11 @@ export class TwoFactorService {
     }
   }
 
-  private generatePlaintextBackupCodes(count = 5): string[] {
+  private generatePlaintextBackupCodes(count = 10): string[] {
     return Array.from({ length: count }, () => {
-      const hex = randomBytes(5).toString('hex');
-      return `${hex.slice(0, 5)}-${hex.slice(5)}`;
+      // 10 bytes -> 80 bits of entropy per code (was 40 bits).
+      const hex = randomBytes(10).toString('hex');
+      return `${hex.slice(0, 5)}-${hex.slice(5, 10)}-${hex.slice(10, 15)}-${hex.slice(15, 20)}`;
     });
   }
 }
