@@ -14,6 +14,8 @@ import { PrismaService } from './prisma.service';
 import { KafkaService } from './kafka.service';
 import { UserCheckService, parseId } from './auth-check.service';
 import { PresenceReader } from './presence-reader.service';
+import { writeFile, unlink } from 'fs/promises';
+
 
 class chat_service_log {
   private readonly logger = new Logger();
@@ -629,23 +631,29 @@ async joinByInvite(token: string, userTagId: string) {
     return shapeMessage(updated);
   }
 
-  async deleteMessage(messageId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const mid = parseId(messageId, 'messageId');
-
-    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
-    if (!message) throw new NotFoundException('Message not found');
-    if (message.authorId !== uid) throw new ForbiddenException('You can only delete your own messages');
-
-    await this.prisma.message.delete({ where: { messageId: mid } });
-    const messageChannelId = message.channelId ?? message.dmChannelId;
-    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
-      channel_id: String(messageChannelId),
-      message_id: String(mid),
-      type: 'MESSAGE_DELETE',
-      timestamp: new Date().toISOString(),
-    });
-    return { ok: true };
+  async deleteMessage(messageId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const mid = parseId(messageId, 'messageId');  
+  
+    const message = await this.prisma.message.findUnique({  
+      where: { messageId: mid },  
+      include: { files: true },  
+    });  
+    if (!message) throw new NotFoundException('Message not found');  
+    if (message.authorId !== uid) throw new ForbiddenException('You can only delete your own messages');  
+  
+    await this.prisma.message.delete({ where: { messageId: mid } });  
+    // remove the blobs from disk — File rows are cascade-deleted, files are not  
+    for (const f of message.files) await unlink(f.path).catch(() => {});  
+  
+    const messageChannelId = message.channelId ?? message.dmChannelId;  
+    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {  
+      channel_id: String(messageChannelId),  
+      message_id: String(mid),  
+      type: 'MESSAGE_DELETE',  
+      timestamp: new Date().toISOString(),  
+    });  
+    return { ok: true };  
   }
 
   private validateUpload(file: Express.Multer.File) {
