@@ -33,22 +33,6 @@ function SearchBar() {
     const searchRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Global keyboard shortcut ⌘K / Ctrl+K
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                inputRef.current?.focus();
-                setIsOpen(true);
-            } else if (e.key === 'Escape') {
-                setIsOpen(false);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
-
     // Close on outside click
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -87,13 +71,10 @@ function SearchBar() {
                         setIsOpen(true);
                     }}
                     onFocus={() => setIsOpen(true)}
-                    className="w-full h-10 pl-10 pr-12 rounded-lg border border-outline bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none focus:border-primary focus:ring-2 focus:ring-primary-container transition-all"
-                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks... ⌘K')}
+                    className="w-full h-10 pl-10 pr-3 rounded-lg border border-outline bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none focus:border-primary focus:ring-2 focus:ring-primary-container transition-all"
+                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks...')}
                     type="text"
                 />
-                <span className="absolute right-3 font-code-sm text-code-sm text-text-muted bg-surface-container-high px-1.5 py-0.5 rounded pointer-events-none">
-                    ⌘K
-                </span>
             </div>
 
             {/* Search Dropdown / Command Palette */}
@@ -413,7 +394,7 @@ function NotificationDropdown() {
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                             <span className="font-label-sm text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1">
-                                <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
+                                <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                                 {t('nav.taskTimeArrived', 'Task Time Arrived')}
                             </span>
                             <button
@@ -467,10 +448,7 @@ function NotificationDropdown() {
                         {hasUrgent ? 'notifications_active' : 'notifications'}
                     </span>
                     {unreadCount > 0 && (
-                        <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary"></span>
-                        </span>
+                        <span className="absolute top-1.5 right-1.5 inline-flex h-2.5 w-2.5 rounded-full bg-secondary" />
                     )}
                 </button>
 
@@ -533,7 +511,7 @@ function NotificationDropdown() {
                                                 <p className="font-label-md text-label-md text-text-main truncate font-medium flex items-center gap-1.5">
                                                     {item.urgent ? t('notification.taskNowTitle', { title: item.title(t) }) : item.title(t)}
                                                     {item.urgent && (
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                                                     )}
                                                 </p>
                                                 <span className="font-code-sm text-code-sm text-text-muted shrink-0 text-[10px]">
@@ -740,7 +718,7 @@ export function MyNavbar({
             <div className="flex items-center gap-space-sm sm:gap-space-md lg:gap-space-lg lg:w-sidebar-width shrink-0">
                 <button
                     aria-label="Toggle Navigation Sidebar"
-                    className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-primary-container shrink-0 flex items-center justify-center cursor-pointer"
+                    className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-primary-container shrink-0 flex items-center justify-center cursor-pointer lg:hidden"
                     type="button"
                     onClick={onToggleSidebar}
                 >
@@ -758,7 +736,7 @@ export function MyNavbar({
                 </Link>
             </div>
 
-            {/* Interactive Search Bar with Dropdown & ⌘K */}
+            {/* Interactive Search Bar with Dropdown */}
             <SearchBar />
 
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">

@@ -79,12 +79,6 @@ const ActivityComponent = ({ act, isLatest }: { act: LocalActivityItem; isLatest
                         <span className="font-semibold text-primary">{username}</span>{" "}
                         <span className="text-on-surface">{actionText}</span>
                     </p>
-                    {isLatest && (
-                        <span className="relative flex h-2 w-2 shrink-0">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-                        </span>
-                    )}
                 </div>
                 <span className="font-code-sm text-code-sm text-text-muted block mt-0.5">{timeAgo}</span>
             </div>
@@ -192,10 +186,6 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
                         {t("dashboard.liveActivity.title", "Live Activity")}
                     </h2>
                 </div>
-                <span className="font-code-sm text-code-sm text-secondary flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-pulse"></span>
-                    {t("dashboard.liveActivity.liveBadge", "Live")}
-                </span>
             </div>
 
             {latestItems.length === 0 ? (

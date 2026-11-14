@@ -46,9 +46,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                         </span>
 
                         {(item.status === "now" || item.status === "active") && (
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+                            <span className="inline-flex h-2 w-2 rounded-full bg-secondary">
                             </span>
                         )}
                         {(item.status === "finished" || item.status === "completed") && (

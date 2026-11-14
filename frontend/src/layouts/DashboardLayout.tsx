@@ -12,7 +12,7 @@ import { applyTheme, getStoredTheme } from '../theme';
 
 export function DashboardLayout() {
   const { t } = useTranslation();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const { user } = useAuth();

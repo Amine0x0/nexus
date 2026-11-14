@@ -8,10 +8,10 @@ interface ProfileSectionProps {
 }
 
 const STATUS_OPTIONS = [
-  { id: "online", label: "Online", color: "bg-secondary" },
-  { id: "idle", label: "Idle", color: "bg-amber-400" },
-  { id: "busy", label: "Busy", color: "bg-error" },
-  { id: "offline", label: "Offline", color: "bg-text-muted" },
+  { id: "online", label: "Online", color: "bg-[#43b581]" },
+  { id: "idle", label: "Idle", color: "bg-[#faa61a]" },
+  { id: "busy", label: "Busy", color: "bg-[#f04747]" },
+  { id: "offline", label: "Offline", color: "bg-[#747f8d]" },
 ];
 
 export function ProfileSection({ profile, onChange }: ProfileSectionProps) {

@@ -47,7 +47,7 @@ export function MySidebare({
     isMobileOpen = false,
     onCloseMobile,
 }: MySidebareProps = {}) {
-    const [internalCollapsed, setInternalCollapsed] = useState(false);
+    const [internalCollapsed, setInternalCollapsed] = useState(true);
     const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
     const { t } = useTranslation();
 
