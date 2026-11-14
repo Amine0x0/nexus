@@ -8,9 +8,9 @@ interface LanguageSectionProps {
 }
 
 const LANGUAGES = [
-  { code: "en", name: "English", nativeName: "English", flag: "🇺🇸" },
-  { code: "fr", name: "French", nativeName: "Français", flag: "🇫🇷" },
-  { code: "ar", name: "Arabic", nativeName: "العربية", flag: "🇲🇦" },
+  { code: "en", name: "English", nativeName: "English", flag: "" },
+  { code: "fr", name: "French", nativeName: "Français", flag: "" },
+  { code: "ar", name: "Arabic", nativeName: "العربية", flag: "" },
 ];
 
 export function LanguageSection({ language, onChangeLanguage, userTagId }: LanguageSectionProps) {

@@ -97,29 +97,29 @@ export function NoteTakerPage() {
   if (loading) return null;
   if (!userTagId) {
     return (
-      <main className="flex h-full min-h-0 items-center justify-center bg-[#0b0f19] px-4 text-slate-200">
+      <main className="flex h-full min-h-0 items-center justify-center bg-bg-main px-4 text-on-surface">
         <form
           onSubmit={handleDebugUserSubmit}
-          className="w-full max-w-md rounded-xl border border-slate-800 bg-[#111625] p-6 shadow-2xl"
+          className="w-full max-w-md rounded-xl border border-outline-variant/40 bg-bg-surface p-6 shadow-2xl"
         >
-          <h1 className="text-lg font-semibold text-white">{t('notes.testUser', 'Study notes test user')}</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="text-lg font-semibold text-text-main">{t('notes.testUser', 'Study notes test user')}</h1>
+          <p className="mt-2 text-sm text-text-muted">
             {t('notes.testUserDesc', 'Enter a user tag that has been synchronized into the study database.')}
           </p>
-          <label className="mt-5 block text-xs font-medium uppercase tracking-wide text-slate-400" htmlFor="debug-user-tag">
+          <label className="mt-5 block text-xs font-medium uppercase tracking-wide text-text-muted" htmlFor="debug-user-tag">
             {t('notes.userTag', 'User tag')}
           </label>
           <input
             id="debug-user-tag"
             value={debugUserTagId}
             onChange={(event) => setDebugUserTagId(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+            className="mt-2 w-full rounded-lg border border-outline-variant bg-bg-main px-3 py-2 text-sm text-text-main outline-none focus:border-primary"
             placeholder="local-debug-user"
             autoFocus
           />
           <button
             type="submit"
-            className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+            className="mt-4 rounded-lg bg-primary-container px-4 py-2 text-sm font-medium text-on-primary-container transition hover:bg-primary hover:text-on-primary"
           >
             {t('notes.loadNotes', 'Load notes')}
           </button>
@@ -129,9 +129,7 @@ export function NoteTakerPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#0b0f19] font-sans text-slate-200">
-      {/* <header className="h-12 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0 bg-[#0e1320]">
-      </header> */}
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-bg-main font-sans text-on-surface">
       <div className="flex flex-1 min-h-0 overflow-hidden p-5 gap-4">
         <aside className="w-80 shrink-0 flex flex-col gap-7 min-h-0">
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
@@ -153,7 +151,7 @@ export function NoteTakerPage() {
             />
           </div>
         </aside>
-        <main className="flex-1 bg-[#111625] border border-slate-800/80 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
+        <main className="flex-1 bg-bg-surface border border-outline-variant/40 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
           <NoteEditorPanel 
             activeNote={activeNote}
             onUpdateContent={handleUpdateContent}
@@ -161,7 +159,7 @@ export function NoteTakerPage() {
         </main>
         <aside
           className={isNotesCopilotOpen
-            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden shadow-xl'
+            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-bg-surface border border-outline-variant/40 rounded-xl overflow-hidden shadow-xl'
             : 'hidden'}
           id="notes-copilot"
         >
@@ -177,9 +175,9 @@ export function NoteTakerPage() {
         </aside>
       </div>
       {error && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-red-500/40 bg-red-950/90 px-4 py-2 text-sm text-red-200 shadow-xl">
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-error/40 bg-error-container/90 px-4 py-2 text-sm text-on-error-container shadow-xl">
           {error}
-          <button className="ml-3 text-red-300 underline" onClick={() => setError(null)}>{t('common.dismiss', 'Dismiss')}</button>
+          <button className="ml-3 text-error underline" onClick={() => setError(null)}>{t('common.dismiss', 'Dismiss')}</button>
         </div>
       )}
     </div>

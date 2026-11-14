@@ -20,6 +20,7 @@
   --color-primary-fixed: #e1e0ff;
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-primary: #c0c1ff;
+  --color-warning: #fbbf24;
   --color-outline: #908fa0;
   --color-on-error: #690005;
   --color-on-error-container: #ffdad6;
@@ -239,60 +240,6 @@ code {
 }
 
 @theme {
-  /* ---------- Colors ---------- */
-  --color-on-error-container: #ffdad6;
-  --color-surface-container-lowest: #070e1d;
-  --color-on-secondary-fixed-variant: #005236;
-  --color-on-secondary: #003824;
-  --color-inverse-surface: #dce2f7;
-  --color-primary-fixed: #e1e0ff;
-  --color-secondary-container: #00a572;
-  --color-secondary: #4edea3;
-  --color-tertiary-fixed-dim: #ffb3ad;
-  --color-tertiary-container: #ff5451;
-  --color-inverse-on-surface: #293040;
-  --color-on-tertiary-fixed: #410004;
-  --color-surface-container-low: #141b2b;
-  --color-inverse-primary: #494bd6;
-  --color-text-main: #F9FAFB;
-  --color-primary-fixed-dim: #c0c1ff;
-  --color-on-tertiary-container: #5c0008;
-  --color-bg-surface: #111827;
-  --color-surface-tint: #c0c1ff;
-  --color-on-primary: #1000a9;
-  --color-error: #ffb4ab;
-  --color-background: #0c1322;
-  --color-on-secondary-container: #00311f;
-  --color-surface-container-high: #232a3a;
-  --color-tertiary: #ffb3ad;
-  --color-on-primary-fixed-variant: #2f2ebe;
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-outline-variant: #464554;
-  --color-surface-bright: #323949;
-  --color-surface-dim: #0c1322;
-  --color-primary: #c0c1ff;
-  --color-bg-main: #090D16;
-  --color-on-surface: #dce2f7;
-  --color-text-muted: #9CA3AF;
-  --color-surface-container: #191f2f;
-  --color-error-container: #93000a;
-  --color-surface: #0c1322;
-  --color-on-primary-fixed: #07006c;
-  --color-on-background: #dce2f7;
-  --color-on-primary-container: #0d0096;
-  --color-surface-container-highest: #2e3545;
-  --color-tertiary-fixed: #ffdad7;
-  --color-surface-variant: #2e3545;
-  --color-on-tertiary-fixed-variant: #930013;
-  --color-on-tertiary: #68000a;
-  --color-bg-input: #030712;
-  --color-primary-container: #8083ff;
-  --color-on-surface-variant: #c7c4d7;
-  --color-secondary-fixed: #6ffbbe;
-  --color-outline: #908fa0;
-  --color-on-error: #690005;
-  --color-secondary-fixed-dim: #4edea3;
-
   /* ---------- Border radius ---------- */
   --radius: 0.25rem;
   --radius-lg: 0.5rem;

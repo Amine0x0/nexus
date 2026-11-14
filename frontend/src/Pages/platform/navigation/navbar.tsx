@@ -577,9 +577,9 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const languages = [
-        { code: 'en', label: 'English', flag: '🇺🇸' },
-        { code: 'fr', label: 'Français', flag: '🇫🇷' },
-        { code: 'ar', label: 'العربية', flag: '🇲🇦' },
+        { code: 'en', label: 'English', flag: '' },
+        { code: 'fr', label: 'Français', flag: '' },
+        { code: 'ar', label: 'العربية', flag: '' },
     ];
 
     const currentLang = languages.find(

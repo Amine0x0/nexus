@@ -23,26 +23,26 @@ interface NoteEditorPanelProps {
 }
 
 const EDITOR_CSS = `
-.note-editor .tiptap { outline: none; min-height: 100%; color: #94a3b8; font-size: 15px; line-height: 1.75; }
+.note-editor .tiptap { outline: none; min-height: 100%; color: var(--color-on-surface-variant); font-size: 15px; line-height: 1.75; }
 .note-editor .tiptap > * + * { margin-top: .9em; }
-.note-editor .tiptap h1, .note-editor .tiptap h2, .note-editor .tiptap h3 { color: #fff; font-weight: 700; letter-spacing: -0.01em; }
+.note-editor .tiptap h1, .note-editor .tiptap h2, .note-editor .tiptap h3 { color: var(--color-text-main); font-weight: 700; letter-spacing: -0.01em; }
 .note-editor .tiptap h1 { font-size: 1.9rem; }
 .note-editor .tiptap h2 { font-size: 1.5rem; }
 .note-editor .tiptap h3 { font-size: 1.3rem; }
-.note-editor .tiptap strong { color: #fff; }
-.note-editor .tiptap blockquote { border-left: 2px solid #818cf8; background: rgba(99,102,241,.1); border-radius: 8px; padding: .75rem 1rem; color: #cbd5e1; }
+.note-editor .tiptap strong { color: var(--color-text-main); }
+.note-editor .tiptap blockquote { border-left: 2px solid var(--color-primary); background: color-mix(in srgb, var(--color-primary) 10%, transparent); border-radius: 8px; padding: .75rem 1rem; color: var(--color-on-surface); }
 .note-editor .tiptap ul { list-style: disc; padding-left: 1.5rem; }
 .note-editor .tiptap ol { list-style: decimal; padding-left: 1.5rem; }
-.note-editor .tiptap code { background: #1e293b; color: #a5b4fc; padding: 1px 5px; border-radius: 4px; font-size: .85em; }
-.note-editor .tiptap pre { background: #0a0e17; border: 1px solid #1e293b; border-radius: 8px; padding: .9rem 1rem; overflow-x: auto; font-size: 13px; line-height: 1.6; }
-.note-editor .tiptap pre code { background: none; color: #cbd5e1; padding: 0; }
-.note-editor .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #475569; float: left; height: 0; pointer-events: none; }
-.note-editor .hljs-keyword, .note-editor .hljs-built_in { color: #c084fc; }
-.note-editor .hljs-string { color: #86efac; }
-.note-editor .hljs-title, .note-editor .hljs-function { color: #7dd3fc; }
-.note-editor .hljs-type, .note-editor .hljs-attr { color: #fcd34d; }
-.note-editor .hljs-comment { color: #64748b; font-style: italic; }
-.note-editor .hljs-number, .note-editor .hljs-literal { color: #fda4af; }
+.note-editor .tiptap code { background: var(--color-surface-container-high); color: var(--color-primary); padding: 1px 5px; border-radius: 4px; font-size: .85em; }
+.note-editor .tiptap pre { background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: 8px; padding: .9rem 1rem; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+.note-editor .tiptap pre code { background: none; color: var(--color-on-surface); padding: 0; }
+.note-editor .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-text-muted); float: left; height: 0; pointer-events: none; }
+.note-editor .hljs-keyword, .note-editor .hljs-built_in { color: var(--color-primary); }
+.note-editor .hljs-string { color: var(--color-secondary); }
+.note-editor .hljs-title, .note-editor .hljs-function { color: var(--color-tertiary); }
+.note-editor .hljs-type, .note-editor .hljs-attr { color: var(--color-primary-container); }
+.note-editor .hljs-comment { color: var(--color-outline); font-style: italic; }
+.note-editor .hljs-number, .note-editor .hljs-literal { color: var(--color-error); }
 `;
 
 export default function NoteEditorPanel({
@@ -82,7 +82,7 @@ export default function NoteEditorPanel({
   if (!editor) return null;
   if (!activeNote || activeNote.type === 'folder') {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-slate-500 font-mono">
+      <div className="flex h-full items-center justify-center text-sm text-text-muted font-mono">
         {t('notes.emptyPrompt', 'Select a note from the explorer to begin editing.')}
       </div>
     );
@@ -135,21 +135,21 @@ export default function NoteEditorPanel({
 
       <div className="flex shrink-0 items-center justify-between">
         <div>
-          <h2 className="truncate text-base font-semibold text-white">{activeNote.name}</h2>
-          <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+          <h2 className="truncate text-base font-semibold text-text-main">{activeNote.name}</h2>
+          <p className="mt-0.5 font-mono text-[11px] text-text-muted">
             {rawMarkdown.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} {t('notes.words', 'words')} &nbsp;·&nbsp; Markdown
           </p>
         </div>
 
-        <div className="flex items-center rounded-lg border border-slate-800 bg-[#0a0e17] p-0.5">
+        <div className="flex items-center rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-0.5">
           {(["raw", "split", "preview"] as ViewMode[]).map((mode) => (
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
               className={`rounded-md px-3 py-1 text-xs capitalize transition-colors cursor-pointer ${
                 viewMode === mode
-                  ? "bg-indigo-500/20 text-indigo-300 font-medium"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-primary/15 text-primary font-medium"
+                  : "text-text-muted hover:text-on-surface"
               }`}
             >
               {t(`notes.${mode}`, mode)}
@@ -159,14 +159,14 @@ export default function NoteEditorPanel({
       </div>
 
       {viewMode !== "preview" && (
-        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-[#0a0e17] px-2 py-1.5">
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-2 py-1.5">
           {tools.map((tool) => (
             <button
               key={tool.title}
               title={tool.title}
               onMouseDown={(event) => event.preventDefault()}
               onClick={tool.run}
-              className={`h-7 min-w-7 rounded px-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-white ${tool.cls}`}
+              className={`h-7 min-w-7 rounded px-2 text-sm text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-main ${tool.cls}`}
             >
               {tool.label}
             </button>
@@ -177,7 +177,7 @@ export default function NoteEditorPanel({
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
         {(viewMode === "raw" || viewMode === "split") && (
           <div 
-            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#0d111d] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
+            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline-variant/40 bg-bg-surface p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
           >
             <div className="h-full w-full">
               <textarea
@@ -189,13 +189,13 @@ export default function NoteEditorPanel({
                 }}
                 spellCheck="false"
                 placeholder={t('notes.editor.placeholder', 'Start writing Markdown...')}
-                className="h-full min-h-128 w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-slate-300 outline-none placeholder:text-slate-600 [scrollbar-none] [&::-webkit-scrollbar]:hidden"
+                className="h-full min-h-128 w-full resize-none overflow-y-auto bg-transparent font-mono text-sm leading-relaxed text-on-surface-variant outline-none placeholder:text-text-muted [scrollbar-none] [&::-webkit-scrollbar]:hidden"
               />
             </div>
           </div>
         )}
         {(viewMode === "preview" || viewMode === "split") && (
-          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-[#080c14] p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
+          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
               <EditorContent editor={editor} />
             </div>
