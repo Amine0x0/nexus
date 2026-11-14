@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ActivityFeedItem } from "../../../../../api/platform/api";
 
 interface LocalActivityItem {
@@ -16,26 +17,28 @@ interface LocalActivityItem {
     isFinished?: boolean;
 }
 
-function formatRelativeTime(timeMs: number, fallback?: string): string {
-    if (!timeMs || !Number.isFinite(timeMs)) return fallback || "Recently";
+function formatRelativeTime(timeMs: number, fallback?: string, t?: any): string {
+    const tr = (k: string, d: string) => t ? t(k, d) : d;
+    if (!timeMs || !Number.isFinite(timeMs)) return fallback || tr("common.recently", "Recently");
     const diffMs = Date.now() - timeMs;
-    if (diffMs < 0) return fallback || "Scheduled";
+    if (diffMs < 0) return fallback || tr("common.scheduled", "Scheduled");
     const diffSec = Math.floor(diffMs / 1000);
-    if (diffSec < 45) return "Just now";
+    if (diffSec < 45) return tr("common.justNow", "Just now");
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return `${diffMin}${tr("common.mAgo", "m ago")}`;
     const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return `${diffHours}${tr("common.hAgo", "h ago")}`;
     const diffDays = Math.floor(diffHours / 24);
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return fallback || "Recently";
+    if (diffDays === 1) return tr("common.yesterday", "Yesterday");
+    if (diffDays < 7) return `${diffDays}${tr("common.dAgo", "d ago")}`;
+    return fallback || tr("common.recently", "Recently");
 }
 
 const ActivityComponent = ({ act, isLatest }: { act: LocalActivityItem; isLatest?: boolean }) => {
-    const username = act.username || act.user?.username || "You";
-    const actionText = act.action_text || act.actionText || "Performed activity";
-    const timeAgo = formatRelativeTime(act.timeMs, act.time_ago || act.timeAgo);
+    const { t } = useTranslation();
+    const username = act.username || act.user?.username || t("common.you", "You");
+    const actionText = act.action_text || act.actionText || t("dashboard.liveActivity.performedActivity", "Performed activity");
+    const timeAgo = formatRelativeTime(act.timeMs, act.time_ago || act.timeAgo, t);
     const avatar = act.avatar_url || act.avatarUrl || act.user?.avatar_url || act.user?.avatarUrl;
 
     const isFinished = act.isFinished ?? actionText.includes("completed");
@@ -96,6 +99,7 @@ interface LiveActivityProps {
 }
 
 export function Live_activity({ activityFeed = [], schedules = [], notes = [] }: LiveActivityProps) {
+    const { t } = useTranslation();
     const allActivities: LocalActivityItem[] = [];
 
     // 1. Process activityFeed items if present
@@ -118,14 +122,14 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
         const isFinished = s.status === "finished" || s.status === "completed";
         const isNow = s.status === "now" || s.status === "active";
 
-        let actionText = `scheduled task "${title}"`;
+        let actionText = t("dashboard.liveActivity.scheduledTask", { title, defaultValue: `scheduled task "${title}"` });
         let icon = "calendar_month";
 
         if (isFinished) {
-            actionText = `completed task "${title}"`;
+            actionText = t("dashboard.liveActivity.completedTask", { title, defaultValue: `completed task "${title}"` });
             icon = "task_alt";
         } else if (isNow) {
-            actionText = `working on task "${title}"`;
+            actionText = t("dashboard.liveActivity.workingOnTask", { title, defaultValue: `working on task "${title}"` });
             icon = "alarm_on";
         }
 
@@ -135,9 +139,9 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
 
         allActivities.push({
             id: `sched-${s.id}-${s.status}`,
-            username: "You",
+            username: t("common.you", "You"),
             actionText,
-            timeAgo: s.startTime || "Today",
+            timeAgo: s.startTime || t("common.today", "Today"),
             timeMs,
             icon,
             isFinished,
@@ -164,9 +168,9 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
 
         allActivities.push({
             id: `note-${n.id || idx}`,
-            username: "You",
-            actionText: `created note "${name}"`,
-            timeAgo: reverseRank === 0 ? "Just now" : "Recently",
+            username: t("common.you", "You"),
+            actionText: t("dashboard.liveActivity.createdNote", { name, defaultValue: `created note "${name}"` }),
+            timeAgo: reverseRank === 0 ? t("common.justNow", "Just now") : t("common.recently", "Recently"),
             timeMs,
             icon: "menu_book",
         });
@@ -184,17 +188,21 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-headline-sm text-primary">rss_feed</span>
-                    <h2 className="font-headline-md text-headline-md text-text-main">Live Activity</h2>
+                    <h2 className="font-headline-md text-headline-md text-text-main">
+                        {t("dashboard.liveActivity.title", "Live Activity")}
+                    </h2>
                 </div>
                 <span className="font-code-sm text-code-sm text-secondary flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-pulse"></span>
-                    Live
+                    {t("dashboard.liveActivity.liveBadge", "Live")}
                 </span>
             </div>
 
             {latestItems.length === 0 ? (
                 <div className="py-space-md text-center">
-                    <p className="font-body-sm text-body-sm text-text-muted">No recent activity yet</p>
+                    <p className="font-body-sm text-body-sm text-text-muted">
+                        {t("dashboard.liveActivity.noActivity", "No recent activity yet")}
+                    </p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-space-sm">

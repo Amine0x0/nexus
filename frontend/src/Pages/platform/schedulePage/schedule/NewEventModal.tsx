@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 import {
   findScheduleConflict,
@@ -23,6 +24,7 @@ interface NewEventModalProps {
 }
 
 export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }: NewEventModalProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [startTime, setStartTime] = useState("10:00 AM");
@@ -71,7 +73,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
 
     // Validate date (must not be empty, 0/0/0000, 0000-00-00, or invalid year)
     if (!isValidDateString(date)) {
-      setDateError("Please enter a valid date (cannot be 0/0/0000).");
+      setDateError(t("schedule.newEventModal.dateFormatHelp"));
       return;
     }
     setDateError(null);
@@ -81,7 +83,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
     // Validate and auto-normalize start time (e.g. "10:0 AM" -> "10:00 AM")
     const normalizedTime = normalizeTimeFormat(startTime);
     if (!normalizedTime) {
-      setTimeError("Use format HH:MM AM/PM (e.g. 10:00 AM, 02:30 PM)");
+      setTimeError(t("schedule.newEventModal.timeFormatHelp"));
       return;
     }
     setTimeError(null);
@@ -129,7 +131,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
             const body = raw as { message?: string; nextAvailableTime?: string; nextAvailableDate?: string; conflictsWith?: string };
             if (body.nextAvailableTime) {
               setConflict({
-                message: body.message || "Time slot is already taken.",
+                message: body.message || t("schedule.newEventModal.conflictTitle"),
                 nextAvailableTime: body.nextAvailableTime,
                 nextAvailableDate: body.nextAvailableDate,
                 conflictsWith: body.conflictsWith || "another task",
@@ -154,7 +156,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-2xl">add_circle</span>
-            <h2 className="font-headline-md text-headline-md text-text-main">New Schedule Event</h2>
+            <h2 className="font-headline-md text-headline-md text-text-main">{t("schedule.newEventModal.title")}</h2>
           </div>
           <button
             onClick={onClose}
@@ -167,27 +169,27 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Event Title *
+              {t("schedule.newEventModal.eventTitle")}
             </label>
             <input
               required
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Distributed Consensus Lab"
+              placeholder={t("schedule.newEventModal.eventTitlePlaceholder")}
               className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
             />
           </div>
 
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Description / Notes
+              {t("schedule.newEventModal.description")}
             </label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Key concepts, lab modules, or PR details..."
+              placeholder={t("schedule.newEventModal.descPlaceholder")}
               className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
             />
           </div>
@@ -195,7 +197,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Date *
+                {t("schedule.newEventModal.date")}
               </label>
               <input
                 required
@@ -208,7 +210,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
                 }}
                 onBlur={() => {
                   if (!isValidDateString(date)) {
-                    setDateError("Invalid date (cannot be 0/0/0000)");
+                    setDateError(t("schedule.newEventModal.dateFormatHelp"));
                   } else {
                     setDateError(null);
                     setDate(normalizeDateString(date));
@@ -228,7 +230,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Start Time
+                {t("schedule.newEventModal.startTime")}
               </label>
               <input
                 type="text"
@@ -245,7 +247,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
                     setStartTime(normalized);
                     setTimeError(null);
                   } else {
-                    setTimeError("Format: HH:MM AM/PM (e.g. 10:00 AM)");
+                    setTimeError(t("schedule.newEventModal.timeFormatHelp"));
                   }
                 }}
                 placeholder="10:00 AM"
@@ -263,13 +265,13 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Duration
+                {t("schedule.newEventModal.duration")}
               </label>
               <input
                 type="text"
                 value={duration}
                 onChange={(e) => { setDuration(e.target.value); setConflict(null); }}
-                placeholder="60 Mins"
+                placeholder={t("schedule.newEventModal.durationPlaceholder")}
                 className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
               />
             </div>
@@ -282,16 +284,16 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
                 <span className="material-symbols-outlined text-error text-base mt-0.5">schedule</span>
                 <div>
                   <p className="font-label-md text-label-md text-error font-semibold">
-                    Time slot already taken
+                    {t("schedule.newEventModal.conflictTitle")}
                   </p>
                   <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
-                    Conflicts with <span className="text-text-main font-semibold">"{conflict.conflictsWith}"</span>.
+                    {t("schedule.newEventModal.conflictWith")} <span className="text-text-main font-semibold">"{conflict.conflictsWith}"</span>.
                   </p>
                 </div>
               </div>
               <div className="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 border border-white/10">
                 <span className="font-code-sm text-code-sm text-text-muted">
-                  Next available:&nbsp;
+                  {t("schedule.newEventModal.nextAvailable")}&nbsp;
                   <span className="text-secondary font-bold">{conflict.nextAvailableTime}</span>
                 </span>
                 <button
@@ -300,7 +302,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
                   className="flex items-center gap-1 px-3 py-1 rounded-lg bg-secondary/20 text-secondary hover:bg-secondary/30 font-label-sm text-label-sm transition-colors"
                 >
                   <span className="material-symbols-outlined text-sm">auto_fix_high</span>
-                  Use this time
+                  {t("schedule.newEventModal.useThisTime")}
                 </button>
               </div>
             </div>
@@ -309,7 +311,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Tag / Category
+                {t("schedule.newEventModal.tagCategory")}
               </label>
               <select
                 value={tag}
@@ -325,16 +327,16 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
             </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
-                Initial Status
+                {t("schedule.newEventModal.initialStatus")}
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-body-md text-body-md"
               >
-                <option value="upcoming">Upcoming</option>
-                <option value="now">In Progress (Active)</option>
-                <option value="finished">Finished</option>
+                <option value="upcoming">{t("schedule.upcoming")}</option>
+                <option value="now">{t("schedule.inProgress")}</option>
+                <option value="finished">{t("schedule.completed")}</option>
               </select>
             </div>
           </div>
@@ -345,7 +347,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
               onClick={onClose}
               className="px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-bright text-text-muted hover:text-text-main transition-colors font-label-md text-label-md"
             >
-              Cancel
+              {t("schedule.newEventModal.cancel")}
             </button>
             <button
               disabled={isSubmitting || !!conflict || !!timeError || !!dateError}
@@ -359,14 +361,14 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
               <span className="material-symbols-outlined text-sm">{conflict || timeError || dateError ? "block" : "check"}</span>
               <span>
                 {isSubmitting
-                  ? "Creating..."
+                  ? t("schedule.newEventModal.creating")
                   : conflict
-                    ? "Slot Taken"
+                    ? t("schedule.newEventModal.slotTaken")
                     : timeError
-                      ? "Invalid Time"
+                      ? t("schedule.newEventModal.invalidTime")
                       : dateError
-                        ? "Invalid Date"
-                        : "Save Event"}
+                        ? t("schedule.newEventModal.invalidDate")
+                        : t("schedule.newEventModal.saveEvent")}
               </span>
             </button>
           </div>

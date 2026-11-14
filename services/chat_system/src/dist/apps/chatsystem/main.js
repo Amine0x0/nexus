@@ -132,7 +132,13 @@ class AppController {
         const result = await this.chat.getFile(id, tag);
         response.setHeader('Content-Type', result.type);
         response.setHeader('Content-Disposition', `inline; filename="${result.name.replace(/"/g, '')}"`);
-        return response.sendFile(result.path);
+        return response.sendFile(result.path, (err)=>{
+            if (err && !response.headersSent) {
+                response.status(404).json({
+                    message: 'file not found on disk'
+                });
+            }
+        });
     }
     // ---- voice ----
     joinVoice(id, tag) {
@@ -1750,39 +1756,43 @@ class ChatService {
         });
         const stored = files.map((file)=>this.validateUpload(file));
         await Promise.all(stored.map((file, index)=>(0,node_fs_promises__rspack_import_2.writeFile)(file.path, files[index].buffer)));
-        const message = await this.prisma.message.create({
-            data: {
-                ...resolved.kind === 'guild' ? {
-                    channelId: cid
-                } : {
-                    dmChannelId: cid
+        try {
+            const message = await this.prisma.message.create({
+                data: {
+                    ...resolved.kind === 'guild' ? {
+                        channelId: cid
+                    } : {
+                        dmChannelId: cid
+                    },
+                    authorId: uid,
+                    content: text,
+                    replyToId: replyId,
+                    files: stored.length ? {
+                        create: stored.map((f)=>({
+                                name: f.name,
+                                size: f.size,
+                                type: f.type,
+                                path: f.path
+                            }))
+                    } : undefined
                 },
-                authorId: uid,
-                content: text,
-                replyToId: replyId,
-                files: stored.length ? {
-                    create: stored.map((f)=>({
-                            name: f.name,
-                            size: f.size,
-                            type: f.type,
-                            path: f.path
-                        }))
-                } : undefined
-            },
-            include: this.messageInclude
-        });
-        const payload = {
-            channel_id: String(cid),
-            ...resolved.kind === 'guild' ? {
-                guild_id: String(resolved.channel.guildId)
-            } : {},
-            message_id: String(message.messageId),
-            type: 'MESSAGE_CREATE',
-            message: shapeMessage(message)
-        };
-        // fire-and-forget; ordering guaranteed by partition key = channel_id
-        void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-        return shapeMessage(message);
+                include: this.messageInclude
+            });
+            const payload = {
+                channel_id: String(cid),
+                ...resolved.kind === 'guild' ? {
+                    guild_id: String(resolved.channel.guildId)
+                } : {},
+                message_id: String(message.messageId),
+                type: 'MESSAGE_CREATE',
+                message: shapeMessage(message)
+            };
+            void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
+            return shapeMessage(message);
+        } catch (err) {
+            await Promise.allSettled(stored.map((f)=>(0,node_fs_promises__rspack_import_2.unlink)(f.path)));
+            throw err;
+        }
     }
     async editMessage(messageId, userTagId, content) {
         const uid = await this.uid(userTagId);
@@ -1822,6 +1832,9 @@ class ChatService {
         const message = await this.prisma.message.findUnique({
             where: {
                 messageId: mid
+            },
+            include: {
+                files: true
             }
         });
         if (!message) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
@@ -1831,6 +1844,8 @@ class ChatService {
                 messageId: mid
             }
         });
+        // remove the blobs from disk — File rows are cascade-deleted, files are not  
+        for (const f of message.files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
         const messageChannelId = message.channelId ?? message.dmChannelId;
         void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
             channel_id: String(messageChannelId),
@@ -1880,7 +1895,7 @@ class ChatService {
                 message: true
             }
         });
-        if (!file) throw new _nestjs_common__rspack_import_1.NotFoundException('File not found');
+        if (!file || !file.message) throw new _nestjs_common__rspack_import_1.NotFoundException('File not found');
         await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId, uid);
         return file;
     }
@@ -2145,12 +2160,10 @@ class ChatService {
                 messageId: true
             }
         });
-        if (last) await this.prisma.directChannelMember.update({
+        if (last) await this.prisma.directChannelMember.updateMany({
             where: {
-                channelId_userId: {
-                    channelId: dm.channelId,
-                    userId: uid
-                }
+                channelId: dm.channelId,
+                userId: uid
             },
             data: {
                 lastReadMessageId: last.messageId

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ForceGraph2D, {
   type ForceGraphMethods,
   type LinkObject,
@@ -88,6 +89,7 @@ function sameGraph(left: GraphData, right: GraphData) {
 }
 
 export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
+  const { t } = useTranslation();
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const [graphSize, setGraphSize] = useState({ width: 0, height: 0 });
@@ -134,16 +136,16 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
       <header className="flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-2">
           <Network size={14} className="text-cyan-400" />
-          <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Note graph</span>
+          <span className="font-mono text-xs uppercase tracking-wider text-slate-400">{t('notes.graph.title', 'Note graph')}</span>
         </div>
         <span className="font-mono text-[10px] text-slate-500">
-          {notes.length} {notes.length === 1 ? 'note' : 'notes'}
+          {t(notes.length === 1 ? 'notes.graph.notesCount_one' : 'notes.graph.notesCount_other', { count: notes.length, defaultValue: `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` })}
         </span>
       </header>
 
       {notes.length === 0 ? (
         <div className="flex flex-1 items-center justify-center px-3 text-center text-[11px] leading-relaxed text-slate-500">
-          Create a note to start your workspace graph.
+          {t('notes.graph.empty', 'Create a note to start your workspace graph.')}
         </div>
       ) : (
         <>
@@ -191,7 +193,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
             )}
           </div>
           <p className="shrink-0 truncate font-mono text-[10px] text-slate-600">
-            Drag nodes · Link notes with [[Note Name]]
+            {t('notes.graph.hint', 'Drag nodes · Link notes with [[Note Name]]')}
           </p>
         </>
       )}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/auth/AuthContext';
 import {
   downloadMyData,
@@ -7,9 +8,9 @@ import {
 } from '../../api/auth/gdprApi';
 
 const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
-  { value: 'pdf', label: 'PDF', hint: 'Readable document' },
-  { value: 'csv', label: 'CSV', hint: 'Open in a spreadsheet' },
-  { value: 'json', label: 'JSON', hint: 'Machine-readable' },
+  { value: 'pdf', label: 'PDF', hint: 'auth.gdpr.pdfHint' },
+  { value: 'csv', label: 'CSV', hint: 'auth.gdpr.csvHint' },
+  { value: 'json', label: 'JSON', hint: 'auth.gdpr.jsonHint' },
 ];
 
 /**
@@ -26,6 +27,7 @@ const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
  * service owns; workspace content held by the other services is not included.
  */
 export function GdprPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   // Old cached sessions may not carry the flag; requiring a password is the
   // safer default, and OAuth-only accounts report false explicitly.
@@ -49,7 +51,7 @@ export function GdprPage() {
       await downloadMyData(format);
       setExportDone(true);
     } catch {
-      setExportError('Could not build your export. Please try again in a moment.');
+      setExportError(t('auth.gdpr.errBuildExport', 'Could not build your export. Please try again in a moment.'));
     } finally {
       setExporting(false);
     }
@@ -79,7 +81,7 @@ export function GdprPage() {
         setDeleteError(
           typeof data?.message === 'string'
             ? data.message
-            : 'Could not start the deletion. Please try again.',
+            : t('auth.gdpr.errStartDeletion', 'Could not start the deletion. Please try again.'),
         );
       }
     } finally {
@@ -91,10 +93,10 @@ export function GdprPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6 p-space-lg">
       <header className="space-y-1">
         <h1 className="font-headline-md text-headline-md font-semibold text-text-main">
-          Privacy &amp; data
+          {t('auth.gdpr.pageTitle', 'Privacy & data')}
         </h1>
         <p className="font-body-sm text-body-sm text-text-muted">
-          Download a copy of your account data, or delete your account.
+          {t('auth.gdpr.pageSubtitle', 'Download a copy of your account data, or delete your account.')}
         </p>
       </header>
 
@@ -104,16 +106,16 @@ export function GdprPage() {
           <span className="material-symbols-outlined text-primary text-2xl">download</span>
           <div>
             <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
-              Export my data
+              {t('auth.gdpr.exportTitle', 'Export my data')}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Your profile, linked sign-in methods and session history, in the format you pick.
+              {t('auth.gdpr.exportSubtitle', 'Your profile, linked sign-in methods and session history, in the format you pick.')}
             </p>
           </div>
         </div>
 
         <div>
-          <span className="mb-1.5 block text-xs font-medium text-text-muted">Format</span>
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">{t('auth.gdpr.formatLabel', 'Format')}</span>
           <div className="flex flex-wrap gap-2">
             {FORMATS.map((option) => {
               const active = format === option.value;
@@ -130,7 +132,7 @@ export function GdprPage() {
                   }`}
                 >
                   <span className="block font-semibold">{option.label}</span>
-                  <span className="block text-[10px] opacity-80">{option.hint}</span>
+                  <span className="block text-[10px] opacity-80">{t(option.hint)}</span>
                 </button>
               );
             })}
@@ -141,8 +143,7 @@ export function GdprPage() {
           <div className="flex items-start gap-2 rounded-lg border border-secondary/20 bg-secondary/10 p-3 text-xs text-secondary">
             <span className="material-symbols-outlined shrink-0 text-base">check_circle</span>
             <span>
-              Your download has started. We also emailed you a confirmation that the export was
-              requested.
+              {t('auth.gdpr.exportStarted', 'Your download has started. We also emailed you a confirmation that the export was requested.')}
             </span>
           </div>
         )}
@@ -157,12 +158,12 @@ export function GdprPage() {
           type="button"
           onClick={handleExport}
           disabled={exporting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-md transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-md transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
         >
           <span className="material-symbols-outlined text-base">
             {exporting ? 'progress_activity' : 'download'}
           </span>
-          {exporting ? 'Preparing…' : `Download my data (${format.toUpperCase()})`}
+          {exporting ? t('auth.gdpr.preparing', 'Preparing…') : `${t('auth.gdpr.downloadBtn', 'Download my data')} (${format.toUpperCase()})`}
         </button>
       </section>
 
@@ -172,10 +173,10 @@ export function GdprPage() {
           <span className="material-symbols-outlined text-error text-2xl">delete_forever</span>
           <div>
             <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
-              Delete my account
+              {t('auth.gdpr.deleteTitle', 'Delete my account')}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Removes your account and personal data. This cannot be undone.
+              {t('auth.gdpr.deleteSubtitle', 'Removes your account and personal data. This cannot be undone.')}
             </p>
           </div>
         </div>
@@ -191,10 +192,10 @@ export function GdprPage() {
           <button
             type="button"
             onClick={() => setDeleteStep('warned')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-error/40 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-all hover:bg-error/20 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-error/40 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-all hover:bg-error/20 sm:text-sm cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">delete_forever</span>
-            Delete my account
+            {t('auth.gdpr.deleteBtn', 'Delete my account')}
           </button>
         )}
 
@@ -204,27 +205,25 @@ export function GdprPage() {
             <div className="flex items-start gap-2 text-xs text-error">
               <span className="material-symbols-outlined shrink-0 text-base">warning</span>
               <p>
-                <strong>This is permanent.</strong> Deleting your account erases your profile,
-                linked sign-in methods, two-factor settings and sessions. You will be signed out and
-                will not be able to recover the account. We will email you a confirmation link — the
-                account is only deleted once you open it.
+                <strong>{t('auth.gdpr.warnPermanent', 'This is permanent.')}</strong>{' '}
+                {t('auth.gdpr.warnPermanentDesc', 'Deleting your account erases your profile, linked sign-in methods, two-factor settings and sessions. You will be signed out and will not be able to recover the account. We will email you a confirmation link — the account is only deleted once you open it.')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteStep('password')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 sm:text-sm cursor-pointer"
               >
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
-                I understand, continue
+                <span className="material-symbols-outlined text-base rtl:rotate-180">arrow_forward</span>
+                {t('auth.gdpr.understandContinue', 'I understand, continue')}
               </button>
               <button
                 type="button"
                 onClick={resetDelete}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm cursor-pointer"
               >
-                Keep my account
+                {t('auth.deleteAccount.keepBtn', 'Keep my account')}
               </button>
             </div>
           </div>
@@ -243,12 +242,12 @@ export function GdprPage() {
               htmlFor="delete-password"
               className="block text-xs font-medium text-text-main"
             >
-              Confirm with your password
+              {t('auth.gdpr.confirmWithPwd', 'Confirm with your password')}
             </label>
             <p className="text-xs text-text-muted">
               {hasPassword
-                ? 'Enter your account password to continue.'
-                : 'For accounts without a password, leave this empty.'}
+                ? t('auth.gdpr.enterPwdToContinue', 'Enter your account password to continue.')
+                : t('auth.gdpr.noPwdNote', 'For accounts without a password, leave this empty.')}
             </p>
             <input
               id="delete-password"
@@ -257,25 +256,25 @@ export function GdprPage() {
               value={deletePassword}
               onChange={(event) => setDeletePassword(event.target.value)}
               className="w-full rounded-lg border border-white/10 bg-surface-container-high/60 px-3 py-2 text-sm text-text-main outline-none focus:border-error/60"
-              placeholder="Your password"
+              placeholder={t('auth.gdpr.pwdPlaceholder', 'Your password')}
             />
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
                 disabled={deleteRequesting || (hasPassword && deletePassword.trim().length === 0)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error shadow-md transition-all hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">
                   {deleteRequesting ? 'progress_activity' : 'delete_forever'}
                 </span>
-                {deleteRequesting ? 'Sending confirmation…' : 'Email me the confirmation link'}
+                {deleteRequesting ? t('auth.gdpr.sendingConfirm', 'Sending confirmation…') : t('auth.gdpr.emailLinkBtn', 'Email me the confirmation link')}
               </button>
               <button
                 type="button"
                 onClick={resetDelete}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-text-muted transition-all hover:bg-white/5 sm:text-sm cursor-pointer"
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
             </div>
           </form>
@@ -285,8 +284,8 @@ export function GdprPage() {
           <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/10 p-3 text-xs text-primary">
             <span className="material-symbols-outlined shrink-0 text-base">outgoing_mail</span>
             <span>
-              Confirmation sent to <strong>{user?.email}</strong>. Open the link in that email to
-              finish deleting your account. Nothing is removed until you do.
+              {t('auth.gdpr.confirmSentTo', 'Confirmation sent to')} <strong>{user?.email}</strong>.{' '}
+              {t('auth.gdpr.openLinkToFinish', 'Open the link in that email to finish deleting your account. Nothing is removed until you do.')}
             </span>
           </div>
         )}

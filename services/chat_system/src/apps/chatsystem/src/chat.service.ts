@@ -14,7 +14,6 @@ import { PrismaService } from './prisma.service';
 import { KafkaService } from './kafka.service';
 import { UserCheckService, parseId } from './auth-check.service';
 import { PresenceReader } from './presence-reader.service';
-import { writeFile, unlink } from 'fs/promises';
 
 
 class chat_service_log {
@@ -581,29 +580,31 @@ async joinByInvite(token: string, userTagId: string) {
     await mkdir(this.uploadDir, { recursive: true });
     const stored = files.map((file) => this.validateUpload(file));
     await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
-
-    const message = await this.prisma.message.create({
-      data: {
-        ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
-        authorId: uid,
-        content: text,
-        replyToId: replyId,
-        files: stored.length ? { create: stored.map((f) => ({ name: f.name, size: f.size, type: f.type, path: f.path })) } : undefined,
-      },
-      include: this.messageInclude,
-    });
-
-    const payload = {
-      channel_id: String(cid),
-      ...(resolved.kind === 'guild' ? { guild_id: String(resolved.channel.guildId) } : {}),
-      message_id: String(message.messageId),
-      type: 'MESSAGE_CREATE',
-      message: shapeMessage(message),
-    };
-    // fire-and-forget; ordering guaranteed by partition key = channel_id
-    void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-
-    return shapeMessage(message);
+    try {
+      const message = await this.prisma.message.create({
+        data: {
+          ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
+          authorId: uid,
+          content: text,
+          replyToId: replyId,
+          files: stored.length ? { create: stored.map((f) => ({ name: f.name, size: f.size, type: f.type, path: f.path })) } : undefined,
+        },
+        include: this.messageInclude,
+      });
+      const payload = {
+        channel_id: String(cid),
+        ...(resolved.kind === 'guild' ? { guild_id: String(resolved.channel.guildId) } : {}),
+        message_id: String(message.messageId),
+        type: 'MESSAGE_CREATE',
+        message: shapeMessage(message),
+      };
+      void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
+  
+      return shapeMessage(message);
+    } catch (err) {  
+      await Promise.allSettled(stored.map((f) => unlink(f.path)));  
+      throw err;  
+    }  
   }
 
   async editMessage(messageId: string, userTagId: string, content: string) {
@@ -672,14 +673,14 @@ async joinByInvite(token: string, userTagId: string) {
     return { name: file.originalname, size: file.size, type, path: join(this.uploadDir, id) };
   }
 
-  async getFile(fileId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const id = parseId(fileId, 'fileId');
-    const file = await this.prisma.file.findUnique({ where: { fileId: id }, include: { message: true } });
-    if (!file) throw new NotFoundException('File not found');
-    await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId!, uid);
-    return file;
-  }
+  async getFile(fileId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const id = parseId(fileId, 'fileId');  
+    const file = await this.prisma.file.findUnique({ where: { fileId: id }, include: { message: true } });  
+    if (!file || !file.message) throw new NotFoundException('File not found');  
+    await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId!, uid);  
+    return file;  
+}  
 
   async toggleReaction(messageId: string, userTagId: string, emoji: string) {
     const uid = await this.uid(userTagId);
@@ -833,7 +834,11 @@ async joinByInvite(token: string, userTagId: string) {
     const dm = await this.prisma.directChannel.findUnique({ where: { userA_userB: { userA: lo, userB: hi } } });
     if (!dm) return { ok: true };
     const last = await this.prisma.message.findFirst({ where: { dmChannelId: dm.channelId }, orderBy: { messageId: 'desc' }, select: { messageId: true } });
-    if (last) await this.prisma.directChannelMember.update({ where: { channelId_userId: { channelId: dm.channelId, userId: uid } }, data: { lastReadMessageId: last.messageId } });
+    if (last)  
+      await this.prisma.directChannelMember.updateMany({  
+        where: { channelId: dm.channelId, userId: uid },  
+        data: { lastReadMessageId: last.messageId },  
+      });  
     return { ok: true };
   }
 

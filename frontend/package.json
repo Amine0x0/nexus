@@ -21,12 +21,16 @@
     "@xyflow/react": "^12.12.1",
     "axios": "^1.21.0",
     "date-fns": "^4.4.0",
+    "highlight.js": "^11.11.1",
+    "i18next": "^24.2.2",
+    "i18next-browser-languagedetector": "^8.0.2",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.52.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-force-graph-2d": "^1.29.2",
     "react-hook-form": "^7.91.0",
+    "react-i18next": "^15.4.1",
     "react-router-dom": "^7.18.5",
     "react-timer-hook": "^4.0.9",
     "tailwindcss": "^4.3.3",
@@ -40,5 +44,10 @@
     "oxlint": "^1.88.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.8"
+  },
+  "overrides": {
+    "react-i18next": {
+      "typescript": "$typescript"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Background,
   BackgroundVariant,
@@ -35,6 +36,7 @@ type RoadmapNodeData = {
 type RoadmapFlowNode = Node<RoadmapNodeData, 'roadmap'>;
 
 function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
+  const { t } = useTranslation();
   const isGoal = data.kind === 'goal';
 
   return (
@@ -52,7 +54,7 @@ function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
       <Handle id="in-bottom" type="target" position={Position.Bottom} className="!opacity-0" />
       <Handle id="out-bottom" type="source" position={Position.Bottom} className="!opacity-0" />
       <div className={`text-[10px] font-medium uppercase tracking-wide ${isGoal ? 'text-slate-600' : 'text-slate-400'}`}>
-        {isGoal ? 'Goal' : data.duration}
+        {isGoal ? t('roadmap.goal', 'Goal') : data.duration}
       </div>
       <h3 className="mt-1.5 text-sm font-semibold leading-5">{data.title}</h3>
       {data.objective && <p className="mt-1.5 text-xs leading-4 text-slate-400">{data.objective}</p>}
@@ -153,6 +155,7 @@ function RoadmapCanvas({ roadmap }: { roadmap: StudyRoadmap }) {
 }
 
 export function MyAiRoadmap() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [notes, setNotes] = useState<FileNode[]>([]);
   const [selectedNoteIds, setSelectedNoteIds] = useState<Set<string>>(new Set());
@@ -269,12 +272,12 @@ export function MyAiRoadmap() {
     <main className="flex h-full min-h-0 w-full gap-4 overflow-hidden bg-[#0b0f19] p-5 text-slate-200">
       <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] shadow-xl">
         <div className="flex h-12 items-center justify-between border-b border-slate-800/80 px-3">
-          <h1 className="text-sm font-semibold text-white">Roadmaps</h1>
+          <h1 className="text-sm font-semibold text-white">{t('roadmap.title', 'Roadmaps')}</h1>
           <button
             type="button"
             onClick={startNewRoadmap}
-            aria-label="New roadmap"
-            title="New roadmap"
+            aria-label={t('roadmap.newRoadmap', 'New roadmap')}
+            title={t('roadmap.newRoadmap', 'New roadmap')}
             className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
           >
             <Plus size={16} />
@@ -298,7 +301,7 @@ export function MyAiRoadmap() {
             </div>
           ))}
           {!loading && savedRoadmaps.length === 0 && (
-            <p className="px-2 py-3 text-xs text-slate-500">No saved roadmaps.</p>
+            <p className="px-2 py-3 text-xs text-slate-500">{t('roadmap.noSaved', 'No saved roadmaps.')}</p>
           )}
         </div>
       </aside>
@@ -307,7 +310,7 @@ export function MyAiRoadmap() {
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-800/80 px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-medium text-slate-200">
-              {selectedRoadmap?.title ?? 'New roadmap'}
+              {selectedRoadmap?.title ?? t('roadmap.newRoadmap', 'New roadmap')}
             </span>
             {selectedRoadmap && (
               <span className="hidden shrink-0 items-center gap-1 text-xs text-slate-500 sm:flex">
@@ -320,8 +323,8 @@ export function MyAiRoadmap() {
             <button
               type="button"
               onClick={() => void handleDelete()}
-              aria-label="Delete roadmap"
-              title="Delete roadmap"
+              aria-label={t('roadmap.deleteRoadmap', 'Delete roadmap')}
+              title={t('roadmap.deleteRoadmap', 'Delete roadmap')}
               className="rounded-md p-1.5 text-slate-500 hover:bg-slate-800 hover:text-white"
             >
               <Trash2 size={15} />
@@ -337,7 +340,7 @@ export function MyAiRoadmap() {
             </div>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-slate-500">
-              Create a roadmap or choose a saved one.
+              {t('roadmap.emptyPrompt', 'Create a roadmap or choose a saved one.')}
             </div>
           )}
         </div>
@@ -347,7 +350,7 @@ export function MyAiRoadmap() {
         <form onSubmit={handleGenerate} className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-slate-800/80 p-3">
             <label htmlFor="roadmap-goal" className="text-xs font-medium text-slate-300">
-              What do you want to learn?
+              {t('roadmap.whatToLearn', 'What do you want to learn?')}
             </label>
             <textarea
               id="roadmap-goal"
@@ -355,7 +358,7 @@ export function MyAiRoadmap() {
               onChange={(event) => setGoal(event.target.value)}
               maxLength={2000}
               rows={4}
-              placeholder="Enter a topic, target or deadline."
+              placeholder={t('roadmap.placeholderGoal', 'Enter a topic, target or deadline.')}
               className="mt-2 w-full resize-none rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600 focus:border-indigo-400"
             />
           </div>
@@ -364,7 +367,7 @@ export function MyAiRoadmap() {
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
               <span className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                 <BookOpen size={14} />
-                Notes
+                {t('roadmap.notes', 'Notes')}
               </span>
               <span className="text-[10px] text-slate-500">{selectedNoteIds.size}/10</span>
             </div>
@@ -386,7 +389,7 @@ export function MyAiRoadmap() {
                 </label>
               ))}
               {!loading && notes.length === 0 && (
-                <p className="px-2 py-2 text-xs text-slate-500">No notes.</p>
+                <p className="px-2 py-2 text-xs text-slate-500">{t('roadmap.noNotes', 'No notes.')}</p>
               )}
             </div>
           </div>
@@ -396,10 +399,12 @@ export function MyAiRoadmap() {
             <button
               type="submit"
               disabled={generating || loading || goal.trim().length < 3}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               {generating && <LoaderCircle size={14} className="animate-spin" />}
-              {generating ? 'Generating…' : 'Generate roadmap'}
+              {generating
+                ? t('roadmap.generatingBtn', 'Generating…')
+                : t('roadmap.generateBtn', 'Generate roadmap')}
             </button>
           </div>
         </form>

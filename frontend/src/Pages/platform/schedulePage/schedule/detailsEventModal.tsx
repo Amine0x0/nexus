@@ -1,4 +1,5 @@
 // import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface detailsEventModalProps {
@@ -12,6 +13,7 @@ export function DetailsEventModal({
   item,
   onClose,
 }: detailsEventModalProps) {
+  const { t } = useTranslation();
   if (!isOpen || !item) return null;
 
   return (
@@ -20,7 +22,7 @@ export function DetailsEventModal({
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-secondary text-2xl">visibility</span>
-            <h2 className="font-headline-md text-headline-md text-text-main">details of {item.title}</h2>
+            <h2 className="font-headline-md text-headline-md text-text-main">{t("schedule.detailsEventModal.title", "details of")} {item.title}</h2>
           </div>
           <button
             onClick={onClose}
@@ -31,7 +33,7 @@ export function DetailsEventModal({
         </div>
         <div>
           <label className="block font-label-md text-label-md text-text-muted mb-1">
-            Event Title
+            {t("schedule.detailsEventModal.eventTitle", "Event Title")}
           </label>
           <p
             className="font-label-md mb-1"
@@ -42,7 +44,7 @@ export function DetailsEventModal({
 
         <div>
           <label className="block font-label-md text-label-md text-text-muted mb-1">
-            Description / Notes
+            {t("schedule.detailsEventModal.description", "Description / Notes")}
           </label>
           <p
             className="font-label-md mb-1"
@@ -54,17 +56,17 @@ export function DetailsEventModal({
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Date
+              {t("schedule.detailsEventModal.date", "Date")}
             </label>
             <p
               className="font-label-md mb-1"
             >
-              {item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}
+              {item.date ? new Date(item.date).toLocaleDateString() : t("schedule.dateUnavailable", "Date unavailable")}
             </p>
           </div>
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Start Time
+              {t("schedule.detailsEventModal.startTime", "Start Time")}
             </label>
             <label
               className="font-label-md mb-1"
@@ -74,7 +76,7 @@ export function DetailsEventModal({
           </div>
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Duration
+              {t("schedule.detailsEventModal.duration", "Duration")}
             </label>
             <p
               className="font-label-md mb-1"
@@ -87,7 +89,7 @@ export function DetailsEventModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Tag / Category
+              {t("schedule.detailsEventModal.tagCategory", "Tag / Category")}
             </label>
             <p
               className="font-label-md mb-1"
@@ -97,7 +99,7 @@ export function DetailsEventModal({
           </div>
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
-              Status
+              {t("schedule.detailsEventModal.status", "Status")}
             </label>
             <p
               className="font-label-md mb-1"
@@ -113,7 +115,7 @@ export function DetailsEventModal({
             onClick={onClose}
             className="px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-bright text-text-muted hover:text-text-main transition-colors font-label-md text-label-md"
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </button>
         </div>
       </div >

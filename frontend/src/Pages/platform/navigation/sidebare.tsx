@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 interface NavItemProps {
     icon: string;
@@ -48,6 +49,7 @@ export function MySidebare({
 }: MySidebareProps = {}) {
     const [internalCollapsed, setInternalCollapsed] = useState(false);
     const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+    const { t } = useTranslation();
 
     const handleToggle = () => {
         if (onToggleCollapse) {
@@ -59,8 +61,8 @@ export function MySidebare({
 
     return (
         <aside
-            className={`fixed left-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-r border-white/5
-                ${isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"}
+            className={`fixed start-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-e border-white/5
+                ${isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0"}
                 ${isCollapsed ? "lg:w-[72px] lg:px-2 w-sidebar-width px-space-sm" : "w-sidebar-width px-space-sm"}
             `}
         >
@@ -68,7 +70,7 @@ export function MySidebare({
                 <div className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between px-space-sm"}`}>
                     {!isCollapsed && (
                         <span className="font-label-sm text-label-sm text-text-muted uppercase tracking-wider truncate">
-                            Navigation
+                            {t("nav.navigation", "Navigation")}
                         </span>
                     )}
                     <button
@@ -94,19 +96,19 @@ export function MySidebare({
                 </div>
 
                 <nav className="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg">
-                    <NavItem icon="grid_view" label="Dashboard" path="/" end isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                    <NavItem icon="route" label="AI Roadmap & Tracks" path="/ai-roadmap" isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                    <NavItem icon="edit_note" label="Notes & AI Studio" path="/notes" isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                    <NavItem icon="groups" label="Live Study Rooms" path="/Live-Study-Rooms" isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                    <NavItem icon="calendar_today" label="Schedule" path="/schedule" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="grid_view" label={t("nav.dashboard", "Dashboard")} path="/" end isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="route" label={t("nav.roadmap", "AI Roadmap & Tracks")} path="/ai-roadmap" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="edit_note" label={t("nav.notes", "Notes & AI Studio")} path="/notes" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="groups" label={t("nav.studyRooms", "Live Study Rooms")} path="/Live-Study-Rooms" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="calendar_today" label={t("nav.schedule", "Schedule")} path="/schedule" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                 </nav>
             </div>
 
             <div className="space-y-space-xs pt-space-md">
                 <div className="flex flex-col gap-1">
-                    <NavItem icon="settings" label="Settings" path="/settings" isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                    <NavItem icon="privacy_tip" label="Privacy & Data" path="/privacy-and-data" isCollapsed={isCollapsed} />
-                    <NavItem icon="help" label="Help & Docs" path="/help-and-documentation" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="settings" label={t("nav.settings", "Settings")} path="/settings" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="privacy_tip" label={t("nav.privacyData", "Privacy & Data")} path="/privacy-and-data" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    <NavItem icon="help" label={t("nav.help", "Help & Docs")} path="/help-and-documentation" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                 </div>
             </div>
         </aside>

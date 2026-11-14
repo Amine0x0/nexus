@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { MyNavbar } from '../Pages/platform/navigation/navbar';
 import { MySidebare } from '../Pages/platform/navigation/sidebare';
 import { AiCopilot } from '../Pages/study/notesPage/components/AiCopilot';
@@ -8,6 +9,7 @@ import { getNotes } from '../api/study/NotesApi';
 import { useAuth } from '../context/auth/AuthContext';
 
 export function DashboardLayout() {
+  const { t } = useTranslation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
@@ -98,8 +100,10 @@ export function DashboardLayout() {
         <div className={`flex w-full flex-col ${isFixedCanvas ? 'h-full min-h-0' : ''}`}>
           <div className="flex flex-col gap-space-xl"></div>
           <div
-            className={`transition-all duration-300 ease-in-out pl-0 ${
-              isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-sidebar-width'
+            className={`transition-all duration-300 ease-in-out pl-0 rtl:pr-0 ${
+              isSidebarCollapsed
+                ? 'lg:pl-[72px] rtl:lg:pl-0 rtl:lg:pr-[72px]'
+                : 'lg:pl-sidebar-width rtl:lg:pl-0 rtl:lg:pr-sidebar-width'
             } ${isFixedCanvas ? 'h-full min-h-0' : ''}`}
           >
             <Outlet context={{
@@ -111,8 +115,8 @@ export function DashboardLayout() {
       </main>
       {!isNotesPage && isCopilotOpen && (
         <section
-          aria-label="Copilot chat"
-          className="fixed bottom-4 right-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden shadow-2xl"
+          aria-label={t('notes.copilot.chatAria', 'Copilot chat')}
+          className="fixed bottom-4 right-4 rtl:right-auto rtl:left-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden shadow-2xl"
           id="floating-copilot"
           role="dialog"
         >

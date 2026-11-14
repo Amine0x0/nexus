@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import type { SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,14 +15,14 @@ export function FieldError({ message }: { message?: string }) {
 }
 
 const schemaSignUp = z.object({
-  username: z.string().min(3, 'Username must be at least 3 characters'),
+  username: z.string().min(3, 'auth.validation.username'),
   // enforce the input  to the role
   // role: z.enum(['USER', 'ADMIN'], {
   //   message: 'Role must be either USER or ADMIN',
   // }),
   // roleTitle: z.string().min(1, 'Role title is required'), // need to specify more
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().email('auth.validation.email'),
+  password: z.string().min(8, 'auth.validation.password'),
 });
 // Zod automatically creates the type for you based on the schema!
 type SignUpFormValues = z.infer<typeof schemaSignUp>;
@@ -33,6 +34,7 @@ type SignUpProps = {
 };
 
 export default function CreateAccountForm({ onSubmit, loading, error }: SignUpProps) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -54,15 +56,15 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="username"
         >
-          <span>Username</span>
+          <span>{t('auth.signUpForm.usernameLabel', 'Username')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
             person
           </span>
-          <input {...register('username')} autoComplete="username" className="auth-input" placeholder="Falco" type="text" />
+          <input {...register('username')} autoComplete="username" className="auth-input" placeholder={t('auth.signUpForm.usernamePlaceholder')} type="text" />
         </div>
-        <FieldError message={errors.username?.message} />
+        <FieldError message={errors.username?.message && t(errors.username.message)} />
       </div>
 
       <div className="flex flex-col space-y-1.5">
@@ -70,7 +72,7 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="campus-id"
         >
-          <span>Campus Email</span>
+          <span>{t('auth.signUpForm.campusEmailLabel', 'Campus Email')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
@@ -80,16 +82,16 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
             {...register('email')}
             autoComplete="email"
             className="auth-input"
-            placeholder="name@nexus.com"
+            placeholder={t('auth.signUpForm.campusEmailPlaceholder')}
             type="text"
           />
         </div>
-        <FieldError message={errors.email?.message} />
+        <FieldError message={errors.email?.message && t(errors.email.message)} />
       </div>
       <div className="flex flex-col space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="font-label-md text-label-md text-text-main" htmlFor="master-pwd">
-            Master Password
+            {t('auth.signUpForm.masterPasswordLabel', 'Master Password')}
           </label>
         </div>
         <div className="relative flex items-center">
@@ -115,14 +117,14 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
             </span>
           </button>
         </div>
-        <FieldError message={errors.password?.message} />
+        <FieldError message={errors.password?.message && t(errors.password.message)} />
       </div>
       {/* <!-- ************************************************************************************************************************************************************************************************************************************************************************************************************************************** --> */}
       <button className="auth-submit-button" id="submit-btn" type="submit" disabled={loading}>
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
           {loading ? 'progress_activity' : 'person_add'}
         </span>
-        <span id="btn-text">{loading ? 'Creating Account...' : 'Create Workspace Account'}</span>
+        <span id="btn-text">{loading ? t('auth.signUpForm.loadingBtn', 'Creating Account...') : t('auth.signUpForm.submitBtn', 'Create Workspace Account')}</span>
       </button>
       {/* <!-- ************************************************************************************************************************************************************************************************************************************************************************************************************************************** --> */}
     </form>

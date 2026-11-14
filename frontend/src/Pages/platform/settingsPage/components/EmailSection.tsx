@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../../context/auth/AuthContext";
 import { requestEmailChange } from "../../../../api/auth/emailApi";
 
@@ -15,6 +16,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   // link emailed to that address. The badge below reflects the real `emailVerified`
   // flag on the session user instead of being hard-coded.
   const { user } = useAuth();
+  const { t } = useTranslation();
   const isVerified = user?.emailVerified === true;
 
   const [isEditing, setIsEditing] = useState(false);
@@ -59,17 +61,17 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     const cleanEmail = newEmail.trim();
 
     if (!cleanEmail) {
-      setError("Please enter a new email address.");
+      setError(t("settings.email.errEmpty"));
       return;
     }
 
     if (!validateEmail(cleanEmail)) {
-      setError("Please enter a valid email address (e.g. user@nexuscampus.io).");
+      setError(t("settings.email.errInvalid"));
       return;
     }
 
     if (cleanEmail.toLowerCase() === currentEmail?.toLowerCase()) {
-      setError("The new email must be different from your current email.");
+      setError(t("settings.email.errSame"));
       return;
     }
 
@@ -84,7 +86,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     } catch (err: unknown) {
       const serverMessage =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(serverMessage || "Failed to start the email change. Please try again.");
+      setError(serverMessage || t("settings.email.errStartFailed", "Failed to start the email change. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -98,10 +100,10 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           <span className="material-symbols-outlined text-primary text-2xl">mail</span>
           <div>
             <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-              Email Address
+              {t("settings.email.title")}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Manage your registered email and verification
+              {t("settings.email.subtitle")}
             </p>
           </div>
         </div>
@@ -117,7 +119,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           <span
             className={`h-1.5 w-1.5 rounded-full ${isVerified ? "bg-secondary" : "bg-error"}`}
           />
-          {isVerified ? "Verified" : "Unverified"}
+          {isVerified ? t("settings.email.verified", "Verified") : t("settings.email.unverified", "Unverified")}
         </span>
       </div>
 
@@ -125,12 +127,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
       <div className="p-3.5 rounded-xl bg-surface-container-high/40 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <span className="text-xs font-label-md text-text-muted block">
-            Current Primary Email
+            {t("settings.email.currentPrimary")}
           </span>
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-text-muted text-base">alternate_email</span>
             <span className="font-body-md text-body-md text-text-main font-medium truncate">
-              {currentEmail || "No email set"}
+              {currentEmail || t("settings.email.noEmailSet")}
             </span>
           </div>
         </div>
@@ -142,7 +144,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
             className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-primary-container hover:text-on-primary-container text-text-main font-medium text-xs sm:text-sm transition-all border border-white/10 cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">edit</span>
-            Change Email
+            {t("settings.email.changeEmail")}
           </button>
         )}
       </div>
@@ -169,7 +171,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
             /* Step 1: Input New Email */
             <form onSubmit={handleSendLink} className="space-y-3">
               <label className="block font-label-md text-label-md text-text-main font-medium">
-                Enter New Email Address
+                {t("settings.email.enterNewEmail")}
               </label>
 
               <div className="relative">
@@ -183,7 +185,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                     setNewEmail(e.target.value);
                     if (error) setError(null);
                   }}
-                  placeholder="e.g. hassan.new@nexuscampus.io"
+                  placeholder={t("settings.email.placeholder")}
                   disabled={loading}
                   autoFocus
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md placeholder:text-text-muted/60"
@@ -197,7 +199,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   disabled={loading}
                   className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t("settings.email.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -207,12 +209,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {loading ? (
                     <>
                       <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                      Sending Link...
+                      {t("settings.email.sendingLink", "Sending Link...")}
                     </>
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-base">send</span>
-                      Send Confirmation Link
+                      {t("settings.email.sendLink", "Send Confirmation Link")}
                     </>
                   )}
                 </button>
@@ -224,12 +226,12 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-1">
                 <div className="flex items-center gap-2 text-primary font-medium text-xs sm:text-sm">
                   <span className="material-symbols-outlined text-base">outgoing_mail</span>
-                  <span>Confirm from your inbox</span>
+                  <span>{t("settings.email.confirmInbox", "Confirm from your inbox")}</span>
                 </div>
                 <p className="text-xs text-text-muted">
-                  We sent a confirmation link to{" "}
-                  <span className="font-semibold text-text-main">{newEmail}</span>. Open it to
-                  finish the change; until then your current address stays active.
+                  {t("settings.email.sentLinkTo", "We sent a confirmation link to")}{" "}
+                  <span className="font-semibold text-text-main">{newEmail}</span>.{" "}
+                  {t("settings.email.openToFinish", "Open it to finish the change; until then your current address stays active.")}
                 </p>
               </div>
 
@@ -239,7 +241,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   {countdown > 0 ? (
                     <span className="flex items-center gap-1 text-text-muted">
                       <span className="material-symbols-outlined text-xs">timer</span>
-                      Resend link in {countdown}s
+                      {t("settings.email.resendLinkIn", "Resend link in")} {countdown}s
                     </span>
                   ) : (
                     <button
@@ -249,7 +251,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                       className="text-primary hover:underline font-medium cursor-pointer inline-flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-xs">refresh</span>
-                      Resend Confirmation Link
+                      {t("settings.email.resendLink", "Resend Confirmation Link")}
                     </button>
                   )}
                 </div>
@@ -263,7 +265,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   disabled={loading}
                   className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-text-muted hover:text-text-main text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Done
+                  {t("common.done", "Done")}
                 </button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';  
 import { chatApi } from '../api/chatApi.ts';  
 import { errorText, fieldInput, isFull } from '../utils/chatUtils';  
@@ -8,7 +9,8 @@ import {
 } from '../utils/ui_primitives';  
 
 // a dialog with one action; a refusal from the server shows inline, under the form  
-function ActionDialog({ title, action, tone = 'primary', disabled = false, onSubmit, onClose, children }) {  
+function ActionDialog({ title, action, tone = 'primary', disabled = false, onSubmit, onClose, children }) {
+    const { t } = useTranslation();
     const [error, setError] = useState('');  
     const [busy, setBusy] = useState(false);  
     const submit = async event => {  
@@ -16,7 +18,7 @@ function ActionDialog({ title, action, tone = 'primary', disabled = false, onSub
         setBusy(true);  
         setError('');  
         try { await onSubmit(); onClose(); }  
-        catch (err) { setError(errorText(err, 'Something went wrong')); setBusy(false); }  
+        catch (err) { setError(errorText(err, t('chat.errors.unexpected'))); setBusy(false); }
     };  
     return <Modal title={title} onClose={onClose}>  
         <form className="p-5" onSubmit={submit}>  
@@ -24,7 +26,7 @@ function ActionDialog({ title, action, tone = 'primary', disabled = false, onSub
             {children}  
             {error && <Refusal>{error}</Refusal>}  
             <div className="mt-4 flex justify-end gap-2">  
-                <Button type="button" tone="ghost" onClick={onClose}>Cancel</Button>  
+                <Button type="button" tone="ghost" onClick={onClose}>{t('common.cancel')}</Button>
                 <Button type="submit" tone={tone} disabled={busy || disabled}>{action}</Button>  
             </div>  
         </form>  
@@ -87,7 +89,8 @@ function ActionDialog({ title, action, tone = 'primary', disabled = false, onSub
 // }  
 
 // two faces: members (invite + per-row kick) and bans (unban by name + banned list)  
-function MemberManagementModal({ collective, members, me, bans = [], onClose, onKick, onUnban, onMute, onUnmuteMember }) {  
+function MemberManagementModal({ collective, members, me, bans = [], onClose, onKick, onUnban, onMute, onUnmuteMember }) {
+    const { t } = useTranslation();
     const [tab, setTab] = useState('members');  
     const [name, setName] = useState('');  
     const [busy, setBusy] = useState(false);  
@@ -98,7 +101,7 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
     const act = (action, user, message) => async () => {  
         setBusy(true); setError(''); setDone('');  
         try { await action(user); setDone(message(user.username ?? name.trim())); setName(''); }  
-        catch (err) { setError(errorText(err, 'Action failed')); }  
+        catch (err) { setError(errorText(err, t('chat.errors.actionFailed'))); }
         finally { setBusy(false); }  
     };  
 
@@ -116,9 +119,9 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
     const tabBtn = key =>  
         `flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${tab === key ? 'bg-panel text-text ring-1 ring-border' : 'text-muted hover:text-text'}`;  
 
-    return <Modal title="Manage members" onClose={onClose}>  
+    return <Modal title={t('chat.dialogs.manageMembers')} onClose={onClose}>
         <div className="p-5">  
-            <h3 className="text-base font-bold text-text">Manage members — {collective.memberCount}/{collective.maxMembers}</h3>  
+            <h3 className="text-base font-bold text-text">{t('chat.dialogs.manageMembers')} — {collective.memberCount}/{collective.maxMembers}</h3>
 
             <div className="mt-3 flex gap-1 rounded-xl bg-lowest p-1">  
                 <button type="button" className={tabBtn('members')} onClick={() => switchTab('members')}>  
@@ -135,26 +138,26 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                         <div key={member.id} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-cont">  
                             <Avatar user={member} size={28} status={member.status ?? 'offline'} />  
                             <span className="min-w-0 flex-1 truncate text-sm text-text">{member.username}</span>  
-                            {member.id === me && <Pill>you</Pill>}  
-                            {member.id === collective.ownerId && <Pill>owner</Pill>}  
-                            {member.muted && <Pill>muted</Pill>}  
+                            {member.id === me && <Pill>{t('chat.roster.you')}</Pill>}
+                            {member.id === collective.ownerId && <Pill>{t('chat.dialogs.owner')}</Pill>}
+                            {member.muted && <Pill>{t('chat.dialogs.muted')}</Pill>}
                             {member.id !== me && member.id !== collective.ownerId && <>  
                                 {member.muted  
-                                    ? <Button tone="ghost" disabled={busy} title="Unmute"  
+                                    ? <Button tone="ghost" disabled={busy} title={t('chat.dialogs.unmute')}
                                         onClick={act(onUnmuteMember, member, n => `${n} unmuted`)}>  
-                                        <Icon size={16}>volume_up</Icon>Unmute  
+                                        <Icon size={16}>volume_up</Icon>{t('chat.dialogs.unmute')}
                                     </Button>  
-                                    : <Button tone="ghost" disabled={busy} title="Mute"  
+                                    : <Button tone="ghost" disabled={busy} title={t('chat.dialogs.mute')}
                                         onClick={act(onMute, member, n => `${n} muted`)}>  
-                                        <Icon size={16}>volume_off</Icon>Mute  
+                                        <Icon size={16}>volume_off</Icon>{t('chat.dialogs.mute')}
                                     </Button>}  
-                                <Button tone="danger" disabled={busy} title="Kick and ban"  
+                                <Button tone="danger" disabled={busy} title={t('chat.dialogs.kickBan')}
                                     onClick={act(onKick, member, n => `${n} kicked and banned`)}>  
-                                    <Icon size={16}>gavel</Icon>Kick  
+                                    <Icon size={16}>gavel</Icon>{t('chat.dialogs.kick')}
                                 </Button>  
                             </>}  
                         </div>  
-                    )) : <EmptyState icon="group">Open a room to load members.</EmptyState>}  
+                    )) : <EmptyState icon="group">{t('chat.dialogs.openToLoad')}</EmptyState>}
                 </div>  
             </>}  
 
@@ -162,9 +165,9 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                 <div className="mt-3 flex gap-2">  
                     <input autoFocus value={name} onChange={event => setName(event.target.value)}  
                         onKeyDown={event => event.key === 'Enter' && unbanByName()}  
-                        placeholder="Unban by username" autoComplete="off" className={fieldInput} />  
+                        placeholder={t('chat.dialogs.unbanByUsername')} autoComplete="off" className={fieldInput} />
                     <Button disabled={busy || !name.trim()} onClick={unbanByName}>  
-                        <Icon size={16}>undo</Icon>Unban  
+                        <Icon size={16}>undo</Icon>{t('chat.dialogs.unban')}
                     </Button>  
                 </div>  
 
@@ -176,10 +179,10 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
                             <span className="min-w-0 flex-1 truncate text-sm text-text">{user.username}</span>  
                             {ban.createdAt && <span className="text-2xs text-muted">{new Date(ban.createdAt).toLocaleDateString()}</span>}  
                             <Button tone="ghost" disabled={busy} onClick={act(onUnban, user, n => `${n} can join again`)}>  
-                                <Icon size={16}>undo</Icon>Unban  
+                                <Icon size={16}>undo</Icon>{t('chat.dialogs.unban')}
                             </Button>  
                         </div>;  
-                    }) : <EmptyState icon="gavel">No banned users.</EmptyState>}  
+                    }) : <EmptyState icon="gavel">{t('chat.dialogs.noBans')}</EmptyState>}
                 </div>  
             </>}  
 
@@ -187,7 +190,7 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
             {done && <p className="mt-3 text-sm text-secondary">{done}</p>}  
 
             <div className="mt-4 flex justify-end">  
-                <Button tone="ghost" onClick={onClose}>Close</Button>  
+                <Button tone="ghost" onClick={onClose}>{t('common.close')}</Button>
             </div>  
         </div>  
     </Modal>;  
@@ -195,28 +198,29 @@ function MemberManagementModal({ collective, members, me, bans = [], onClose, on
 
 
 // any member makes a code to share; a full collective gets the server's refusal inline  
-function InviteDialog({ collective, onClose }) {  
+function InviteDialog({ collective, onClose }) {
+    const { t } = useTranslation();
     const [code, setCode] = useState('');  
     const [error, setError] = useState('');  
     const [copied, copy] = useCopy();  
     useEffect(() => {  
         chatApi.createInvite(collective.id).then(result => setCode(result.code))  
-            .catch(err => setError(errorText(err, 'The invite code could not be made')));  
+            .catch(err => setError(errorText(err, t('chat.dialogs.inviteError'))));
     }, [collective.id]);  
-    return <Modal title="Invite people" onClose={onClose}>  
+    return <Modal title={t('chat.collective.invitePeople')} onClose={onClose}>
         <div className="p-5">  
-            <h3 className="text-base font-bold text-text">Invite people to {collective.name}</h3>  
+            <h3 className="text-base font-bold text-text">{t('chat.dialogs.inviteTitle', { name: collective.name })}</h3>
             <p className="mt-1 text-sm text-muted">  
-                Single-use code — the first person to use it joins, then it expires. Generate a new code for each person you invite.  
+                {t('chat.dialogs.singleUse')}
             </p>  
             {error  
                 ? <Refusal>{error}</Refusal>  
                 : <div className="mt-3 flex items-center gap-2">  
-                    <code aria-label="Invite code" className="min-w-0 flex-1 truncate rounded-lg bg-lowest px-3 py-2 font-mono text-sm text-text ring-1 ring-border">{code || '…'}</code>  
-                    <Button disabled={!code} onClick={() => copy(code)}><Icon size={16}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? 'Copied' : 'Copy'}</Button>  
+                    <code aria-label={t('chat.dialogs.inviteCode')} className="min-w-0 flex-1 truncate rounded-lg bg-lowest px-3 py-2 font-mono text-sm text-text ring-1 ring-border">{code || '…'}</code>
+                    <Button disabled={!code} onClick={() => copy(code)}><Icon size={16}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied') : t('chat.dialogs.copy')}</Button>
                 </div>}  
             <div className="mt-4 flex justify-end">  
-                <Button tone="ghost" onClick={onClose}>Close</Button>  
+                <Button tone="ghost" onClick={onClose}>{t('common.close')}</Button>
             </div>  
         </div>  
     </Modal>;  

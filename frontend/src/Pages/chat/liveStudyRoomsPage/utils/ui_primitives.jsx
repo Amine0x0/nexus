@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useEffect } from 'react';  
 import { cx, statusColors } from '../utils/chatUtils';  
 import { placeholderUser } from '../data/placeholders';  
@@ -45,8 +46,9 @@ function Avatar({ user = placeholderUser, size = 40, status }) {
     </span>;  
 }  
 
-function IconButton({ icon, title, onClick, active = false, soon = false, danger = false }) {  
-    return <button type="button" title={soon ? `${title} (coming soon)` : title} aria-label={title} aria-disabled={soon} aria-pressed={active}  
+function IconButton({ icon, title, onClick, active = false, soon = false, danger = false }) {
+    const { t } = useTranslation();
+    return <button type="button" title={soon ? `${title} (${t('chat.dialogs.comingSoon')})` : title} aria-label={title} aria-disabled={soon} aria-pressed={active}
         onClick={soon ? undefined : onClick}  
         className={cx('inline-grid size-8 shrink-0 place-items-center rounded-lg transition-colors',  
             soon ? 'cursor-not-allowed text-muted opacity-40'  
@@ -123,9 +125,10 @@ function Tab({ active, onClick, children }) {
     </button>;  
 }  
 
-function SettingRow({ label, children }) {  
-    return <label className="flex cursor-not-allowed items-center justify-between gap-3 py-2 text-sm text-muted" title="Coming soon">  
-        <span className="flex items-center gap-2 whitespace-nowrap">{label} <Pill>soon</Pill></span>  
+function SettingRow({ label, children }) {
+    const { t } = useTranslation();
+    return <label className="flex cursor-not-allowed items-center justify-between gap-3 py-2 text-sm text-muted" title={t('chat.dialogs.comingSoon')}>
+        <span className="flex items-center gap-2 whitespace-nowrap">{label} <Pill>{t('chat.dialogs.soon')}</Pill></span>
         {children}  
     </label>;  
 }  
