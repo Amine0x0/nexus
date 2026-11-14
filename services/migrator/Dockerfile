@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:24-alpine
 RUN apk add --no-cache bash postgresql16-client openssl
 WORKDIR /app
 RUN npm i --no-audit --no-fund prisma@7.10.1 dotenv \

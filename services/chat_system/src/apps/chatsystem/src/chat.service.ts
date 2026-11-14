@@ -14,6 +14,8 @@ import { PrismaService } from './prisma.service';
 import { KafkaService } from './kafka.service';
 import { UserCheckService, parseId } from './auth-check.service';
 import { PresenceReader } from './presence-reader.service';
+import { writeFile, unlink } from 'fs/promises';
+
 
 class chat_service_log {
   private readonly logger = new Logger();
@@ -28,7 +30,7 @@ class chat_service_log {
 
 
 
-const randomCode = () => randomBytes(6).toString('base64url');
+const randomCode = () => randomBytes(24).toString('base64url');
 
 function shortAgo(d: Date) {
   const mins = Math.floor((Date.now() - d.getTime()) / 60_000);
@@ -322,9 +324,13 @@ export class ChatService {
     const uid = await this.uid(userTagId);
     const cid = parseId(roomId, 'roomId');
     const room = await this.prisma.channel.findUnique({ where: { channelId: cid } });
-    if (!room) throw new ForbiddenException('No access');
-    const guild = await this.prisma.guild.findUnique({ where: { guildId: room.guildId } });
-    if (!guild || guild.ownerId !== uid) throw new ForbiddenException('Only the owner can delete this room');
+    if (!room)
+      throw new ForbiddenException('No access');
+    const guild = await this.prisma.guild.findUnique({
+      where: { guildId: room.guildId }
+    });
+    if (!guild || guild.ownerId !== uid)
+      throw new ForbiddenException('Only the owner can delete this room');
     const members = await this.prisma.member.findMany({ where: { guildId: room.guildId }, select: { userId: true } });
     await this.prisma.channel.delete({ where: { channelId: cid } });
     await this.publishMembership(members.map((m) => m.userId));
@@ -377,42 +383,103 @@ export class ChatService {
     const gid = parseId(collectiveId, 'collectiveId');
     await this.assertMember(gid, uid);
     const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: gid } });
-    if (guild.memberCount >= 20) throw new ConflictException(`${guild.name} is full (20/20)`);
+    if (guild.memberCount >= 20)
+      throw new ConflictException(`${guild.name} is full (20/20)`);
     const invite = await this.prisma.invite.create({
-      data: { guildId: gid, code: randomCode(), createdById: uid },
+      data: {
+        guildId: gid,
+        code: randomCode(),
+        createdById: uid,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
     });
-    return { code: invite.code };
+    return {
+      code: invite.code
+    };
   }
 
-  async joinByInvite(token: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });
-    if (!invite) throw new NotFoundException('This invite code is not valid');
-    const existing = await this.prisma.member.findUnique({
-      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },
-    });
-    if (!existing) {
-      try {
-        await this.prisma.$transaction(async (tx) => {
-          const guild = await tx.guild.updateMany({
-            where: { guildId: invite.guildId, memberCount: { lt: 20 } },
-            data: { memberCount: { increment: 1 } },
-          });
-          if (guild.count !== 1) {
-            const full = await tx.guild.findUniqueOrThrow({ where: { guildId: invite.guildId }, select: { name: true } });
-            throw new ConflictException(`${full.name} is full`);
-          }
-          await tx.member.create({ data: { guildId: invite.guildId, userId: uid } });
-        });
-      } catch (error) {
-        if (error instanceof ConflictException) throw error;
-        throw error;
-      }
-    }
-    const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: invite.guildId } });
-    const members = await this.prisma.member.findMany({ where: { guildId: invite.guildId }, select: { userId: true } });
-    await this.publishMembership(members.map((m) => m.userId));
-    return this.shapeCollective(guild);
+  async Direct_removeMember(collectiveId: string, targetUserId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const gid = parseId(collectiveId, 'collectiveId');  
+    const target = await this.targetUser(targetUserId, 'userId');  
+    const guild = await this.prisma.guild.findUnique({ where: { guildId: gid } });  
+    if (!guild) throw new NotFoundException('Collective not found');  
+    if (guild.ownerId !== uid) throw new ForbiddenException('Only the owner can remove members');  
+    if (target === uid) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');  
+    
+    const existing = await this.prisma.member.findUnique({  
+      where: { guildId_userId: { guildId: gid, userId: target } },  
+    });  
+    if (!existing) throw new NotFoundException('User is not a member of this collective');  
+    
+    await this.prisma.$transaction([  
+      this.prisma.member.delete({ where: { guildId_userId: { guildId: gid, userId: target } } }),  
+      this.prisma.guild.update({ where: { guildId: gid }, data: { memberCount: { decrement: 1 } } }),  
+    ]);  
+    
+    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+    await this.publishMembership([target, ...members.map((m) => m.userId)]);  
+    return { ok: true };  
+  }
+
+
+
+async joinByInvite(token: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });  
+    if (!invite) throw new NotFoundException('This invite code is not valid');  
+  
+    // (b) expired invites are dead — clean them up and reject  
+    if (invite.expiresAt && invite.expiresAt < new Date()) {  
+      await this.prisma.invite.delete({ where: { code: invite.code } }).catch(() => {});  
+      throw new ForbiddenException('This invite code has expired');  
+    }  
+  
+    // (a) banned users can never join this collective, even with a fresh code  
+    const banned = await this.prisma.guildBan.findUnique({  
+      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },  
+      select: { guildId: true },  
+    });  
+    if (banned) throw new ForbiddenException('You are banned from this collective');  
+  
+    const existing = await this.prisma.member.findUnique({  
+      where: { guildId_userId: { guildId: invite.guildId, userId: uid } },  
+    });  
+    if (!existing) {  
+      try {  
+        await this.prisma.$transaction(async (tx) => {  
+          // (c) consume the invite atomically — only succeeds if still unused.  
+          // If two requests race, one gets count=0 and fails.  
+          const consumed = await tx.invite.updateMany({  
+            where: { code: invite.code, usedAt: null },  
+            data: { usedAt: new Date() },  
+          });  
+          if (consumed.count !== 1) {  
+            throw new ConflictException('This invite code has already been used');  
+          }  
+          const guild = await tx.guild.updateMany({  
+            where: { guildId: invite.guildId, memberCount: { lt: 20 } },  
+            data: { memberCount: { increment: 1 } },  
+          });  
+          if (guild.count !== 1) {  
+            const full = await tx.guild.findUniqueOrThrow({ where: { guildId: invite.guildId }, select: { name: true } });  
+            throw new ConflictException(`${full.name} is full`);  
+          }  
+          await tx.member.create({ data: { guildId: invite.guildId, userId: uid } });  
+        });  
+      } catch (error) {  
+        if (error instanceof ConflictException) throw error;  
+        // concurrent join via another code — treat as already a member  
+        if ((error as { code?: string })?.code === 'P2002') {  
+          throw new ConflictException('Already a member');  
+        }  
+        throw error;  
+      }  
+    }  
+    const guild = await this.prisma.guild.findUniqueOrThrow({ where: { guildId: invite.guildId } });  
+    const members = await this.prisma.member.findMany({ where: { guildId: invite.guildId }, select: { userId: true } });  
+    await this.publishMembership(members.map((m) => m.userId));  
+    return this.shapeCollective(guild);  
   }
 
   // ---------- messages ----------
@@ -443,27 +510,39 @@ export class ChatService {
     return resolved;
   }
 
-  async getRoomMessages(roomId: string, userTagId: string, limit = 50, before?: string) {
-    const uid = await this.uid(userTagId);
-    const cid = parseId(roomId, 'roomId');
-    const beforeId = before ? parseId(before, 'before') : undefined;
-    const resolved = await this.assertCanReadChannel(cid, uid);
-    const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
-    const messages = await this.prisma.message.findMany({
-      where: {
-        ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
-        ...(beforeId !== undefined ? { messageId: { lt: beforeId } } : {}),
-      },
-      orderBy: { messageId: 'desc' },
-      take: take + 1,
-      include: this.messageInclude,
-    });
-    const hasMore = messages.length > take;
-    return {
-      items: messages.slice(0, take).reverse().map(shapeMessage),
-      hasMore,
-    };
-  }
+  async getRoomMessages(roomId: string, userTagId: string, limit = 50, before?: string) {  
+    const uid = await this.uid(userTagId);  
+    const cid = parseId(roomId, 'roomId');  
+    const beforeId = before ? parseId(before, 'before') : undefined;  
+    const resolved = await this.assertCanReadChannel(cid, uid);  
+    const take = Math.min(Math.max(Number(limit) || 50, 1), 100);  
+  
+    // owner-muted members: their messages are hidden from everyone in this collective  
+    let hiddenIds: bigint[] = [];  
+    if (resolved.kind === 'guild') {  
+      const muted = await this.prisma.member.findMany({  
+        where: { guildId: resolved.channel.guildId, muted: true },  
+        select: { userId: true },  
+      });  
+      hiddenIds = muted.map(m => m.userId);  
+    }  
+  
+    const messages = await this.prisma.message.findMany({  
+      where: {  
+        ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),  
+        ...(beforeId !== undefined ? { messageId: { lt: beforeId } } : {}),  
+        ...(hiddenIds.length ? { authorId: { notIn: hiddenIds } } : {}),  
+      },  
+      orderBy: { messageId: 'desc' },  
+      take: take + 1,  
+      include: this.messageInclude,  
+    });  
+    const hasMore = messages.length > take;  
+    return {  
+      items: messages.slice(0, take).reverse().map(shapeMessage),  
+      hasMore,  
+    };  
+  }  
 
   /** Guild channels only (used by the roster endpoint). */
   private async assertGuildChannel(channelId: bigint, userId: bigint) {
@@ -487,6 +566,13 @@ export class ChatService {
     if (text.length > 4000) throw new BadRequestException('Message too long');
     if (files.length > 5) throw new BadRequestException('A message can contain at most 5 files');
     const resolved = await this.assertCanReadChannel(cid, uid);
+    if (resolved.kind === 'guild') {  
+      const member = await this.prisma.member.findUnique({  
+        where: { guildId_userId: { guildId: resolved.channel.guildId, userId: uid } },  
+        select: { muted: true },  
+      });  
+      if (member?.muted) throw new ForbiddenException('You are muted in this collective');  
+    }  
     const replyId = replyToId ? parseId(replyToId, 'replyToId') : undefined;
     if (replyId) {
       const original = await this.prisma.message.findUnique({ where: { messageId: replyId }, select: { channelId: true, dmChannelId: true } });
@@ -545,23 +631,29 @@ export class ChatService {
     return shapeMessage(updated);
   }
 
-  async deleteMessage(messageId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const mid = parseId(messageId, 'messageId');
-
-    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
-    if (!message) throw new NotFoundException('Message not found');
-    if (message.authorId !== uid) throw new ForbiddenException('You can only delete your own messages');
-
-    await this.prisma.message.delete({ where: { messageId: mid } });
-    const messageChannelId = message.channelId ?? message.dmChannelId;
-    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
-      channel_id: String(messageChannelId),
-      message_id: String(mid),
-      type: 'MESSAGE_DELETE',
-      timestamp: new Date().toISOString(),
-    });
-    return { ok: true };
+  async deleteMessage(messageId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const mid = parseId(messageId, 'messageId');  
+  
+    const message = await this.prisma.message.findUnique({  
+      where: { messageId: mid },  
+      include: { files: true },  
+    });  
+    if (!message) throw new NotFoundException('Message not found');  
+    if (message.authorId !== uid) throw new ForbiddenException('You can only delete your own messages');  
+  
+    await this.prisma.message.delete({ where: { messageId: mid } });  
+    // remove the blobs from disk — File rows are cascade-deleted, files are not  
+    for (const f of message.files) await unlink(f.path).catch(() => {});  
+  
+    const messageChannelId = message.channelId ?? message.dmChannelId;  
+    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {  
+      channel_id: String(messageChannelId),  
+      message_id: String(mid),  
+      type: 'MESSAGE_DELETE',  
+      timestamp: new Date().toISOString(),  
+    });  
+    return { ok: true };  
   }
 
   private validateUpload(file: Express.Multer.File) {
@@ -626,19 +718,20 @@ export class ChatService {
       orderBy: { joinedAt: 'asc' },
     });
     const statuses = await this.presenceReader.statuses(members.map((m) => m.userId));
-    return members.map((m) => ({
-      id: s(m.userId),
-      userId: s(m.userId),
-      username: m.user.username,
-      name: m.user.username,
-      nickname: m.nickname,
-      avatarUrl: m.user.avatarUrl,
-      roleTitle: m.user.roleTitle,
-      currentActivity: m.user.currentActivity,
-      status: statuses.get(String(m.userId)) ?? 'offline',
-      inVoice: m.voiceChannelId != null,
-      voiceChannelId: s(m.voiceChannelId),
-    }));
+        return members.map((m) => ({  
+      id: s(m.userId),  
+      userId: s(m.userId),  
+      username: m.user.username,  
+      name: m.user.username,  
+      nickname: m.nickname,  
+      avatarUrl: m.user.avatarUrl,  
+      roleTitle: m.user.roleTitle,  
+      currentActivity: m.user.currentActivity,  
+      status: statuses.get(String(m.userId)) ?? 'offline',  
+      inVoice: m.voiceChannelId != null,  
+      voiceChannelId: s(m.voiceChannelId),  
+      muted: m.muted,  
+    }));  
   }
 
   async setPresence(userTagId: string, status: string) {
