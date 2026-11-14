@@ -1,6 +1,6 @@
 import type { Collective, Contact, DmPage, Member, Message, MessagePage, Ok, Reaction, Room, User } from './types';
-export const API_URL: string = "http://localhost:3010"; // import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-// export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+// export const API_URL: string = "http://localhost:3010"; // import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 // the team's login writes the tag here; the chat only reads it (ADR 0002)
 export const TAG_KEY = 'chatsystem.user-tag-id';
 

@@ -163,8 +163,12 @@ export class AppController {
     const result = await this.chat.getFile(id, tag);
     response.setHeader('Content-Type', result.type);
     response.setHeader('Content-Disposition', `inline; filename="${result.name.replace(/"/g, '')}"`);
-    return response.sendFile(result.path);
-  }
+    return response.sendFile(result.path, (err) => {  
+      if (err && !response.headersSent) {  
+          response.status(404).json({ message: 'file not found on disk' });  
+      }  
+    });  
+}  
 
   // ---- voice ----
   @Post('channels/:id/join-voice')

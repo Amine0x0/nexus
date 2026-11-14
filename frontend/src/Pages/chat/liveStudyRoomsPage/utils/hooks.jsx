@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { allowedFile, revokePreviews, MAX_FILES, MAX_SIZE } from '../utils/chatUtils';  
+import { chatApi } from '../api/chatApi';
+import { allowedFile, revokePreviews, isImage, MAX_FILES, MAX_SIZE } from '../utils/chatUtils';
 export { useCopy, useAttachments, useClickOutside, useFileUrl };
 
 
@@ -48,15 +49,15 @@ const useClickOutside = (ref, onOutside, active) => {
     }, [active]);
 }
 
-const useFileUrl = attachment => {
-    const [blobUrl, setBlobUrl] = useState(null);
-    useEffect(() => {
-        let active = true;
-        let objectUrl = null;
-        chatApi.getFile(url)
-            .then(blob => { if (active) { objectUrl = URL.createObjectURL(blob); setBlobUrl(objectUrl); } })
-            .catch(() => { /* a file that fails to load just shows no preview */ });
-        return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-    }, [url]);
-    return blobUrl;
-}
+const useFileUrl = url => {                 // rename param: callers pass a URL string (stage.jsx:84)  
+    const [blobUrl, setBlobUrl] = useState(null);  
+    useEffect(() => {  
+        let active = true;  
+        let objectUrl = null;  
+        chatApi.getFile(url)  
+            .then(blob => { if (active) { objectUrl = URL.createObjectURL(blob); setBlobUrl(objectUrl); } })  
+            .catch(() => { /* a file that fails to load just shows no preview */ });  
+        return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };  
+    }, [url]);  
+    return blobUrl;  
+}  

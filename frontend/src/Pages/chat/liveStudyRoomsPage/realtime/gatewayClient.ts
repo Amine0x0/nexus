@@ -1,6 +1,6 @@
 import type { Presence } from '../api/types';
 
-// export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? 'ws://localhost:3001/gateway';
+// export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? 'ws://localhost:3011/gateway';
 // Relative by default: socketUrl() resolves it against the page origin, giving
 // ws(s)://<gateway host>/gateway. Hardcoding ws://localhost:3011 would make the
 // browser dial a port the gateway never publishes.
