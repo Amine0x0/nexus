@@ -2,6 +2,7 @@ import AuthBranding from './components/AuthBranding';
 import AuthCard from './components/AuthCard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ThemeToggle } from '../../theme/ThemeToggle';
 
 export default function AuthPage() {
   const { t } = useTranslation();
@@ -10,6 +11,9 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col bg-bg-main">
       <main className="relative flex-1 w-full px-gutter-desktop pt-space-md">
+        <div className="absolute right-gutter-desktop top-space-md z-10">
+          <ThemeToggle />
+        </div>
         <div className="relative w-full rounded-2xl overflow-hidden border border-outline bg-surface-container-lowest">
           <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[calc(100vh-7.5rem)]">
             <AuthBranding />

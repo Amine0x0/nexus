@@ -133,15 +133,15 @@ export default function NoteEditorPanel({
     <div className="note-editor flex h-full min-h-0 w-full flex-col gap-3">
       <style>{EDITOR_CSS}</style>
 
-      <div className="flex shrink-0 items-center justify-between">
-        <div>
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h2 className="truncate text-base font-semibold text-text-main">{activeNote.name}</h2>
           <p className="mt-0.5 font-mono text-[11px] text-text-muted">
             {rawMarkdown.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} {t('notes.words', 'words')} &nbsp;·&nbsp; Markdown
           </p>
         </div>
 
-        <div className="flex items-center rounded-lg border border-outline bg-surface-container-lowest p-0.5">
+        <div className="flex w-fit items-center rounded-lg border border-outline bg-surface-container-lowest p-0.5">
           {(["raw", "split", "preview"] as ViewMode[]).map((mode) => (
             <button
               key={mode}
@@ -159,7 +159,7 @@ export default function NoteEditorPanel({
       </div>
 
       {viewMode !== "preview" && (
-        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-outline bg-surface-container-lowest px-2 py-1.5">
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-lg border border-outline bg-surface-container-lowest px-2 py-1.5">
           {tools.map((tool) => (
             <button
               key={tool.title}
@@ -174,10 +174,10 @@ export default function NoteEditorPanel({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row">
         {(viewMode === "raw" || viewMode === "split") && (
           <div 
-            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-bg-surface p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
+            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-bg-surface p-3 sm:p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-full lg:w-1/2" : "w-full"}`}
           >
             <div className="h-full w-full">
               <textarea
@@ -195,7 +195,7 @@ export default function NoteEditorPanel({
           </div>
         )}
         {(viewMode === "preview" || viewMode === "split") && (
-          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-surface-container-lowest p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
+          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-surface-container-lowest p-3 sm:p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-full lg:w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
               <EditorContent editor={editor} />
             </div>

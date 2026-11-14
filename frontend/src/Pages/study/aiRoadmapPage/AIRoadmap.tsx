@@ -174,6 +174,7 @@ export function MyAiRoadmap() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<'roadmaps' | 'canvas' | 'generator'>('canvas');
 
   useEffect(() => {
     if (!user?.userTagId) {
@@ -217,6 +218,7 @@ export function MyAiRoadmap() {
       const selected = await getRoadmap(roadmap.id);
       setSelectedRoadmap(selected);
       setGoal(selected.goal);
+      setMobilePanel('canvas');
     } catch (loadError: unknown) {
       setError(loadError instanceof Error ? loadError.message : 'Failed to open roadmap');
     } finally {
@@ -228,6 +230,7 @@ export function MyAiRoadmap() {
     setSelectedRoadmap(null);
     setGoal('');
     setError(null);
+    setMobilePanel('generator');
   };
 
   const toggleNote = (id: string) => {
@@ -278,8 +281,29 @@ export function MyAiRoadmap() {
   };
 
   return (
-    <main className="flex h-full min-h-0 w-full gap-4 overflow-hidden bg-bg-main p-5 text-on-surface">
-      <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
+    <main className="flex h-full min-h-0 w-full flex-col gap-2 overflow-hidden bg-bg-main p-2 text-on-surface sm:gap-4 sm:p-5 lg:flex-row">
+      <nav className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-outline bg-bg-surface p-1 lg:hidden" aria-label={t('roadmap.workspaceNavigation', 'Roadmap workspace panels')}>
+        {([
+          ['roadmaps', t('roadmap.title', 'Roadmaps')],
+          ['canvas', t('roadmap.canvasPanel', 'Map')],
+          ['generator', t('roadmap.generatorPanel', 'Generate')],
+        ] as const).map(([panel, label]) => (
+          <button
+            key={panel}
+            type="button"
+            aria-pressed={mobilePanel === panel}
+            onClick={() => setMobilePanel(panel)}
+            className={`rounded-md px-2 py-2 text-xs font-medium transition-colors ${
+              mobilePanel === panel
+                ? 'bg-primary-container text-on-primary-container'
+                : 'text-text-muted hover:bg-surface-container-high'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <aside className={`min-h-0 w-full flex-1 shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface lg:flex lg:w-56 lg:flex-none ${mobilePanel === 'roadmaps' ? 'flex' : 'hidden'}`}>
         <div className="flex h-12 items-center justify-between border-b border-outline px-3">
           <h1 className="text-sm font-semibold text-text-main">{t('roadmap.title', 'Roadmaps')}</h1>
           <button
@@ -315,7 +339,7 @@ export function MyAiRoadmap() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
+      <section className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface ${mobilePanel === 'canvas' ? 'flex' : 'hidden'} lg:flex`}>
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-outline px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-medium text-on-surface">
@@ -355,7 +379,7 @@ export function MyAiRoadmap() {
         </div>
       </section>
 
-      <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
+      <aside className={`min-h-0 w-full flex-1 shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface lg:flex lg:w-[300px] lg:flex-none ${mobilePanel === 'generator' ? 'flex' : 'hidden'}`}>
         <form onSubmit={handleGenerate} className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-outline p-3">
             <label htmlFor="roadmap-goal" className="text-xs font-medium text-on-surface-variant">

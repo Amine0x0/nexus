@@ -128,6 +128,7 @@ export function DashboardLayout() {
           >
             <Outlet context={{
               isNotesCopilotOpen,
+              onToggleNotesCopilot: () => setIsNotesCopilotOpen((prev) => !prev),
               onCloseNotesCopilot: () => setIsNotesCopilotOpen(false),
             }} />
           </div>

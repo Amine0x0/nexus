@@ -5,6 +5,7 @@ import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from 
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
 import { applyTheme, getStoredTheme } from '../../../theme';
+import { ThemeToggle } from '../../../theme/ThemeToggle';
 
 interface SearchItem {
     title: string;
@@ -763,6 +764,7 @@ export function MyNavbar({
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
                 {/* Language Switcher Dropdown */}
                 <LanguageSelectorDropdown userTagId={user?.userTagId} />
+                <ThemeToggle />
 
                 <button
                     aria-controls={copilotControlsId}

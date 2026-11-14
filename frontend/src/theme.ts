@@ -18,6 +18,7 @@ export function applyTheme(theme: unknown, persist = true): AppTheme {
 
   if (persist) {
     window.localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
+    window.dispatchEvent(new CustomEvent('nexus:theme-changed', { detail: { theme: normalizedTheme } }));
   }
 
   return normalizedTheme;
