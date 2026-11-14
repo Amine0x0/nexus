@@ -1231,7 +1231,7 @@ class ChatService {
                 guildId: gid
             }
         });
-        const channel1 = await this.prisma.channel.create({
+        const channel = await this.prisma.channel.create({
             data: {
                 guildId: gid,
                 name: name.toLowerCase().replace(/\s+/g, '-'),
@@ -1244,10 +1244,10 @@ class ChatService {
         });
         await this.publishMembershipForGuild(gid);
         return {
-            id: s(channel1.channelId),
+            id: s(channel.channelId),
             collectiveId: s(gid),
-            name: channel1.name,
-            topic: channel1.topic ?? '',
+            name: channel.name,
+            topic: channel.topic ?? '',
             type: 'TEXT'
         };
     }
@@ -1895,7 +1895,7 @@ class ChatService {
                 message: true
             }
         });
-        if (!file) throw new _nestjs_common__rspack_import_1.NotFoundException('File not found');
+        if (!file || !file.message) throw new _nestjs_common__rspack_import_1.NotFoundException('File not found');
         await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId, uid);
         return file;
     }
@@ -1950,10 +1950,10 @@ class ChatService {
     async getRoomMembers(roomId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
-        const channel1 = await this.assertGuildChannel(cid, uid);
+        const channel = await this.assertGuildChannel(cid, uid);
         const members = await this.prisma.member.findMany({
             where: {
-                guildId: channel1.guildId
+                guildId: channel.guildId
             },
             include: {
                 user: {
@@ -2162,11 +2162,11 @@ class ChatService {
         });
         if (last) await this.prisma.directChannelMember.updateMany({
             where: {
-                channelId: channel.id,
+                channelId: dm.channelId,
                 userId: uid
             },
             data: {
-                lastReadMessageId: lastMessage.id
+                lastReadMessageId: last.messageId
             }
         });
         return {
@@ -2319,17 +2319,17 @@ class ChatService {
     async joinVoice(channelId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel1 = await this.prisma.channel.findUnique({
+        const channel = await this.prisma.channel.findUnique({
             where: {
                 channelId: cid
             }
         });
-        if (!channel1 || channel1.type !== 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Not a voice channel');
-        await this.assertMember(channel1.guildId, uid);
+        if (!channel || channel.type !== 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Not a voice channel');
+        await this.assertMember(channel.guildId, uid);
         await this.prisma.member.update({
             where: {
                 guildId_userId: {
-                    guildId: channel1.guildId,
+                    guildId: channel.guildId,
                     userId: uid
                 }
             },
@@ -2337,10 +2337,10 @@ class ChatService {
                 voiceChannelId: cid
             }
         });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel1.guildId}`, {
+        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
             user_id: String(uid),
             channel_id: String(cid),
-            guild_id: String(channel1.guildId),
+            guild_id: String(channel.guildId),
             action: 'join',
             self_mute: false,
             self_deaf: false
@@ -2353,15 +2353,15 @@ class ChatService {
     async leaveVoice(channelId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel1 = await this.prisma.channel.findUnique({
+        const channel = await this.prisma.channel.findUnique({
             where: {
                 channelId: cid
             }
         });
-        if (!channel1) throw new _nestjs_common__rspack_import_1.NotFoundException('Channel not found');
+        if (!channel) throw new _nestjs_common__rspack_import_1.NotFoundException('Channel not found');
         await this.prisma.member.updateMany({
             where: {
-                guildId: channel1.guildId,
+                guildId: channel.guildId,
                 userId: uid,
                 voiceChannelId: cid
             },
@@ -2369,10 +2369,10 @@ class ChatService {
                 voiceChannelId: null
             }
         });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel1.guildId}`, {
+        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
             user_id: String(uid),
             channel_id: String(cid),
-            guild_id: String(channel1.guildId),
+            guild_id: String(channel.guildId),
             action: 'leave',
             self_mute: false,
             self_deaf: false

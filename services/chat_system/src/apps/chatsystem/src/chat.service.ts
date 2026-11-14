@@ -673,14 +673,14 @@ async joinByInvite(token: string, userTagId: string) {
     return { name: file.originalname, size: file.size, type, path: join(this.uploadDir, id) };
   }
 
-  async getFile(fileId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const id = parseId(fileId, 'fileId');
-    const file = await this.prisma.file.findUnique({ where: { fileId: id }, include: { message: true } });
-    if (!file) throw new NotFoundException('File not found');
-    await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId!, uid);
-    return file;
-  }
+  async getFile(fileId: string, userTagId: string) {  
+    const uid = await this.uid(userTagId);  
+    const id = parseId(fileId, 'fileId');  
+    const file = await this.prisma.file.findUnique({ where: { fileId: id }, include: { message: true } });  
+    if (!file || !file.message) throw new NotFoundException('File not found');  
+    await this.assertCanReadChannel(file.message.channelId ?? file.message.dmChannelId!, uid);  
+    return file;  
+}  
 
   async toggleReaction(messageId: string, userTagId: string, emoji: string) {
     const uid = await this.uid(userTagId);
@@ -834,11 +834,11 @@ async joinByInvite(token: string, userTagId: string) {
     const dm = await this.prisma.directChannel.findUnique({ where: { userA_userB: { userA: lo, userB: hi } } });
     if (!dm) return { ok: true };
     const last = await this.prisma.message.findFirst({ where: { dmChannelId: dm.channelId }, orderBy: { messageId: 'desc' }, select: { messageId: true } });
-    if (last)
+    if (last)  
       await this.prisma.directChannelMember.updateMany({  
-      where: { channelId: channel.id, userId: uid },  
-      data: { lastReadMessageId: lastMessage.id },  
-});  
+        where: { channelId: dm.channelId, userId: uid },  
+        data: { lastReadMessageId: last.messageId },  
+      });  
     return { ok: true };
   }
 

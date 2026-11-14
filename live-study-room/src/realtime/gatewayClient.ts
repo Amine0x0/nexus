@@ -1,6 +1,6 @@
 import type { Presence } from '../api/types';
-export const GATEWAY_URL = 'ws://localhost:3011/gateway';  
-// export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? 'ws://localhost:3001/gateway';
+// export const GATEWAY_URL = 'ws://localhost:3011/gateway';  
+export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? '/gateway';
 // behind nginx the gateway shares the page's host: "/gateway" becomes ws(s)://<page host>/gateway
 export const socketUrl = (url: string) => new URL(url, location.href.replace(/^http/, 'ws')).href;
 
