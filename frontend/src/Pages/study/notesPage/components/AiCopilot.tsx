@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FileText, X, ChevronDown } from 'lucide-react';
 import { type CopilotResponse } from '../../../../types/study/copilot';
 import { sendCopilotMessage } from '../../../../api/study/AiCopilotApi';
@@ -32,6 +33,7 @@ export function AiCopilot({
   notesError,
   onClose,
 }: AiCopilotProps) {
+  const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [contextNoteIds, setContextNoteIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,7 +44,7 @@ export function AiCopilot({
     {
       id: 'welcome-message',
       sender: 'assistant',
-      content: "Hello, I'm Nexus. How can I help you?",
+      content: t('notes.copilot.welcome', "Hello, I'm Nexus. How can I help you?"),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -129,13 +131,17 @@ export function AiCopilot({
               <img alt="NexusCampus logo" className="h-full w-full object-contain" src="/logoNexus.png" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-slate-100 tracking-tight">Nexus Copilot</h2>
-              <p className="text-[11px] text-slate-400">Context: {activeNoteId || 'Global'}</p>
+              <h2 className="text-sm font-semibold text-slate-100 tracking-tight">
+                {t('notes.copilot.title', 'Nexus Copilot')}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {t('notes.copilot.context', 'Context:')} {activeNoteId || 'Global'}
+              </p>
             </div>
           </div>
           {onClose && (
             <button
-              aria-label="Close Copilot"
+              aria-label={t('notes.copilot.close', 'Close Copilot')}
               className="ml-auto shrink-0 p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
               onClick={onClose}
               type="button"
@@ -202,8 +208,8 @@ export function AiCopilot({
                         )}
                       </p>
                     ) : isLoading ? (
-                      <div aria-label="Nexus is thinking" className="flex items-center gap-2 text-xs text-slate-300" role="status">
-                        <span>Thinking</span>
+                      <div aria-label={t('notes.copilot.thinkingStatus', 'Nexus is thinking')} className="flex items-center gap-2 text-xs text-slate-300" role="status">
+                        <span>{t('notes.copilot.thinking', 'Thinking')}</span>
                         <span className="flex items-center gap-1">
                           <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400" />
                           <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:120ms]" />
@@ -211,7 +217,7 @@ export function AiCopilot({
                         </span>
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-400">No response received.</p>
+                      <p className="text-xs text-slate-400">{t('notes.copilot.noResponse', 'No response received.')}</p>
                     )}
 
                     {msg.partitions?.map((part, idx) => (
@@ -242,8 +248,8 @@ export function AiCopilot({
         ))}
 
         {isLoading && messages[messages.length - 1]?.sender !== 'assistant' && (
-          <div aria-label="Nexus is thinking" className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/40 p-3 w-fit" role="status">
-            <span>Thinking</span>
+          <div aria-label={t('notes.copilot.thinkingStatus', 'Nexus is thinking')} className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/40 p-3 w-fit" role="status">
+            <span>{t('notes.copilot.thinking', 'Thinking')}</span>
             <span className="flex items-center gap-1">
               <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400" />
               <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:120ms]" />
@@ -254,7 +260,7 @@ export function AiCopilot({
 
         {error && (
           <div className="text-xs text-red-400 bg-red-950/30 p-3">
-            Error: {error}
+            {t('common.error', 'Error')}: {error}
           </div>
         )}
       </div>
@@ -267,9 +273,9 @@ export function AiCopilot({
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="min-w-0 flex-1 flex items-center justify-between bg-[#141927] px-3 py-1.5 text-[11px] text-slate-400 hover:bg-slate-800 transition-colors outline-none"
+                className="min-w-0 flex-1 flex items-center justify-between bg-[#141927] px-3 py-1.5 text-[11px] text-slate-400 hover:bg-slate-800 transition-colors outline-none cursor-pointer"
               >
-                <span className="truncate">Reference a note...</span>
+                <span className="truncate">{t('notes.copilot.referenceNote', 'Reference a note...')}</span>
                 <ChevronDown size={13} className={`text-slate-500 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
@@ -278,7 +284,7 @@ export function AiCopilot({
               <div className="absolute bottom-full mb-1 left-5 right-0 max-h-48 overflow-y-auto bg-[#141927] shadow-xl z-50 p-1 space-y-0.5 scrollbar-none">
                 {notesLoading ? (
                   <div className="px-3 py-2 text-[11px] text-slate-500 text-center">
-                    Loading notes...
+                    {t('notes.copilot.loadingNotes', 'Loading notes...')}
                   </div>
                 ) : notesError ? (
                   <div className="px-3 py-2 text-[11px] text-red-300 text-center">
@@ -286,7 +292,7 @@ export function AiCopilot({
                   </div>
                 ) : availableNotes.length === 0 ? (
                   <div className="px-3 py-2 text-[11px] text-slate-500 text-center font-mono">
-                    No notes available
+                    {t('notes.copilot.noNotesAvailable', 'No notes available')}
                   </div>
                 ) : (
                   availableNotes.map((note) => (
@@ -297,7 +303,7 @@ export function AiCopilot({
                         setContextNoteIds((current) => [...current, note.id]);
                         setIsDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 text-[11px] text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-200 transition-colors truncate flex items-center gap-2"
+                      className="w-full text-left px-3 py-2 text-[11px] text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-200 transition-colors truncate flex items-center gap-2 cursor-pointer"
                     >
                       <FileText size={11} className="text-slate-500 shrink-0" />
                       <span className="truncate">{note.name}</span>
@@ -316,7 +322,7 @@ export function AiCopilot({
                   <button
                     type="button"
                     onClick={() => setContextNoteIds((current) => current.filter((id) => id !== note.id))}
-                    className="text-indigo-300 hover:text-white"
+                    className="text-indigo-300 hover:text-white cursor-pointer"
                     aria-label={`Remove ${note.name} from context`}
                   >
                     <X size={11} />
@@ -334,7 +340,7 @@ export function AiCopilot({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Copilot anything..."
+            placeholder={t('notes.copilot.askPlaceholder', 'Ask Copilot anything...')}
             className="flex-1 bg-transparent text-xs text-slate-100 placeholder:text-slate-500 outline-none px-1 resize-none max-h-40 overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed"
             disabled={isLoading}
           />

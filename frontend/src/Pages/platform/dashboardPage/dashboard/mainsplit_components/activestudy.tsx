@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import type { SeedUserStat, SeedActiveTrack } from "../../../../../api/platform/api";
 
 interface ActiveStudyProps {
@@ -18,6 +19,7 @@ export function Active_study({
     metrics,
 }: ActiveStudyProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     const totalTasks = metrics?.totalTasks ?? (userStats?.completed_tasks_count ? userStats.completed_tasks_count + 2 : 0);
     const completedTasks = metrics?.completedTasks ?? userStats?.completed_tasks_count ?? 0;
@@ -39,17 +41,17 @@ export function Active_study({
                     </div>
                     <div>
                         <h2 className="font-headline-md text-headline-md text-text-main">
-                            Study Workspace
+                            {t('dashboard.activeStudy.title', 'Study Workspace')}
                         </h2>
                         <span className="font-body-sm text-body-sm text-text-muted">
-                            {totalNotes} {totalNotes === 1 ? 'Note / Document' : 'Notes & Documents'} in Knowledge Base
+                            {totalNotes} {totalNotes === 1 ? t('dashboard.activeStudy.docSingular', 'Note / Document') : t('dashboard.activeStudy.docPlural', 'Notes & Documents')} {t('dashboard.activeStudy.inKnowledgeBase', 'in Knowledge Base')}
                         </span>
                     </div>
                 </div>
                 <button
                     onClick={() => navigate('/notes')}
                     className="p-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-text-muted hover:text-text-main transition-colors cursor-pointer"
-                    title="Open Notes & AI Studio"
+                    title={t('nav.notes', 'Notes & AI Studio')}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">open_in_new</span>
@@ -89,18 +91,18 @@ export function Active_study({
                                 {progressPct}%
                             </span>
                             <span className="font-label-sm text-label-sm text-text-muted mt-1 uppercase tracking-wider">
-                                Completed
+                                {t('dashboard.metrics.tasksDone', 'Completed')}
                             </span>
                         </div>
                     </div>
                     <div className="mt-space-sm flex items-center gap-space-md text-center font-code-sm text-code-sm">
                         <div>
-                            <span className="text-text-muted block">Tasks Done</span>
+                            <span className="text-text-muted block">{t('dashboard.metrics.tasksDone', 'Completed')}</span>
                             <span className="text-text-main font-semibold">{completedTasks} / {totalTasks}</span>
                         </div>
                         <div className="w-px h-6 bg-surface-container-highest"></div>
                         <div>
-                            <span className="text-text-muted block">Saved Notes</span>
+                            <span className="text-text-muted block">{t('dashboard.metrics.saved', 'Saved')} {t('dashboard.metrics.notes', 'Notes')}</span>
                             <span className="text-primary font-semibold">{totalNotes}</span>
                         </div>
                     </div>
@@ -112,42 +114,42 @@ export function Active_study({
                         <div className="p-space-md rounded-xl bg-surface-container-high/60 flex flex-col gap-space-xs">
                             <div className="flex items-center justify-between">
                                 <span className="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">
-                                    Recent Note
+                                    {t('dashboard.activeStudy.recentNote', 'Recent Note')}
                                 </span>
                                 <span className="font-code-sm text-code-sm px-2 py-0.5 rounded bg-surface-container text-secondary">
-                                    {activeNote.type || 'Document'}
+                                    {activeNote.type || t('dashboard.activeStudy.document', 'Document')}
                                 </span>
                             </div>
                             <h3 className="font-headline-sm text-headline-sm text-text-main truncate">
                                 {activeNote.name}
                             </h3>
                             <p className="font-body-sm text-body-sm text-text-muted line-clamp-2">
-                                {activeNote.content ? activeNote.content.replace(/[#*`_]/g, '').slice(0, 120) : 'Interactive notes and study documentation.'}
+                                {activeNote.content ? activeNote.content.replace(/[#*`_]/g, '').slice(0, 120) : t('dashboard.activeStudy.defaultDocDesc', 'Interactive notes and study documentation.')}
                             </p>
                             <div className="flex items-center justify-between pt-space-xs mt-1">
                                 <span className="font-code-sm text-code-sm text-text-muted">
-                                    Available in Notes Studio
+                                    {t('dashboard.activeStudy.availableInNotes', 'Available in Notes Studio')}
                                 </span>
                                 <button
                                     onClick={() => navigate('/notes')}
                                     className="px-3 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm hover:brightness-110 transition-all font-semibold cursor-pointer"
                                     type="button"
                                 >
-                                    Open Note
+                                    {t('dashboard.activeStudy.openNote', 'Open Note')}
                                 </button>
                             </div>
                         </div>
                     ) : (
                         <div className="p-space-md rounded-xl bg-surface-container-high/60 flex flex-col items-center justify-center text-center gap-2 py-8">
                             <span className="material-symbols-outlined text-headline-lg text-text-muted">note_add</span>
-                            <p className="font-body-md text-body-md text-text-main">No study notes yet</p>
-                            <p className="font-body-sm text-body-sm text-text-muted">Create your first study note to organize your learning.</p>
+                            <p className="font-body-md text-body-md text-text-main"> {t('dashboard.metrics.nostudyet', 'No study notes yet')}</p>
+                            <p className="font-body-sm text-body-sm text-text-muted">{t('dashboard.metrics.createfirsttask', 'Create your first study note to organize your learning.')}</p>
                             <button
                                 onClick={() => navigate('/notes')}
                                 className="mt-2 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:brightness-110 transition-all font-semibold cursor-pointer"
                                 type="button"
                             >
-                                Go to Notes & AI Studio
+                                {t('dashboard.activeStudy.goToNotes', 'Go to Notes & AI Studio')}
                             </button>
                         </div>
                     )}

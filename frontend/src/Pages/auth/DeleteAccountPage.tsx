@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { confirmAccountDeletion } from "../../api/auth/gdprApi";
 
 type Status = "confirm" | "pending" | "success" | "error";
@@ -8,6 +9,7 @@ type Status = "confirm" | "pending" | "success" | "error";
 // send to the server, so it stays out of nginx logs and Referer headers and
 // a mail scanner that pre-fetches the link cannot consume the token.
 export default function DeleteAccountPage() {
+  const { t } = useTranslation();
   const { hash } = useLocation();
   const [status, setStatus] = useState<Status>("confirm");
   const [message, setMessage] = useState("");
@@ -29,16 +31,16 @@ export default function DeleteAccountPage() {
       )?.response?.data?.message;
       setMessage(
         serverMessage ||
-          "This link is invalid or has expired. Request a new one.",
+          t("auth.deleteAccount.errExpired", "This link is invalid or has expired. Request a new one."),
       );
     }
   };
 
   const heading = {
-    confirm: "Delete your account?",
-    pending: "Deleting your account…",
-    success: "Account deleted",
-    error: "Could not delete the account",
+    confirm: t("auth.deleteAccount.confirmTitle", "Delete your account?"),
+    pending: t("auth.deleteAccount.pendingTitle", "Deleting your account…"),
+    success: t("auth.deleteAccount.successTitle", "Account deleted"),
+    error: t("auth.deleteAccount.errorTitle", "Could not delete the account"),
   }[status];
   const icon = {
     confirm: "warning",
@@ -65,22 +67,19 @@ export default function DeleteAccountPage() {
 
         {status === "confirm" && !hasToken && (
           <p className="font-body-md text-body-md text-error">
-            This link is missing its token. Open the link from your email again.
+            {t("auth.deleteAccount.missingToken", "This link is missing its token. Open the link from your email again.")}
           </p>
         )}
 
         {status === "confirm" && hasToken && (
           <p className="font-body-md text-body-md text-text-muted">
-            This is your final confirmation. Deleting your account is permanent:
-            it removes your profile, linked sign-in methods, two-factor settings
-            and sessions, and cannot be undone. If you are not sure, close this
-            page and keep your account.
+            {t("auth.deleteAccount.confirmWarning", "This is your final confirmation. Deleting your account is permanent: it removes your profile, linked sign-in methods, two-factor settings and sessions, and cannot be undone. If you are not sure, close this page and keep your account.")}
           </p>
         )}
 
         {status === "pending" && (
           <p className="font-body-md text-body-md text-text-muted">
-            One moment while we confirm your request.
+            {t("auth.deleteAccount.pendingDesc", "One moment while we confirm your request.")}
           </p>
         )}
 
@@ -99,18 +98,18 @@ export default function DeleteAccountPage() {
             <button
               type="button"
               onClick={handleConfirm}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-on-error shadow-md transition-all hover:bg-error/90"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-on-error shadow-md transition-all hover:bg-error/90 cursor-pointer"
             >
               <span className="material-symbols-outlined text-base">
                 delete_forever
               </span>
-              Yes, delete my account
+              {t("auth.deleteAccount.yesDeleteBtn", "Yes, delete my account")}
             </button>
             <Link
               to="/"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 font-semibold text-text-muted transition-all hover:bg-white/5"
             >
-              Keep my account
+              {t("auth.deleteAccount.keepBtn", "Keep my account")}
             </Link>
           </div>
         )}
@@ -121,7 +120,7 @@ export default function DeleteAccountPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary/90"
           >
             <span className="material-symbols-outlined text-base">login</span>
-            Go to sign in
+            {t("auth.deleteAccount.goToSignIn", "Go to sign in")}
           </Link>
         )}
       </div>

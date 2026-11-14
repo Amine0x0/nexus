@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { resendVerification } from '../../../api/auth/emailApi';
 import { ErrorBanner } from './AuthCard';
 
@@ -10,6 +11,7 @@ type CheckInboxPanelProps = {
 
  
 export default function CheckInboxPanel({ email, reason = 'signup', onBackToSignIn }: CheckInboxPanelProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function CheckInboxPanel({ email, reason = 'signup', onBackToSign
       setNotice(message);
       setCountdown(60);
     } catch {
-      setError('Could not resend right now. Please try again in a moment.');
+      setError(t('auth.checkInbox.errResend', 'Could not resend right now. Please try again in a moment.'));
     } finally {
       setLoading(false);
     }
@@ -41,19 +43,19 @@ export default function CheckInboxPanel({ email, reason = 'signup', onBackToSign
       <div className="flex flex-col items-center gap-3 pt-2">
         <span className="material-symbols-outlined text-5xl text-primary">outgoing_mail</span>
         <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-          Check your inbox
+          {t('auth.checkInbox.title', 'Check your inbox')}
         </h2>
         <p className="font-body-md text-body-md text-text-muted">
           {reason === 'signin' ? (
             <>
-              Your email is not verified yet. Use the resend button below if you need a new
-              confirmation link for <span className="font-semibold text-text-main">{email}</span>.
+              {t('auth.checkInbox.notVerifiedDesc', 'Your email is not verified yet. Use the resend button below if you need a new confirmation link for')}{' '}
+              <span className="font-semibold text-text-main">{email}</span>.
             </>
           ) : (
             <>
-              We sent a confirmation link to{' '}
-              <span className="font-semibold text-text-main">{email}</span>. Click it to activate
-              your account, then sign in.
+              {t('auth.checkInbox.sentDesc', 'We sent a confirmation link to')}{' '}
+              <span className="font-semibold text-text-main">{email}</span>.{' '}
+              {t('auth.checkInbox.clickToActivate', 'Click it to activate your account, then sign in.')}
             </>
           )}
         </p>
@@ -80,19 +82,19 @@ export default function CheckInboxPanel({ email, reason = 'signup', onBackToSign
           </span>
           <span>
             {countdown > 0
-              ? `Resend in ${countdown}s`
+              ? `${t('auth.checkInbox.resendIn', 'Resend in')} ${countdown}s`
               : loading
-                ? 'Resending…'
-                : 'Resend verification email'}
+                ? t('auth.checkInbox.resending', 'Resending…')
+                : t('auth.checkInbox.resendBtn', 'Resend verification email')}
           </span>
         </button>
 
         <button
           type="button"
           onClick={onBackToSignIn}
-          className="text-text-muted hover:text-text-main text-sm font-medium transition-colors"
+          className="text-text-muted hover:text-text-main text-sm font-medium transition-colors cursor-pointer"
         >
-          Back to sign in
+          {t('auth.checkInbox.backToSignIn', 'Back to sign in')}
         </button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import axios from 'axios';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 import type { OAuthProvider } from './OAuthButtons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../context/auth/AuthContext';
 import TwoFactorVerifyForm from './TwoFactorVerifyForm';
 
@@ -37,6 +38,7 @@ const errorMapping: Record<string, string> = {
 };
 
 export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   // [fahd] refresh the session to publishes the new userTagId to chat,study.
   const { refresh } = useAuth();
@@ -61,10 +63,18 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   useEffect(() => {
     const errCode = searchParams.get('error');
     if (errCode) {
-      setError(errorMapping[errCode] || errorMapping.default);
+      const translatedMap: Record<string, string> = {
+        github_cancelled: t('auth.errors.githubCancelled', errorMapping.github_cancelled),
+        google_cancelled: t('auth.errors.googleCancelled', errorMapping.google_cancelled),
+        intra_cancelled: t('auth.errors.intraCancelled', errorMapping.intra_cancelled),
+        oauth_failed: t('auth.errors.oauth_failed', errorMapping.oauth_failed),
+        oauth_conflict: t('auth.errors.oauth_conflict', errorMapping.oauth_conflict),
+        default: t('auth.errors.default', errorMapping.default),
+      };
+      setError(translatedMap[errCode] || translatedMap.default);
       setSearchParams({}, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, t]);
 
   useEffect(() => {
     if (searchParams.get('2fa') === 'required') {
@@ -103,9 +113,9 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
           setLoading(false);
           return;
         }
-        setError(data?.message || 'SignIn Failed, Please try again');
+        setError(data?.message || t('auth.errors.signInFailed', 'SignIn Failed, Please try again'));
       } else {
-        setError('An unexpected Network error occurred');
+        setError(t('auth.errors.networkError', 'An unexpected Network error occurred'));
       }
       setLoading(false);
     }
@@ -130,9 +140,9 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const serverMessage = err.response?.data?.message;
-        setError(serverMessage || 'Registration Failed. Please try again.');
+        setError(serverMessage || t('auth.errors.regFailed', 'Registration Failed. Please try again.'));
       } else {
-        setError('An unexpected Network error occurred.');
+        setError(t('auth.errors.networkError', 'An unexpected Network error occurred.'));
       }
     } finally {
       setLoading(false);
@@ -166,7 +176,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
             <div className="relative flex items-center justify-center my-space-xs">
               <div className="w-full h-px bg-surface-container-highest"></div>
               <span className="absolute px-space-sm bg-surface-container text-text-muted font-label-sm text-label-sm uppercase tracking-wider">
-                Or developer credentials
+                {t('auth.orDeveloperCredentials', 'Or developer credentials')}
               </span>
             </div>
 

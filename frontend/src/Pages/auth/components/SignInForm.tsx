@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import type { SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,8 +8,8 @@ import { FieldError } from './CreateAccountForm';
 import { ErrorBanner } from './AuthCard';
 
 const schemaSignIn = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().email('auth.validation.email'),
+  password: z.string().min(8, 'auth.validation.password'),
 });
 
 type SignInFormProps = {
@@ -21,6 +22,7 @@ type SignInFormProps = {
 type SignInFormValues = z.infer<typeof schemaSignIn>;
 
 export default function SignInForm({ onSubmit, loading, error, initialValues }: SignInFormProps) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -51,7 +53,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="campus-id"
         >
-          <span>Campus Email / Developer ID</span>
+          <span>{t('auth.signInForm.campusEmailLabel', 'Campus Email / Developer ID')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
@@ -61,16 +63,16 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
             {...register('email')}
             autoComplete="username"
             className="auth-input"
-            placeholder="name@nexus.com or UID"
+            placeholder={t('auth.signInForm.campusEmailPlaceholder', 'name@nexus.com or UID')}
             type="text"
           />
         </div>
-        <FieldError message={errors.email?.message} />
+        <FieldError message={errors.email?.message && t(errors.email.message)} />
       </div>
       <div className="flex flex-col space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="font-label-md text-label-md text-text-main" htmlFor="master-pwd">
-            Master Password
+            {t('auth.signInForm.masterPasswordLabel', 'Master Password')}
           </label>
         </div>
         <div className="relative flex items-center">
@@ -95,14 +97,14 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
             </span>
           </button>
         </div>
-        <FieldError message={errors.password?.message} />
+        <FieldError message={errors.password?.message && t(errors.password.message)} />
       </div>
 
       <button className="auth-submit-button" id="submit-btn" type="submit" disabled={loading}>
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
           {loading ? 'progress_activity' : 'login'} {/* You can animate rotation if you want! */}
         </span>
-        <span id="btn-text">{loading ? 'Signing In...' : 'Sign In to Workspace'}</span>
+        <span id="btn-text">{loading ? t('auth.signInForm.loadingBtn', 'Signing In...') : t('auth.signInForm.submitBtn', 'Sign In to Workspace')}</span>
       </button>
     </form>
   );

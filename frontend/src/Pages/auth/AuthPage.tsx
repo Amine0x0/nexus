@@ -1,8 +1,10 @@
 import AuthBranding from './components/AuthBranding';
 import AuthCard from './components/AuthCard';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export default function AuthPage() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
 
   return (
@@ -17,11 +19,11 @@ export default function AuthPage() {
       </main>
       <footer className="text-center font-label-sm text-label-sm text-text-muted py-space-md">
         <a href="/privacy" className="hover:text-text-main transition-colors">
-          Privacy Policy
+          {t('auth.footer.privacy', 'Privacy Policy')}
         </a>
         <span className="mx-space-xs text-outline-variant">·</span>
         <a href="/terms" className="hover:text-text-main transition-colors">
-          Terms of Service
+          {t('auth.footer.terms', 'Terms of Service')}
         </a>
       </footer>
     </div>

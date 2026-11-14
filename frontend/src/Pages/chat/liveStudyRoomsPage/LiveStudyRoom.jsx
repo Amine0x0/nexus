@@ -26,27 +26,29 @@ import { ActionDialog, InviteDialog, MemberManagementModal } from './components/
 import {  
     StageHeader, MessageArea, Composer,  
 } from './components/stage.jsx';
-import { Roster, ProfileModal } from './components/roster.jsx';  
+import { Roster, ProfileModal } from './components/roster.jsx';
+import { useTranslation } from 'react-i18next';
 
 
 // ===== sign in =====
 
 // the team's login stores the tag; this form is for development (paste a seed tag)
 function AuthPanel({ error, onSubmit }) {
+    const { t } = useTranslation();
     const [userTagId, setUserTagId] = useState('');
     const submit = event => { event.preventDefault(); onSubmit(userTagId.trim()); };
     return <main className="grid min-h-full place-items-center bg-app p-4">
         <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-primary/15 bg-cont p-6 shadow-2xl">
             <p className="font-mono text-2xs font-semibold tracking-wider text-secondary uppercase">ChatSystem</p>
-            <h1 className="mt-1 text-xl font-bold text-text">Please sign in</h1>
-            <p className="mt-1 text-sm text-muted">Sign in to NexusCampus to use the chat.</p>
+            <h1 className="mt-1 text-xl font-bold text-text">{t('chat.auth.title', 'Please sign in')}</h1>
+            <p className="mt-1 text-sm text-muted">{t('chat.auth.subtitle', 'Sign in to NexusCampus to use the chat.')}</p>
             <label className="mt-5 block text-xs font-semibold text-muted">
-                User tag (development)
+                {t('chat.auth.userTag', 'User tag (development)')}
                 {/* the tag is a secret: never shown (ADR 0002) */}
-                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder="Paste your user tag" className={fieldInput} />
+                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder={t('chat.auth.placeholder', 'Paste your user tag')} className={fieldInput} />
             </label>
             {error && <p className="mt-2 text-xs text-on-danger">{error}</p>}
-            <Button type="submit" className="mt-5 w-full">Connect</Button>
+            <Button type="submit" className="mt-5 w-full">{t('chat.auth.connect', 'Connect')}</Button>
         </form>
     </main>;
 }
@@ -55,6 +57,7 @@ function AuthPanel({ error, onSubmit }) {
 
 // signs in with the stored tag; without one (or with an unknown one) shows the sign-in screen
 export function LiveStudyRooms() {
+    const { t } = useTranslation();
     const [me, setMe] = useState(() => getUserTag() ? undefined : null);   // undefined = still checking the tag, null = signed out
     const [error, setError] = useState('');
 
@@ -62,7 +65,7 @@ export function LiveStudyRooms() {
         try { setMe(await chatApi.getMe()); setError(''); }
         catch (cause) {
             setMe(null);
-            setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
+            setError(cause instanceof ApiError && cause.status === 401 ? t('chat.auth.unknownTag', 'This user tag is not known') : errorText(cause, t('chat.auth.signInFailed', 'Sign-in failed')));
         }
     };
     const signOut = message => { setMe(null); setError(message); };
@@ -78,10 +81,10 @@ export function LiveStudyRooms() {
         return () => window.removeEventListener('storage', onStorage);
     }, []);
 
-    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">Signing in…</main>;
+    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;
     if (!me) return <AuthPanel error={error} onSubmit={tag => { setUserTag(tag); signIn(); }} />;
     // key: another user remounts the chat, so nothing of the previous user's state is kept
-    return <ChatPage key={me.id} me={me} onSignOut={() => signOut('This user tag is not known')} />;
+    return <ChatPage key={me.id} me={me} onSignOut={() => signOut(t('chat.auth.unknownTag', 'This user tag is not known'))} />;
 }
 
 // export function LiveStudyRooms() {
@@ -99,6 +102,7 @@ export function LiveStudyRooms() {
 // }
 
 function ChatPage({ me, onSignOut }) {
+    const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState(false);
     const [channelsOpen, setChannelsOpen] = useState(true);
     const [membersOpen, setMembersOpen] = useState(true);
@@ -168,13 +172,13 @@ function ChatPage({ me, onSignOut }) {
             setCollectives(list);
             setCollectiveId(current => list.some(c => c.id === current) ? current : list[0]?.id ?? null);
         })
-        .catch(fail('Collectives failed to load'));
+        .catch(fail(t('chat.errors.loadCollectives', 'Collectives failed to load')));
     const loadContacts = () => chatApi.getContacts()
         // the open DM is being read: a count fetched before its read marker landed is not shown
         .then(list => { setContacts(list.map(c => c.channelId === roomRef.current?.id ? { ...c, unreadCount: 0 } : c)); return list; })
-        .catch(fail('Contacts failed to load'));
-    const loadRequests = () => chatApi.getFriendRequests().then(setRequests).catch(fail('Friend requests failed to load'));
-    const loadBlocked = () => chatApi.getBlocked().then(setBlocked).catch(fail('Blocked users failed to load'));
+        .catch(fail(t('chat.errors.loadContacts', 'Contacts failed to load')));
+    const loadRequests = () => chatApi.getFriendRequests().then(setRequests).catch(fail(t('chat.errors.loadRequests', 'Friend requests failed to load')));
+    const loadBlocked = () => chatApi.getBlocked().then(setBlocked).catch(fail(t('chat.errors.loadBlocked', 'Blocked users failed to load')));
     // MEMBERSHIP_UPDATE and reconnects: fetch the lists again; the effects below refetch on syncCount too.
     // Contacts come first, so an open DM whose friend is gone is left, not fetched again (it would be refused)
     const resync = () => {
@@ -201,7 +205,7 @@ function ChatPage({ me, onSignOut }) {
                 setRooms(decorated);
                 setRoom(current => current?.type === 'DM' ? current : decorated.find(r => r.id === current?.id) ?? decorated[0] ?? null);
             })
-            .catch(fail('Collective rooms failed to load'));
+            .catch(fail(t('chat.errors.loadRooms', 'Collective rooms failed to load')));
         return () => { active = false; };
     }, [collectiveId, syncCount]);
 
@@ -217,7 +221,7 @@ function ChatPage({ me, onSignOut }) {
             setMessages(page.items);
             setHasMore(page.hasMore);
             setMembers(room.type === 'DM' ? [] : nextMembers);   // a DM has no roster
-        }).catch(fail('Room failed to load'));
+        }).catch(fail(t('chat.errors.loadRoom', 'Room failed to load')));
         return () => { active = false; };
     }, [room?.id, syncCount]);
 
@@ -254,7 +258,7 @@ function ChatPage({ me, onSignOut }) {
         return chatApi.sendMessage(target.id, { content: message, replyToId: replyTarget?.id, files }, fraction => setUploadProgress(Math.floor(fraction * 20) / 20))
             .then(sent => { addMessage(sent); return true; })
             .catch(error => {
-                fail('Message failed')(error);
+                fail(t('chat.errors.messageFailed', 'Message failed'))(error);
                 // nothing typed is lost: the caption goes back to its room's draft, the reply too if that room is still open
                 setDrafts(current => ({ ...current, [target.id]: current[target.id] || message }));
                 if (roomRef.current?.id === target.id) setReplyTo(current => current ?? replyTarget);
@@ -274,18 +278,18 @@ function ChatPage({ me, onSignOut }) {
     };
     const saveEdit = (message, text) => {
         setEditingId(null);
-        if (text !== message.message) chatApi.editMessage(message.id, text).then(replaceMessage).catch(fail('Edit failed'));
+        if (text !== message.message) chatApi.editMessage(message.id, text).then(replaceMessage).catch(fail(t('chat.errors.editFailed', 'Edit failed')));
     };
     const deleteMessage = message => {
         setDeleting(null);
         chatApi.deleteMessage(message.id)
             .then(() => removeMessage(message.id))
-            .catch(fail('Delete failed'));
+            .catch(fail(t('chat.errors.deleteFailed', 'Delete failed')));
     };
     const react = (message, emoji) => {
         chatApi.toggleReaction(message.id, emoji)
             .then(reactions => setMessages(current => current.map(item => item.id === message.id ? { ...item, reactions } : item)))
-            .catch(fail('Reaction failed'));
+            .catch(fail(t('chat.errors.reactionFailed', 'Reaction failed')));
     };
 
     // ----- friends, requests, blocks -----
@@ -296,16 +300,16 @@ function ChatPage({ me, onSignOut }) {
         fail(fallback)(error);
     });
     // the card's actions: do the call, then fetch what it may have changed
-    const friendAction = (call, fallback = 'Friends could not be updated') =>
+    const friendAction = (call, fallback = t('chat.errors.friendsFailed', 'Friends could not be updated')) =>
         refusable(call().then(() => Promise.all([loadRequests(), loadContacts(), loadBlocked()])), fallback);
     // removing a friend (the old call, kept for the "Remove friend" confirmation)
     const changeFriend = (person, add) => friendAction(() => add ? chatApi.addFriend(person.id) : chatApi.removeFriend(person.id));
     // the Requests tab's rows never reject: an error is a toast
     const answer = (id, accept) => chatApi[accept ? 'acceptFriendRequest' : 'declineFriendRequest'](id)
         .then(() => Promise.all([loadRequests(), loadContacts()]))
-        .catch(fail('Request failed'));
-    const cancelRequest = id => chatApi.cancelFriendRequest(id).then(loadRequests).catch(fail('Request failed'));
-    const unblock = id => chatApi.unblockUser(id).then(loadBlocked).catch(fail('Unblock failed'));
+        .catch(fail(t('chat.errors.requestFailed', 'Request failed')));
+    const cancelRequest = id => chatApi.cancelFriendRequest(id).then(loadRequests).catch(fail(t('chat.errors.requestFailed', 'Request failed')));
+    const unblock = id => chatApi.unblockUser(id).then(loadBlocked).catch(fail(t('chat.errors.unblockFailed', 'Unblock failed')));
 
     // the last message may be hidden by the search: clear it so the edit box shows
     const editLast = () => {
@@ -338,7 +342,7 @@ function ChatPage({ me, onSignOut }) {
                     setHasMore(page.hasMore);
                     return older.length > 0;
                 })
-                .catch(error => { fail('Older messages failed to load')(error); return false; })
+                .catch(error => { fail(t('chat.errors.olderFailed', 'Older messages failed to load'))(error); return false; })
                 .finally(() => { if (olderFor.current === roomId) { olderFor.current = null; setLoadingOlder(false); } });
         },
     };
@@ -409,7 +413,7 @@ function ChatPage({ me, onSignOut }) {
             // a DM updates its contact's last message, and its unread count when it is not open
             if (contactsRef.current.some(c => c.channelId === message.channelId)) {
                 setContacts(current => current.map(c => c.channelId === message.channelId
-                    ? { ...c, lastMessage: plainText(message.message) || 'Attachment', lastMessageAt: message.createdAt, unreadCount: open || mine ? c.unreadCount : c.unreadCount + 1 }
+                    ? { ...c, lastMessage: plainText(message.message) || t('chat.dialogs.attachment', 'Attachment'), lastMessageAt: message.createdAt, unreadCount: open || mine ? c.unreadCount : c.unreadCount + 1 }
                     : c));
             } else if (!open && !mine) {
                 const id = message.channelId;
@@ -542,7 +546,7 @@ function ChatPage({ me, onSignOut }) {
     };
 
     const kickUser = user => {  
-        if (user.id === me.id) return Promise.reject(new Error('You cannot remove yourself'));  
+        if (user.id === me.id) return Promise.reject(new Error(t('chat.errors.removeSelf')));
         return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });  
     };  
     const unbanUser = user => chatApi.unbanMember(collective.id, user.id).then(loadBans);  
@@ -601,8 +605,8 @@ function ChatPage({ me, onSignOut }) {
                     {searchOpen && (
                         <div className="flex flex-none items-center gap-2 border-b border-border bg-cont px-3 py-2 text-muted">
                             <Icon>search</Icon>
-                            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this room" className={cx(inputClass, 'h-8 py-0 text-base sm:text-sm')} />
-                            <IconButton icon="close" title="Close search" onClick={() => { setSearch(''); setSearchOpen(false); }} />
+                            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder={t('chat.stage.searchPlaceholder', 'Search this room')} className={cx(inputClass, 'h-8 py-0 text-base sm:text-sm')} />
+                            <IconButton icon="close" title={t('chat.stage.closeSearch', 'Close search')} onClick={() => { setSearch(''); setSearchOpen(false); }} />
                         </div>
                     )}
                     {/* keyed by room: every scroll position and counter starts fresh in a new room */}
@@ -621,7 +625,7 @@ function ChatPage({ me, onSignOut }) {
                         progress={uploadProgress}
                     />
                     {dragging && <div className="pointer-events-none absolute inset-2 z-40 grid place-items-center rounded-xl border-2 border-dashed border-primary-c bg-surface/85 text-center font-semibold text-text">
-                        <span><Icon size={40}>upload_file</Icon><br />Drop files to send them in {roomLabel(room)}</span>
+                        <span><Icon size={40}>upload_file</Icon><br />{t('chat.stage.dropFiles', { room: roomLabel(room), defaultValue: `Drop files to send them in ${roomLabel(room)}` })}</span>
                     </div>}
                 </section>
 
@@ -630,7 +634,7 @@ function ChatPage({ me, onSignOut }) {
                         onKick={member => { setKickTarget(member); openDialog('kick'); }} onClose={() => setMembersOpen(false)} onOpen={setProfile} />
                 </div>
 
-                {scrim && <button aria-label="Close panels" className="absolute inset-0 z-20 bg-lowest/60 backdrop-blur-sm" onClick={closeDrawers} />}
+                {scrim && <button aria-label={t('chat.stage.closePanels', 'Close panels')} className="absolute inset-0 z-20 bg-lowest/60 backdrop-blur-sm" onClick={closeDrawers} />}
             </div>
         </main>
 
@@ -638,22 +642,22 @@ function ChatPage({ me, onSignOut }) {
             isFriend={profileIsFriend} outgoing={profileOutgoing} incoming={profileIncoming} isBlocked={blockedIds.has(profile.id)}
             onMessage={person => { openConversation(person); setProfile(null); }}
             onFriend={add => changeFriend(profile, add)}
-            onRequest={() => friendAction(() => chatApi.sendFriendRequest(profile.id), 'Friend request failed')}
-            onCancel={() => friendAction(() => chatApi.cancelFriendRequest(profileOutgoing.id), 'Request failed')}
-            onAccept={() => friendAction(() => chatApi.acceptFriendRequest(profileIncoming.id), 'Request failed')}
-            onDecline={() => friendAction(() => chatApi.declineFriendRequest(profileIncoming.id), 'Request failed')}
-            onBlock={() => friendAction(() => chatApi.blockUser(profile.id), 'Block failed')}
-            onUnblock={() => friendAction(() => chatApi.unblockUser(profile.id), 'Unblock failed')}
+            onRequest={() => friendAction(() => chatApi.sendFriendRequest(profile.id), t('chat.errors.sendRequestFailed'))}
+            onCancel={() => friendAction(() => chatApi.cancelFriendRequest(profileOutgoing.id), t('chat.errors.requestFailed'))}
+            onAccept={() => friendAction(() => chatApi.acceptFriendRequest(profileIncoming.id), t('chat.errors.requestFailed'))}
+            onDecline={() => friendAction(() => chatApi.declineFriendRequest(profileIncoming.id), t('chat.errors.requestFailed'))}
+            onBlock={() => friendAction(() => chatApi.blockUser(profile.id), t('chat.errors.blockFailed'))}
+            onUnblock={() => friendAction(() => chatApi.unblockUser(profile.id), t('chat.errors.unblockFailed'))}
             onClose={() => setProfile(null)} />}
 
-        {deleting && <Modal title="Delete message" onClose={() => setDeleting(null)}>
+        {deleting && <Modal title={t('chat.dialogs.deleteMessageTitle', 'Delete message')} onClose={() => setDeleting(null)}>
             <div className="p-5">
-                <h3 className="text-base font-bold text-text">Delete this message?</h3>
-                <p className="mt-1 text-sm text-muted">Everyone in {roomLabel(room)} will stop seeing it. This can't be undone.</p>
-                <p className="mt-3 line-clamp-3 rounded-lg bg-lowest p-3 text-sm text-on-surface">{plainText(deleting.message) || 'Attachment'}</p>
+                <h3 className="text-base font-bold text-text">{t('chat.dialogs.deleteMessageConfirm', 'Delete this message?')}</h3>
+                <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteMessageDesc', { room: roomLabel(room), defaultValue: `Everyone in ${roomLabel(room)} will stop seeing it. This can't be undone.` })}</p>
+                <p className="mt-3 line-clamp-3 rounded-lg bg-lowest p-3 text-sm text-on-surface">{plainText(deleting.message) || t('chat.dialogs.attachment', 'Attachment')}</p>
                 <div className="mt-4 flex justify-end gap-2">
-                    <Button tone="ghost" autoFocus onClick={() => setDeleting(null)}>Cancel</Button>
-                    <Button tone="danger" onClick={() => deleteMessage(deleting)}>Delete</Button>
+                    <Button tone="ghost" autoFocus onClick={() => setDeleting(null)}>{t('common.cancel', 'Cancel')}</Button>
+                    <Button tone="danger" onClick={() => deleteMessage(deleting)}>{t('common.delete', 'Delete')}</Button>
                 </div>
             </div>
         </Modal>}
@@ -662,44 +666,44 @@ function ChatPage({ me, onSignOut }) {
             <img src={preview.url} alt={preview.name} className="max-h-[75dvh] w-full rounded-t-xl bg-lowest object-contain" />
             <div className="flex items-center justify-between gap-3 p-3 text-sm">
                 <span className="min-w-0 truncate text-text">{preview.name} <span className="text-muted">· {formatSize(preview.size)}</span></span>
-                <a href={preview.url} download={preview.name} className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"><Icon size={18}>download</Icon>Download</a>
+                <a href={preview.url} download={preview.name} className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"><Icon size={18}>download</Icon>{t('chat.dialogs.download', 'Download')}</a>
             </div>
         </Modal>}
 
         {dialog === 'invite' && collective && <InviteDialog collective={collective} onClose={closeDialog} />}
-        {dialog === 'create-collective' && <ActionDialog title="Create collective" action="Create" disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">You will be its owner. It starts with a #general room.</p>
-            <Field label="Name"><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+        {dialog === 'create-collective' && <ActionDialog title={t('chat.dialogs.createCollectiveTitle', 'Create collective')} action={t('common.create', 'Create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.createCollectiveDesc', 'You will be its owner. It starts with a #general room.')}</p>
+            <Field label={t('chat.dialogs.nameLabel', 'Name')}><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'join' && <ActionDialog title="Join with code" action="Join" disabled={!form.code.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label="Invite code"><input autoFocus required value={form.code} onChange={setField('code')} autoComplete="off" className={fieldInput} /></Field>
+        {dialog === 'join' && <ActionDialog title={t('chat.dialogs.joinTitle', 'Join with code')} action={t('chat.dialogs.join', 'Join')} disabled={!form.code.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label={t('chat.dialogs.inviteCode', 'Invite code')}><input autoFocus required value={form.code} onChange={setField('code')} autoComplete="off" className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'rename' && collective && <ActionDialog title="Rename collective" action="Save"
+        {dialog === 'rename' && collective && <ActionDialog title={t('chat.dialogs.renameTitle')} action={t('chat.dialogs.save')}
             disabled={!form.name.trim() || form.name.trim() === collective.name} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label="Name"><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+            <Field label={t('chat.dialogs.nameLabel')}><input autoFocus required maxLength={50} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
         </ActionDialog>}
-        {dialog === 'create-room' && collective && <ActionDialog title="Create room" action="Create" disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <Field label="Name"><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
-            <Field label="Topic (optional)"><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
+        {dialog === 'create-room' && collective && <ActionDialog title={t('chat.collective.createRoom')} action={t('chat.dialogs.create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <Field label={t('chat.dialogs.nameLabel')}><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
+            <Field label={t('chat.dialogs.topicLabel')}><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
             <fieldset className="mt-3 flex gap-4 text-sm">
-                <legend className="mb-1.5 text-xs font-semibold text-muted">Type</legend>
-                <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />Text</label>
-                <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title="Coming soon"><input type="radio" name="room-type" disabled />Voice <Pill>coming soon</Pill></label>
+                <legend className="mb-1.5 text-xs font-semibold text-muted">{t('chat.dialogs.typeLabel', 'Type')}</legend>
+                <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />{t('chat.dialogs.textType', 'Text')}</label>
+                <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}><input type="radio" name="room-type" disabled />{t('chat.dialogs.voiceType', 'Voice')} <Pill>{t('chat.dialogs.comingSoon', 'coming soon')}</Pill></label>
             </fieldset>
         </ActionDialog>}
 
-        {dialog === 'kick' && collective && kickTarget && <ActionDialog title="Remove member" action="Kick & ban" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>  
-            <p className="mt-1 text-sm text-muted">Remove {kickTarget.username} from {collective.name}? They will be banned and cannot rejoin unless you unban them from Manage members.</p>  
+        {dialog === 'kick' && collective && kickTarget && <ActionDialog title={t('chat.dialogs.removeMember')} action={t('chat.dialogs.kickBan')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.kickDesc', { user: kickTarget.username, name: collective.name })}</p>
         </ActionDialog>}  
         
-        {dialog === 'leave' && collective && <ActionDialog title="Leave collective" action="Leave" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">You will stop seeing the rooms of {collective.name}. You need a new invite code to come back.</p>
+        {dialog === 'leave' && collective && <ActionDialog title={t('chat.collective.leaveCollective')} action={t('chat.dialogs.leave')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.leaveCollectiveDesc', { name: collective.name })}</p>
         </ActionDialog>}
-        {dialog === 'delete-collective' && collective && <ActionDialog title="Delete collective" action="Delete" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">Delete {collective.name} for everyone? All its rooms and messages go. This can't be undone.</p>
+        {dialog === 'delete-collective' && collective && <ActionDialog title={t('chat.dialogs.deleteCollectiveTitle', 'Delete collective')} action={t('common.delete', 'Delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteCollectiveDesc', { name: collective.name, defaultValue: `Delete ${collective.name} for everyone? All its rooms and messages go. This can't be undone.` })}</p>
         </ActionDialog>}
-                {dialog === 'delete-room' && room && <ActionDialog title="Delete room" action="Delete" tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
-            <p className="mt-1 text-sm text-muted">Delete {roomLabel(room)} for everyone? All its messages go. This can't be undone.</p>
+                {dialog === 'delete-room' && room && <ActionDialog title={t('chat.dialogs.deleteRoomTitle')} action={t('common.delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
+            <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteRoomDesc', { name: roomLabel(room) })}</p>
         </ActionDialog>}
 
         {showMemberModal && collective && (

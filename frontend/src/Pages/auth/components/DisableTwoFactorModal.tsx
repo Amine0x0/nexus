@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, ShieldOff, AlertCircle } from 'lucide-react';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 
@@ -15,6 +16,7 @@ export const DisableTwoFactorModal = ({
   onSuccess,
   hasPassword = true,
 }: DisableTwoFactorModalProps) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -43,7 +45,7 @@ export const DisableTwoFactorModal = ({
       onSuccess();
       handleClose();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Could not disable 2FA. Please try again.');
+      setError(err.response?.data?.message || t('auth.disable2fa.errDisable', 'Could not disable 2FA. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -55,7 +57,7 @@ export const DisableTwoFactorModal = ({
         <div className="flex items-center justify-between border-b border-white/5 pb-4">
           <div className="flex items-center gap-2">
             <ShieldOff className="text-red-400" size={22} />
-            <h3 className="text-lg font-bold text-white">Disable Two-Factor Authentication</h3>
+            <h3 className="text-lg font-bold text-white">{t('auth.disable2fa.title', 'Disable Two-Factor Authentication')}</h3>
           </div>
           <button
             onClick={handleClose}
@@ -75,28 +77,26 @@ export const DisableTwoFactorModal = ({
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col">
           <p className="text-xs text-text-muted leading-relaxed mb-4">
-            Turning off 2FA makes your account less secure. To confirm this change,
-            enter your account password and a current code from your authenticator app
-            (or one of your backup codes).
+            {t('auth.disable2fa.warningDesc', 'Turning off 2FA makes your account less secure. To confirm this change, enter your account password and a current code from your authenticator app (or one of your backup codes).')}
           </p>
 
           <label className="block text-left text-xs text-text-muted mb-1 font-medium">
-            Current password (if your account uses one)
+            {t('auth.disable2fa.currentPwdLabel', 'Current password (if your account uses one)')}
           </label>
           <input
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter current password, or leave empty for OAuth-only"
+            placeholder={t('auth.disable2fa.pwdPlaceholder', 'Enter current password, or leave empty for OAuth-only')}
             className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
           />
           <p className="mt-1 text-[10px] text-text-muted">
-            OAuth-only accounts have no password; the server skips this check for them.
+            {t('auth.twoFactorModal.oauthNote', 'OAuth-only accounts have no password; the server skips this check for them.')}
           </p>
 
           <label className="block text-left text-xs text-text-muted mt-4 mb-1 font-medium">
-            6-digit code or backup code
+            {t('auth.disable2fa.codeLabel', '6-digit code or backup code')}
           </label>
           <input
             type="text"
@@ -113,14 +113,14 @@ export const DisableTwoFactorModal = ({
               onClick={handleClose}
               className="w-1/2 rounded-xl bg-surface-container-high py-3 text-xs font-semibold text-white hover:bg-surface-bright"
             >
-              Keep 2FA on
+              {t('auth.disable2fa.keepOn', 'Keep 2FA on')}
             </button>
             <button
               type="submit"
               disabled={loading || code.length < 6 || (hasPassword && password.length === 0)}
               className="w-1/2 rounded-xl bg-red-500/90 py-3 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
             >
-              {loading ? 'Disabling...' : 'Disable 2FA'}
+              {loading ? t('auth.disable2fa.disabling', 'Disabling...') : t('auth.disable2fa.disableBtn', 'Disable 2FA')}
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';  
 import { cx } from './chatUtils';  
 import { useCopy } from './hooks';  
@@ -30,21 +31,23 @@ function InlineText({ text }) {
     return parts;  
 }  
 
-function Spoiler({ children }) {  
+function Spoiler({ children }) {
+    const { t } = useTranslation();
     const [shown, setShown] = useState(false);  
-    return <span role="button" tabIndex={0} title={shown ? undefined : 'Click to reveal'} onClick={() => setShown(true)} onKeyDown={event => event.key === 'Enter' && setShown(true)}  
+    return <span role="button" tabIndex={0} title={shown ? undefined : t('chat.message.clickToReveal')} onClick={() => setShown(true)} onKeyDown={event => event.key === 'Enter' && setShown(true)}
         className={cx('rounded px-0.5 transition-colors', shown ? 'bg-highest/60' : 'cursor-pointer bg-highest text-transparent select-none')}>  
         {children}  
     </span>;  
 }  
 
-function CodeBlock({ lang, code }) {  
+function CodeBlock({ lang, code }) {
+    const { t } = useTranslation();
     const [copied, copy] = useCopy();  
     return <div className="my-1.5 max-w-full overflow-hidden rounded-lg border border-border">  
         <div className="flex items-center justify-between bg-high px-3 py-1 font-mono text-2xs text-muted">  
             <span>{lang || 'code'}</span>  
             <button type="button" onClick={() => copy(code)} className="inline-flex items-center gap-1 hover:text-text">  
-                <Icon size={14}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? 'Copied' : 'Copy'}  
+                <Icon size={14}>{copied ? 'check' : 'content_copy'}</Icon>{copied ? t('chat.dialogs.copied') : t('chat.dialogs.copy')}
             </button>  
         </div>  
         <pre className="overflow-x-auto bg-lowest p-3 font-mono text-[13px] leading-5 text-on-surface"><code>{code}</code></pre>  

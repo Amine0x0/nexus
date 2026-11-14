@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface SecuritySectionProps {
   twoFactorAuth: boolean;
   onEnableTwoFactor: () => void;
@@ -9,6 +11,8 @@ export function SecuritySection({
   onEnableTwoFactor,
   onDisableTwoFactor,
 }: SecuritySectionProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -16,10 +20,10 @@ export function SecuritySection({
           <span className="material-symbols-outlined text-primary text-2xl">shield</span>
           <div>
             <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-              Security &amp; 2FA
+              {t("settings.security.title")}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              Account authentication and verification settings
+              {t("settings.security.subtitle")}
             </p>
           </div>
         </div>
@@ -36,19 +40,19 @@ export function SecuritySection({
               twoFactorAuth ? "bg-secondary" : "bg-text-muted"
             }`}
           />
-          {twoFactorAuth ? "2FA Enabled" : "2FA Disabled"}
+          {twoFactorAuth ? t("settings.security.enabled") : t("settings.security.disabled")}
         </span>
       </div>
 
       <div className="flex items-center justify-between p-3.5 rounded-lg bg-surface-container-high/30 border border-white/5">
         <div className="space-y-0.5">
           <span className="font-label-md text-label-md text-text-main font-medium block">
-            Two-Factor Authentication (2FA)
+            {t("settings.security.twoFactorLabel")}
           </span>
           <span className="font-body-sm text-body-sm text-text-muted text-xs block">
             {twoFactorAuth
-              ? "Enabled. You'll be asked for a verification code from your authenticator app on login."
-              : "Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login"}
+              ? t("settings.security.twoFactorDescEnabled", "Enabled. You'll be asked for a verification code from your authenticator app on login.")
+              : t("settings.security.twoFactorDescDisabled", "Require a TOTP verification code from an authenticator app (Google Authenticator, Authy) on login")}
           </span>
         </div>
         {twoFactorAuth ? (
@@ -57,7 +61,7 @@ export function SecuritySection({
             onClick={onDisableTwoFactor}
             className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer border border-red-500/40 text-red-400 hover:bg-red-500/10"
           >
-            Disable 2FA
+            {t("settings.security.disableBtn", "Disable 2FA")}
           </button>
         ) : (
           <button
@@ -65,7 +69,7 @@ export function SecuritySection({
             onClick={onEnableTwoFactor}
             className="shrink-0 ml-3 rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition cursor-pointer bg-primary-container text-on-primary-container hover:bg-primary"
           >
-            Enable 2FA
+            {t("settings.security.enableBtn", "Enable 2FA")}
           </button>
         )}
       </div>

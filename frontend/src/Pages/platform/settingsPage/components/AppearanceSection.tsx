@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface AppearanceSectionProps {
   theme: string;
   onChangeTheme: (theme: string) => void;
@@ -24,16 +26,17 @@ export function AppearanceSection({
   theme,
   onChangeTheme,
 }: AppearanceSectionProps) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-5">
       <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
         <span className="material-symbols-outlined text-secondary text-2xl">palette</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
-            Appearance &amp; Theme
+            {t("settings.appearance.title", "Appearance & Theme")}
           </h2>
           <p className="font-body-sm text-body-sm text-text-muted">
-            Personalize UI theme, colors, and layout density
+            {t("settings.appearance.subtitle", "Personalize UI theme, colors, and layout density")}
           </p>
         </div>
       </div>
@@ -58,10 +61,10 @@ export function AppearanceSection({
                 </span>
               </div>
               <span className="font-label-md text-label-md text-text-main font-semibold block">
-                {opt.name}
+                {opt.id === "dark" ? t("settings.appearance.dark", opt.name) : t("settings.appearance.light", opt.name)}
               </span>
               <span className="font-body-sm text-body-sm text-text-muted text-xs block mt-0.5">
-                {opt.description}
+                {opt.id === "dark" ? t("settings.appearance.darkDesc", opt.description) : t("settings.appearance.lightDesc", opt.description)}
               </span>
             </div>
           );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleDayViewProps {
@@ -21,7 +22,9 @@ export function ScheduleDayView({
   onDeleteItem,
   onEditItem,
 }: ScheduleDayViewProps) {
-  const formattedDay = currentDate.toLocaleDateString(undefined, {
+  const { t, i18n } = useTranslation();
+
+  const formattedDay = currentDate.toLocaleDateString(i18n.language, {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -43,20 +46,20 @@ export function ScheduleDayView({
     <div className="rounded-xl bg-surface-container-low border border-white/5 p-6 shadow-xl space-y-6">
       <div className="flex items-center justify-between pb-4 border-b border-white/10">
         <div>
-          <h3 className="font-headline-md text-headline-md text-text-main">
-            Daily Agenda • {formattedDay}
+          <h3 className="font-headline-md text-headline-md text-text-main capitalize">
+            {t("schedule.dailyAgenda")} • {formattedDay}
           </h3>
           <p className="font-body-sm text-body-sm text-text-muted">
             {dayItems.length === 0
-              ? "No tasks scheduled for this day."
-              : `${dayItems.length} task${dayItems.length > 1 ? "s" : ""} scheduled.`}
+              ? t("schedule.noTasksScheduledDay")
+              : `${dayItems.length} ${dayItems.length > 1 ? t("schedule.tasksScheduled") : t("schedule.taskScheduled")}`}
           </p>
         </div>
         {activeCount > 0 && (
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-secondary animate-pulse"></span>
             <span className="font-code-sm text-code-sm text-secondary">
-              {activeCount} Active Task
+              {activeCount} {activeCount > 1 ? t("schedule.activeTasksCount") : t("schedule.activeTaskCount")}
             </span>
           </div>
         )}
@@ -123,7 +126,7 @@ export function ScheduleDayView({
                         </span>
                         <button
                           onClick={() => onToggleStatus(matchedItem)}
-                          className={`px-3 py-1.5 rounded-lg font-label-md text-label-md font-semibold transition-all flex items-center gap-1 ${
+                          className={`px-3 py-1.5 rounded-lg font-label-md text-label-md font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                             matchedItem.status === "finished"
                               ? "bg-secondary/20 text-secondary"
                               : matchedItem.status === "now"
@@ -136,24 +139,25 @@ export function ScheduleDayView({
                           </span>
                           <span>
                             {matchedItem.status === "finished"
-                              ? "Completed"
+                              ? t("schedule.completed")
                               : matchedItem.status === "now"
-                              ? "In Progress"
-                              : "Mark Done"}
+                              ? t("schedule.inProgress")
+                              : t("schedule.markDone")}
                           </span>
                         </button>
                         {onEditItem && (
                           <button
                             onClick={() => onEditItem(matchedItem)}
-                            title="Edit event"
-                            className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                            title={t("common.edit")}
+                            className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">edit</span>
                           </button>
                         )}
                         <button
                           onClick={() => onDeleteItem(matchedItem.id)}
-                          className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors"
+                          title={t("common.delete")}
+                          className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-sm">delete</span>
                         </button>
@@ -162,7 +166,7 @@ export function ScheduleDayView({
                   ))
                 ) : (
                   <div className="h-9 border-b border-dashed border-white/5 flex items-center">
-                    <span className="text-text-muted/20 text-xs font-code-sm">Available Block</span>
+                    <span className="text-text-muted/20 text-xs font-code-sm">{t("schedule.availableBlock")}</span>
                   </div>
                 )}
               </div>

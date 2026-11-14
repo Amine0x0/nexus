@@ -26,12 +26,12 @@ const roomIcon = room => room?.type === 'DM' ? 'alternate_email' : room?.type ==
 const roomLabel = room => room?.type === 'DM' ? room.name : `#${room?.name}`;
 const shortTime = date => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-const dayLabel = date => {
+const dayLabel = (date, t, language) => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    if (date.toDateString() === new Date().toDateString()) return 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-    return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    if (date.toDateString() === new Date().toDateString()) return t('chat.stage.today');
+    if (date.toDateString() === yesterday.toDateString()) return t('chat.stage.yesterday');
+    return date.toLocaleDateString(language, { weekday: 'long', month: 'short', day: 'numeric' });
 };
 
 const lastTime = iso => {

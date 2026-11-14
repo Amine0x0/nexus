@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
@@ -23,6 +24,7 @@ const SEARCH_TARGETS: SearchItem[] = [
 ];
 
 function SearchBar() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
@@ -84,7 +86,7 @@ function SearchBar() {
                     }}
                     onFocus={() => setIsOpen(true)}
                     className="w-full h-10 pl-10 pr-12 rounded-lg bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container transition-all"
-                    placeholder="Search roadmaps, rooms, schedules..."
+                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks... ⌘K')}
                     type="text"
                 />
                 <span className="absolute right-3 font-code-sm text-code-sm text-text-muted bg-surface-container-high px-1.5 py-0.5 rounded pointer-events-none">
@@ -133,11 +135,13 @@ function SearchBar() {
     );
 }
 
+type NotificationText = (t: ReturnType<typeof useTranslation>['t']) => string;
+
 interface NotificationItem {
     id: string;
-    title: string;
-    desc: string;
-    time: string;
+    title: NotificationText;
+    desc: NotificationText;
+    time: NotificationText;
     icon: string;
     read: boolean;
     urgent?: boolean;
@@ -146,6 +150,7 @@ interface NotificationItem {
 }
 
 function NotificationDropdown() {
+    const { t } = useTranslation();
     const { user } = useAuth();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
@@ -187,17 +192,21 @@ function NotificationDropdown() {
             // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
             schedules.forEach((task) => {
                 const dynamic = applyDynamicStatus(task, now);
-                const title = task.title || task.name || 'Untitled Task';
-                const startTime = task.startTime || task.start_time || 'Now';
+                const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
+                const startTime = task.startTime || task.start_time;
 
                 if (dynamic.status === 'now') {
                     const id = `task-now-${task.id}`;
                     const isRead = readIdsRef.current.has(id);
                     const notif: NotificationItem = {
                         id,
-                        title: `⏰ Task Time: ${title}`,
-                        desc: `It's time for "${title}"! Scheduled at ${startTime} (${task.duration || '60 Mins'}).`,
-                        time: 'Happening Now',
+                        title: taskTitle,
+                        desc: (t) => t('notification.taskNowDesc', {
+                            title: taskTitle(t),
+                            time: startTime || t('notification.now'),
+                            duration: task.duration || t('notification.defaultDuration'),
+                        }),
+                        time: (t) => t('notification.happeningNow'),
                         icon: 'alarm',
                         read: isRead,
                         urgent: true,
@@ -226,9 +235,9 @@ function NotificationDropdown() {
                     const id = `act-completed-${s.id}`;
                     items.push({
                         id,
-                        title: `Task Completed`,
-                        desc: `You completed "${s.title || s.name}".`,
-                        time: s.startTime || 'Recent',
+                        title: (t) => t('notification.taskCompleted'),
+                        desc: (t) => t('notification.taskCompletedDesc', { title: s.title || s.name || t('notification.untitledTask') }),
+                        time: (t) => s.startTime || s.start_time || t('notification.recent'),
                         icon: 'task_alt',
                         read: readIdsRef.current.has(id),
                         link: '/schedule',
@@ -244,9 +253,13 @@ function NotificationDropdown() {
                     const id = `act-sched-${s.id}`;
                     items.push({
                         id,
-                        title: `Task Scheduled`,
-                        desc: `"${s.title || s.name}" scheduled for ${s.startTime || s.start_time} (${s.date || 'Today'}).`,
-                        time: s.startTime || 'Scheduled',
+                        title: (t) => t('notification.taskScheduled'),
+                        desc: (t) => t('notification.taskScheduledDesc', {
+                            title: s.title || s.name || t('notification.untitledTask'),
+                            time: s.startTime || s.start_time || t('notification.unspecifiedTime'),
+                            date: s.date || t('notification.today'),
+                        }),
+                        time: (t) => s.startTime || s.start_time || t('notification.scheduled'),
                         icon: 'calendar_month',
                         read: readIdsRef.current.has(id),
                         link: '/schedule',
@@ -268,9 +281,9 @@ function NotificationDropdown() {
 
                 items.push({
                     id,
-                    title: `Note Created`,
-                    desc: `Study note "${n.name || 'Untitled Note'}" was added to your notes.`,
-                    time: reverseRank === 0 ? 'Just now' : 'Recently',
+                    title: (t) => t('notification.noteCreated'),
+                    desc: (t) => t('notification.noteCreatedDesc', { title: n.name || t('notification.untitledNote') }),
+                    time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
                     icon: 'menu_book',
                     read: readIdsRef.current.has(id),
                     link: '/notes',
@@ -283,9 +296,9 @@ function NotificationDropdown() {
                 const id = `act-rooms-${roomsCount}`;
                 items.push({
                     id,
-                    title: `Live Study Rooms`,
-                    desc: `You have joined ${roomsCount} active study ${roomsCount === 1 ? 'room' : 'rooms'}.`,
-                    time: 'Live',
+                    title: (t) => t('notification.liveRooms'),
+                    desc: (t) => t('notification.liveRoomsDesc', { count: roomsCount }),
+                    time: (t) => t('chat.connection.live'),
                     icon: 'meeting_room',
                     read: readIdsRef.current.has(id),
                     link: '/live-study-rooms',
@@ -399,10 +412,11 @@ function NotificationDropdown() {
                         <div className="flex items-center justify-between">
                             <span className="font-label-sm text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1">
                                 <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
-                                Task Time Arrived
+                                {t('nav.taskTimeArrived', 'Task Time Arrived')}
                             </span>
                             <button
                                 onClick={() => setActiveToast(null)}
+                                aria-label={t('nav.dismiss')}
                                 className="text-text-muted hover:text-text-main p-0.5 cursor-pointer"
                                 type="button"
                             >
@@ -410,10 +424,10 @@ function NotificationDropdown() {
                             </button>
                         </div>
                         <h4 className="font-headline-sm text-sm font-semibold text-text-main mt-1 truncate">
-                            {activeToast.title.replace(/^⏰\s*Task Time:\s*/i, '')}
+                            {activeToast.title(t)}
                         </h4>
                         <p className="font-body-sm text-xs text-text-muted mt-0.5 line-clamp-2">
-                            {activeToast.desc}
+                            {activeToast.desc(t)}
                         </p>
                         <div className="mt-3 flex items-center gap-2">
                             <button
@@ -425,15 +439,15 @@ function NotificationDropdown() {
                                 className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 shadow-sm"
                                 type="button"
                             >
-                                Open Schedule
-                                <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                                {t('nav.openSchedule', 'Open Schedule')}
+                                <span className="material-symbols-outlined text-xs rtl:rotate-180">arrow_forward</span>
                             </button>
                             <button
                                 onClick={() => setActiveToast(null)}
                                 className="px-2 py-1 text-xs text-text-muted hover:text-text-main cursor-pointer"
                                 type="button"
                             >
-                                Dismiss
+                                {t('nav.dismiss', 'Dismiss')}
                             </button>
                         </div>
                     </div>
@@ -444,7 +458,7 @@ function NotificationDropdown() {
                 <button
                     onClick={() => setIsOpen(!isOpen)}
                     className="relative p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
-                    title="Notifications"
+                    title={t('nav.notifications', 'Notifications')}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">
@@ -459,13 +473,13 @@ function NotificationDropdown() {
                 </button>
 
                 {isOpen && (
-                    <div className="absolute right-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
+                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
                         <div className="flex items-center justify-between pb-2 border-b border-white/5">
                             <div className="flex items-center gap-1.5">
-                                <h3 className="font-headline-sm text-headline-sm text-text-main">Notifications</h3>
+                                <h3 className="font-headline-sm text-headline-sm text-text-main">{t('nav.notifications', 'Notifications')}</h3>
                                 {unreadCount > 0 && (
                                     <span className="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-code-sm text-code-sm">
-                                        {unreadCount} new
+                                        {t('notification.unreadCount', { count: unreadCount })}
                                     </span>
                                 )}
                             </div>
@@ -475,7 +489,7 @@ function NotificationDropdown() {
                                     className="font-label-sm text-label-sm text-primary hover:underline cursor-pointer"
                                     type="button"
                                 >
-                                    Mark all as read
+                                    {t('nav.markAllRead', 'Mark all as read')}
                                 </button>
                             )}
                         </div>
@@ -486,7 +500,7 @@ function NotificationDropdown() {
                                     <span className="material-symbols-outlined text-3xl opacity-40 block mb-1">
                                         notifications_none
                                     </span>
-                                    <p className="font-body-sm text-xs">No notifications right now</p>
+                                    <p className="font-body-sm text-xs">{t('nav.noNotifications', 'No notifications right now')}</p>
                                 </div>
                             ) : (
                                 notifications.map((item) => (
@@ -515,17 +529,17 @@ function NotificationDropdown() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-1">
                                                 <p className="font-label-md text-label-md text-text-main truncate font-medium flex items-center gap-1.5">
-                                                    {item.title}
+                                                    {item.urgent ? t('notification.taskNowTitle', { title: item.title(t) }) : item.title(t)}
                                                     {item.urgent && (
                                                         <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
                                                     )}
                                                 </p>
                                                 <span className="font-code-sm text-code-sm text-text-muted shrink-0 text-[10px]">
-                                                    {item.time}
+                                                    {item.time(t)}
                                                 </span>
                                             </div>
                                             <p className="font-body-sm text-body-sm text-text-muted text-xs line-clamp-2 mt-0.5">
-                                                {item.desc}
+                                                {item.desc(t)}
                                             </p>
                                         </div>
                                     </div>
@@ -551,11 +565,88 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
             )}
         </div>
         <div className="hidden md:flex flex-col">
-            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
+            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)+"..."}</span>
             <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>
 );
+
+function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
+    const { i18n } = useTranslation();
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    const languages = [
+        { code: 'en', label: 'English', flag: '🇺🇸' },
+        { code: 'fr', label: 'Français', flag: '🇫🇷' },
+        { code: 'ar', label: 'العربية', flag: '🇲🇦' },
+    ];
+
+    const currentLang = languages.find(
+        (l) => l.code === i18n.language || i18n.language?.startsWith(l.code)
+    ) || languages[0];
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSelect = (code: string) => {
+        void i18n.changeLanguage(code);
+        setIsOpen(false);
+
+        // Persist directly to backend database (PostgreSQL settings)
+        if (userTagId) {
+            void SettingsAPI.update({ language: code }, userTagId).catch((err) => {
+                console.warn('Failed to save language to backend settings:', err);
+            });
+        }
+    };
+
+    return (
+        <div ref={dropdownRef} className="relative">
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                aria-label="Change language"
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
+                title={`Language: ${currentLang.label}`}
+            >
+                <span className="text-base shrink-0">{currentLang.flag}</span>
+                <span className="hidden xl:inline font-label-md text-label-md">{currentLang.code.toUpperCase()}</span>
+                <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
+            </button>
+
+            {isOpen && (
+                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-white/10 shadow-2xl py-1 z-50 animate-fadeIn">
+                    {languages.map((l) => {
+                        const isSelected = currentLang.code === l.code;
+                        return (
+                            <button
+                                key={l.code}
+                                type="button"
+                                onClick={() => handleSelect(l.code)}
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left rtl:text-right text-xs transition-colors cursor-pointer ${
+                                    isSelected
+                                        ? 'bg-primary-container text-on-primary-container font-semibold'
+                                        : 'text-text-muted hover:bg-surface-container-high hover:text-text-main'
+                                }`}
+                            >
+                                <span className="text-base">{l.flag}</span>
+                                <span className="truncate">{l.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
 
 export function MyNavbar({
     onToggleSidebar,
@@ -568,6 +659,7 @@ export function MyNavbar({
     isCopilotOpen?: boolean;
     copilotControlsId?: string;
 } = {}) {
+    const { t, i18n } = useTranslation();
     const { user, logout } = useAuth();
     const [profile, setProfile] = useState<{
         username: string;
@@ -585,7 +677,7 @@ export function MyNavbar({
     useEffect(() => {
         let isMounted = true;
         const activeTag = user?.userTagId;
-        SettingsAPI.get(activeTag)
+        DashboardAPI.get(activeTag)
             .then((res) => {
                 if (!isMounted || !res?.profile) return;
                 setProfile({
@@ -596,7 +688,15 @@ export function MyNavbar({
                 });
             })
             .catch(() => {});
-
+        SettingsAPI.get(activeTag).then(
+            (res) => {
+                if(!isMounted) return;
+                if(res.settings?.language)
+                {
+                    void i18n.changeLanguage(res.settings.language);
+                }
+            }
+        )
         return () => {
             isMounted = false;
         };
@@ -657,6 +757,9 @@ export function MyNavbar({
             <SearchBar />
 
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
+                {/* Language Switcher Dropdown */}
+                <LanguageSelectorDropdown userTagId={user?.userTagId} />
+
                 <button
                     aria-controls={copilotControlsId}
                     aria-expanded={isCopilotOpen}
@@ -665,7 +768,7 @@ export function MyNavbar({
                     onClick={onToggleCopilot}
                     type="button"
                 >
-                    <span className="hidden sm:inline font-label-md text-label-md">Copilot</span>
+                    <span className="hidden sm:inline font-label-md text-label-md">{t('nav.copilot', 'Copilot')}</span>
                 </button>
 
                 {/* Interactive Notification Menu */}
@@ -679,7 +782,7 @@ export function MyNavbar({
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">logout</span>
-                    <span className="hidden md:inline font-label-md text-label-md">Sign out</span>
+                    <span className="hidden md:inline font-label-md text-label-md">{t('nav.logout', 'Sign out')}</span>
                 </button>
             </div>
         </header>
