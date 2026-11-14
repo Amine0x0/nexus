@@ -6,7 +6,9 @@ import { MySidebare } from '../Pages/platform/navigation/sidebare';
 import { AiCopilot } from '../Pages/study/notesPage/components/AiCopilot';
 import type { FileNode } from '../Pages/study/notesPage/components/NoteBrowser';
 import { getNotes } from '../api/study/NotesApi';
+import { SettingsAPI } from '../api/platform/api';
 import { useAuth } from '../context/auth/AuthContext';
+import { applyTheme, getStoredTheme } from '../theme';
 
 export function DashboardLayout() {
   const { t } = useTranslation();
@@ -19,6 +21,7 @@ export function DashboardLayout() {
   const [notesError, setNotesError] = useState<string | null>(null);
   const pathname = useLocation().pathname;
   const isNotesPage = pathname === '/notes';
+  const isLiveRoomsPage = ['/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
   const [isNotesCopilotOpen, setIsNotesCopilotOpen] = useState(true);
   const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
 
@@ -26,6 +29,23 @@ export function DashboardLayout() {
   useEffect(() => {
     setIsMobileSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!isLiveRoomsPage || getStoredTheme()) return;
+
+    let active = true;
+    void SettingsAPI.get(user?.userTagId)
+      .then(({ settings }) => {
+        if (active && settings?.theme) applyTheme(settings.theme);
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load theme settings:', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isLiveRoomsPage, user?.userTagId]);
 
   useEffect(() => {
     if (!user?.userTagId) {

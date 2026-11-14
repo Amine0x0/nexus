@@ -206,7 +206,7 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
         </>  
         : <EmptyState icon="mail">{t('chat.channels.noRequests')}</EmptyState>;
 
-    return <aside hidden={hidden} className="flex h-full w-64 flex-col bg-low">  
+    return <aside hidden={hidden} className="flex h-full w-64 flex-col border-e border-outline bg-low">
         {header}  
         <div className="flex h-14 flex-none items-center border-b border-border" role="tablist">  
             <Tab active={!showProfile && tab === 'rooms'} onClick={() => pickTab('rooms')}>{t('chat.channels.rooms')}</Tab>
@@ -234,4 +234,3 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
         </div>  
     </aside>;  
 }  
-

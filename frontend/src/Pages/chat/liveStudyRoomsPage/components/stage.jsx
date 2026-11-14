@@ -365,9 +365,8 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
   
     return <footer className="relative flex-none px-2 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-3">  
         <TypingLine name={typing} />  
-        <form onSubmit={submit}  
-            className="relative rounded-xl border border-primary/15 bg-linear-to-br from-high to-cont transition focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary-c/20">
-            <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-linear-to-r from-primary-c to-secondary" />  
+        <form onSubmit={submit}
+            className="relative rounded-xl border border-outline bg-high transition focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary-c/20">
             {replyTo && <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted">  
                 <Icon size={16}>reply</Icon>  
                 <span className="min-w-0 flex-1 truncate">{t('chat.composer.replyingTo', { name: replyTo.senderName })} — {plainText(replyTo.message) || t('chat.dialogs.attachment')}</span>
@@ -408,4 +407,3 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
         </p>  
     </footer>;  
 }  
-

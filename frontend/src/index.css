@@ -5,16 +5,16 @@
 @import "./Pages/chat/liveStudyRoomsPage/chat.css";
 
 @theme {
-  /* Core Backgrounds & Surfaces (Pure Monotone Light) */
-  --color-background: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-dim: #f5f5f5;
+  /* Soft near-white surfaces keep the interface bright without glare. */
+  --color-background: #f5f6f8;
+  --color-surface: #fafbfc;
+  --color-surface-dim: #eef0f4;
   --color-surface-bright: #ffffff;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #fafafa;
-  --color-surface-container: #f4f4f5;
-  --color-surface-container-high: #eeeded;
-  --color-surface-container-highest: #e4e4e7;
+  --color-surface-container-lowest: #f5f6f8;
+  --color-surface-container-low: #eef0f4;
+  --color-surface-container: #e8ebf0;
+  --color-surface-container-high: #e1e5eb;
+  --color-surface-container-highest: #d8dde5;
 
   /* Typography & Text */
   --color-background-text: #09090b;
@@ -23,9 +23,9 @@
   --color-on-surface-variant: #71717a;
   --color-text-main: #09090b;
   --color-text-muted: #71717a;
-  --color-outline: #d4d4d8;
-  --color-outline-variant: #e4e4e7;
-  --color-border-subtle: rgba(0, 0, 0, 0.08);
+  --color-outline: #c5cad3;
+  --color-outline-variant: #d8dce3;
+  --color-border-subtle: rgba(35, 45, 65, 0.12);
 
   /* Primary Accent (Subtle VS Code Blue) */
   --color-primary: #0066cc;
@@ -68,8 +68,8 @@
   --color-inverse-surface: #18181b;
   --color-inverse-on-surface: #fafafa;
   --color-surface-tint: #0066cc;
-  --color-bg-main: #ffffff;
-  --color-bg-surface: #ffffff;
+  --color-bg-main: #f5f6f8;
+  --color-bg-surface: #fafbfc;
   --color-bg-input: #ffffff;
 
   /* Radii */
@@ -175,6 +175,70 @@
   --text-headline-md--letter-spacing: -0.015em;
   --text-headline-md--font-weight: 600;
 }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #1e2124;
+  --color-surface: #1e2124;
+  --color-surface-dim: #1e2124;
+  --color-surface-bright: #282b30;
+  --color-surface-container-lowest: #1e2124;
+  --color-surface-container-low: #1e2124;
+  --color-surface-container: #23262a;
+  --color-surface-container-high: #282b30;
+  --color-surface-container-highest: #36393e;
+
+  --color-background-text: #e5e5e5;
+  --color-on-background: #e5e5e5;
+  --color-on-surface: #e5e5e5;
+  --color-on-surface-variant: #a3a3a3;
+  --color-text-main: #e5e5e5;
+  --color-text-muted: #a3a3a3;
+  --color-outline: #4a4d52;
+  --color-outline-variant: #424549;
+  --color-border-subtle: rgba(255, 255, 255, 0.1);
+
+  --color-primary: #7289da;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #39466d;
+  --color-on-primary-container: #e4e9fb;
+  --color-primary-fixed: #dbe2fa;
+  --color-primary-fixed-dim: #aab8ec;
+  --color-on-primary-fixed: #1e2124;
+  --color-on-primary-fixed-variant: #39466d;
+  --color-inverse-primary: #4b5e9d;
+
+  --color-secondary: #c4c7cc;
+  --color-on-secondary: #1e2124;
+  --color-secondary-container: #282b30;
+  --color-on-secondary-container: #e5e5e5;
+  --color-secondary-fixed: #e0e1e4;
+  --color-secondary-fixed-dim: #c4c7cc;
+  --color-on-secondary-fixed: #1e2124;
+  --color-on-secondary-fixed-variant: #282b30;
+
+  --color-tertiary: #c4c7cc;
+  --color-on-tertiary: #1e2124;
+  --color-tertiary-container: #3a2525;
+  --color-on-tertiary-container: #f5dede;
+  --color-tertiary-fixed: #f5dede;
+  --color-tertiary-fixed-dim: #d4a3a3;
+  --color-on-tertiary-fixed: #241515;
+  --color-on-tertiary-fixed-variant: #3a2525;
+
+  --color-error: #f87171;
+  --color-on-error: #1e2124;
+  --color-error-container: #3a2525;
+  --color-on-error-container: #fecaca;
+
+  --color-inverse-surface: #e5e7eb;
+  --color-inverse-on-surface: #1e2124;
+  --color-surface-tint: #7289da;
+  --color-bg-main: #1e2124;
+  --color-bg-surface: #1e2124;
+  --color-bg-input: #23262a;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -202,8 +266,8 @@
   }
 
   body {
-    background-color: var(--color-bg-main, #090D16);
-    color: var(--color-on-surface, #dce2f7);
+    background-color: var(--color-bg-main, #f5f6f8);
+    color: var(--color-on-surface, #09090b);
     font-family: var(--font-body-md, 'Inter', sans-serif);
     font-size: var(--text-body-md, 14px);
     line-height: 20px;
@@ -411,5 +475,11 @@ code {
   }
   .auth-provider-badge {
     @apply ml-auto font-code-sm text-code-sm text-secondary bg-secondary/10 px-2 py-0.5 rounded;
+  }
+}
+
+@layer utilities {
+  .border {
+    border-width: 1.5px;
   }
 }

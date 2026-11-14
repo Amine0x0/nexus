@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
+import { applyTheme, getStoredTheme } from '../../../theme';
 
 interface SearchItem {
     title: string;
@@ -85,7 +86,7 @@ function SearchBar() {
                         setIsOpen(true);
                     }}
                     onFocus={() => setIsOpen(true)}
-                    className="w-full h-10 pl-10 pr-12 rounded-lg bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container transition-all"
+                    className="w-full h-10 pl-10 pr-12 rounded-lg border border-outline bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none focus:border-primary focus:ring-2 focus:ring-primary-container transition-all"
                     placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks... ⌘K')}
                     type="text"
                 />
@@ -691,6 +692,9 @@ export function MyNavbar({
         SettingsAPI.get(activeTag).then(
             (res) => {
                 if(!isMounted) return;
+                if (res.settings?.theme && !getStoredTheme()) {
+                    applyTheme(res.settings.theme);
+                }
                 if(res.settings?.language)
                 {
                     void i18n.changeLanguage(res.settings.language);
