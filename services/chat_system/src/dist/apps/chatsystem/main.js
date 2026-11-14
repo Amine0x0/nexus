@@ -132,7 +132,13 @@ class AppController {
         const result = await this.chat.getFile(id, tag);
         response.setHeader('Content-Type', result.type);
         response.setHeader('Content-Disposition', `inline; filename="${result.name.replace(/"/g, '')}"`);
-        return response.sendFile(result.path);
+        return response.sendFile(result.path, (err)=>{
+            if (err && !response.headersSent) {
+                response.status(404).json({
+                    message: 'file not found on disk'
+                });
+            }
+        });
     }
     // ---- voice ----
     joinVoice(id, tag) {
@@ -1225,7 +1231,7 @@ class ChatService {
                 guildId: gid
             }
         });
-        const channel = await this.prisma.channel.create({
+        const channel1 = await this.prisma.channel.create({
             data: {
                 guildId: gid,
                 name: name.toLowerCase().replace(/\s+/g, '-'),
@@ -1238,10 +1244,10 @@ class ChatService {
         });
         await this.publishMembershipForGuild(gid);
         return {
-            id: s(channel.channelId),
+            id: s(channel1.channelId),
             collectiveId: s(gid),
-            name: channel.name,
-            topic: channel.topic ?? '',
+            name: channel1.name,
+            topic: channel1.topic ?? '',
             type: 'TEXT'
         };
     }
@@ -1750,39 +1756,43 @@ class ChatService {
         });
         const stored = files.map((file)=>this.validateUpload(file));
         await Promise.all(stored.map((file, index)=>(0,node_fs_promises__rspack_import_2.writeFile)(file.path, files[index].buffer)));
-        const message = await this.prisma.message.create({
-            data: {
-                ...resolved.kind === 'guild' ? {
-                    channelId: cid
-                } : {
-                    dmChannelId: cid
+        try {
+            const message = await this.prisma.message.create({
+                data: {
+                    ...resolved.kind === 'guild' ? {
+                        channelId: cid
+                    } : {
+                        dmChannelId: cid
+                    },
+                    authorId: uid,
+                    content: text,
+                    replyToId: replyId,
+                    files: stored.length ? {
+                        create: stored.map((f)=>({
+                                name: f.name,
+                                size: f.size,
+                                type: f.type,
+                                path: f.path
+                            }))
+                    } : undefined
                 },
-                authorId: uid,
-                content: text,
-                replyToId: replyId,
-                files: stored.length ? {
-                    create: stored.map((f)=>({
-                            name: f.name,
-                            size: f.size,
-                            type: f.type,
-                            path: f.path
-                        }))
-                } : undefined
-            },
-            include: this.messageInclude
-        });
-        const payload = {
-            channel_id: String(cid),
-            ...resolved.kind === 'guild' ? {
-                guild_id: String(resolved.channel.guildId)
-            } : {},
-            message_id: String(message.messageId),
-            type: 'MESSAGE_CREATE',
-            message: shapeMessage(message)
-        };
-        // fire-and-forget; ordering guaranteed by partition key = channel_id
-        void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-        return shapeMessage(message);
+                include: this.messageInclude
+            });
+            const payload = {
+                channel_id: String(cid),
+                ...resolved.kind === 'guild' ? {
+                    guild_id: String(resolved.channel.guildId)
+                } : {},
+                message_id: String(message.messageId),
+                type: 'MESSAGE_CREATE',
+                message: shapeMessage(message)
+            };
+            void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
+            return shapeMessage(message);
+        } catch (err) {
+            await Promise.allSettled(stored.map((f)=>(0,node_fs_promises__rspack_import_2.unlink)(f.path)));
+            throw err;
+        }
     }
     async editMessage(messageId, userTagId, content) {
         const uid = await this.uid(userTagId);
@@ -1822,6 +1832,9 @@ class ChatService {
         const message = await this.prisma.message.findUnique({
             where: {
                 messageId: mid
+            },
+            include: {
+                files: true
             }
         });
         if (!message) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
@@ -1831,6 +1844,8 @@ class ChatService {
                 messageId: mid
             }
         });
+        // remove the blobs from disk — File rows are cascade-deleted, files are not  
+        for (const f of message.files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
         const messageChannelId = message.channelId ?? message.dmChannelId;
         void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
             channel_id: String(messageChannelId),
@@ -1935,10 +1950,10 @@ class ChatService {
     async getRoomMembers(roomId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
-        const channel = await this.assertGuildChannel(cid, uid);
+        const channel1 = await this.assertGuildChannel(cid, uid);
         const members = await this.prisma.member.findMany({
             where: {
-                guildId: channel.guildId
+                guildId: channel1.guildId
             },
             include: {
                 user: {
@@ -2145,15 +2160,13 @@ class ChatService {
                 messageId: true
             }
         });
-        if (last) await this.prisma.directChannelMember.update({
+        if (last) await this.prisma.directChannelMember.updateMany({
             where: {
-                channelId_userId: {
-                    channelId: dm.channelId,
-                    userId: uid
-                }
+                channelId: channel.id,
+                userId: uid
             },
             data: {
-                lastReadMessageId: last.messageId
+                lastReadMessageId: lastMessage.id
             }
         });
         return {
@@ -2306,17 +2319,17 @@ class ChatService {
     async joinVoice(channelId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel = await this.prisma.channel.findUnique({
+        const channel1 = await this.prisma.channel.findUnique({
             where: {
                 channelId: cid
             }
         });
-        if (!channel || channel.type !== 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Not a voice channel');
-        await this.assertMember(channel.guildId, uid);
+        if (!channel1 || channel1.type !== 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Not a voice channel');
+        await this.assertMember(channel1.guildId, uid);
         await this.prisma.member.update({
             where: {
                 guildId_userId: {
-                    guildId: channel.guildId,
+                    guildId: channel1.guildId,
                     userId: uid
                 }
             },
@@ -2324,10 +2337,10 @@ class ChatService {
                 voiceChannelId: cid
             }
         });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
+        void this.kafka.publish(TOPICS.voice, `guild:${channel1.guildId}`, {
             user_id: String(uid),
             channel_id: String(cid),
-            guild_id: String(channel.guildId),
+            guild_id: String(channel1.guildId),
             action: 'join',
             self_mute: false,
             self_deaf: false
@@ -2340,15 +2353,15 @@ class ChatService {
     async leaveVoice(channelId, userTagId) {
         const uid = await this.uid(userTagId);
         const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel = await this.prisma.channel.findUnique({
+        const channel1 = await this.prisma.channel.findUnique({
             where: {
                 channelId: cid
             }
         });
-        if (!channel) throw new _nestjs_common__rspack_import_1.NotFoundException('Channel not found');
+        if (!channel1) throw new _nestjs_common__rspack_import_1.NotFoundException('Channel not found');
         await this.prisma.member.updateMany({
             where: {
-                guildId: channel.guildId,
+                guildId: channel1.guildId,
                 userId: uid,
                 voiceChannelId: cid
             },
@@ -2356,10 +2369,10 @@ class ChatService {
                 voiceChannelId: null
             }
         });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
+        void this.kafka.publish(TOPICS.voice, `guild:${channel1.guildId}`, {
             user_id: String(uid),
             channel_id: String(cid),
-            guild_id: String(channel.guildId),
+            guild_id: String(channel1.guildId),
             action: 'leave',
             self_mute: false,
             self_deaf: false

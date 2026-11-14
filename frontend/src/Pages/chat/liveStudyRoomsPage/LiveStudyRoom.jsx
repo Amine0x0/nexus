@@ -54,49 +54,49 @@ function AuthPanel({ error, onSubmit }) {
 // ===== page =====
 
 // signs in with the stored tag; without one (or with an unknown one) shows the sign-in screen
-export function LiveStudyRooms() {
-    const [me, setMe] = useState(() => getUserTag() ? undefined : null);   // undefined = still checking the tag, null = signed out
-    const [error, setError] = useState('');
-
-    const signIn = async () => {
-        try { setMe(await chatApi.getMe()); setError(''); }
-        catch (cause) {
-            setMe(null);
-            setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
-        }
-    };
-    const signOut = message => { setMe(null); setError(message); };
-
-    useEffect(() => {
-        if (getUserTag()) signIn();
-        // the tag changed in another tab (key null = storage cleared): a removed tag logs out, a new one signs in
-        const onStorage = event => {
-            if (event.key !== TAG_KEY && event.key !== null) return;
-            if (getUserTag()) signIn(); else signOut('');
-        };
-        window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
-    }, []);
-
-    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">Signing in…</main>;
-    if (!me) return <AuthPanel error={error} onSubmit={tag => { setUserTag(tag); signIn(); }} />;
-    // key: another user remounts the chat, so nothing of the previous user's state is kept
-    return <ChatPage key={me.id} me={me} onSignOut={() => signOut('This user tag is not known')} />;
-}
-
 // export function LiveStudyRooms() {
-//     const users = {
-//         jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
-//         // test: { id: '2', username: 'test', tag: '12345678911' },
-//         uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
-//         yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
+//     const [me, setMe] = useState(() => getUserTag() ? undefined : null);   // undefined = still checking the tag, null = signed out
+//     const [error, setError] = useState('');
 
+//     const signIn = async () => {
+//         try { setMe(await chatApi.getMe()); setError(''); }
+//         catch (cause) {
+//             setMe(null);
+//             setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
+//         }
 //     };
-//     const which = new URLSearchParams(window.location.search).get('user') ?? 'dev';
-//     const me = users[which] ?? users.dev;
-//     setUserTag(me.tag);
-//     return <ChatPage key={me.id} me={me} onSignOut={() => {}} />;
+//     const signOut = message => { setMe(null); setError(message); };
+
+//     useEffect(() => {
+//         if (getUserTag()) signIn();
+//         // the tag changed in another tab (key null = storage cleared): a removed tag logs out, a new one signs in
+//         const onStorage = event => {
+//             if (event.key !== TAG_KEY && event.key !== null) return;
+//             if (getUserTag()) signIn(); else signOut('');
+//         };
+//         window.addEventListener('storage', onStorage);
+//         return () => window.removeEventListener('storage', onStorage);
+//     }, []);
+
+//     if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">Signing in…</main>;
+//     if (!me) return <AuthPanel error={error} onSubmit={tag => { setUserTag(tag); signIn(); }} />;
+//     // key: another user remounts the chat, so nothing of the previous user's state is kept
+//     return <ChatPage key={me.id} me={me} onSignOut={() => signOut('This user tag is not known')} />;
 // }
+
+export function LiveStudyRooms() {
+    const users = {
+        jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
+        // test: { id: '2', username: 'test', tag: '12345678911' },
+        uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
+        yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
+
+    };
+    const which = new URLSearchParams(window.location.search).get('user') ?? 'dev';
+    const me = users[which] ?? users.dev;
+    setUserTag(me.tag);
+    return <ChatPage key={me.id} me={me} onSignOut={() => {}} />;
+}
 
 function ChatPage({ me, onSignOut }) {
     const [collapsed, setCollapsed] = useState(false);
