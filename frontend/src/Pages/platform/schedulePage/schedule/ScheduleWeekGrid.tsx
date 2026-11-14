@@ -61,13 +61,13 @@ export function ScheduleWeekGrid({
   };
 
   return (
-    <div className="rounded-xl bg-surface-container-low border border-white/5 shadow-xl overflow-hidden">
+    <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
       {/* Week Header */}
-      <div className="grid grid-cols-7 border-b border-white/10 bg-surface-container/60">
+      <div className="grid grid-cols-7 border-b border-outline bg-surface-container/60">
         {days.map((d) => (
           <div
             key={d.isoDate}
-            className={`p-3 text-center border-r border-white/5 last:border-r-0 ${
+            className={`p-3 text-center border-r border-outline last:border-r-0 ${
               d.isToday ? "bg-primary-container/10" : ""
             }`}
           >
@@ -77,7 +77,7 @@ export function ScheduleWeekGrid({
             <span
               className={`inline-block mt-1 font-headline-sm text-headline-sm ${
                 d.isToday
-                  ? "h-8 w-8 leading-8 rounded-full bg-primary text-on-primary font-bold shadow-md"
+                  ? "h-8 w-8 leading-8 rounded-full bg-primary text-on-primary font-bold border border-outline"
                   : "text-text-main"
               }`}
             >
@@ -105,7 +105,7 @@ export function ScheduleWeekGrid({
                 d.isToday ? "bg-primary-container/5" : "hover:bg-surface-container/20"
               }`}
             >
-              <div className="md:hidden flex items-center justify-between pb-1 border-b border-white/5">
+              <div className="md:hidden flex items-center justify-between pb-1 border-b border-outline">
                 <span className="font-label-md text-label-md text-text-main">
                   {d.key} {d.fullDisplay}
                 </span>
@@ -128,11 +128,11 @@ export function ScheduleWeekGrid({
                   return (
                     <div
                       key={item.id}
-                      className={`group relative p-3 rounded-xl border transition-all shadow-sm ${getTagColor(
+                      className={`group relative p-3 rounded-xl border transition-all border-outline ${getTagColor(
                         item.tag
                       )} ${
                         isNow
-                          ? "ring-1 ring-primary shadow-lg shadow-primary/10"
+                          ? "ring-1 ring-primary border border-outline"
                           : "hover:scale-[1.02]"
                       }`}
                     >
@@ -187,7 +187,7 @@ export function ScheduleWeekGrid({
                         </p>
                       )}
 
-                      <div className="mt-2.5 flex items-center justify-between gap-1 pt-1.5 border-t border-white/10">
+                      <div className="mt-2.5 flex items-center justify-between gap-1 pt-1.5 border-t border-outline">
                         <span className="font-code-sm text-code-sm opacity-80">
                           {item.duration}
                         </span>

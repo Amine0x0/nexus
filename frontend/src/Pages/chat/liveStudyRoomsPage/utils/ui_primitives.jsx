@@ -13,8 +13,8 @@ export {
 const Icon = ({ children, size = 20 }) => <span className="material-symbols-outlined" style={{ fontSize: size }}>{children}</span>;  
 
 const buttonTones = {  
-    primary: 'bg-primary-c text-on-primary-c shadow-lg shadow-primary-c/25 hover:bg-primary disabled:hover:bg-primary-c',  
-    danger: 'bg-danger text-white shadow-lg shadow-danger/25 hover:bg-danger/85 disabled:hover:bg-danger',  
+    primary: 'bg-primary-c text-on-primary-c border border-outline hover:bg-primary disabled:hover:bg-primary-c',
+    danger: 'bg-danger text-white border border-outline hover:bg-danger/85 disabled:hover:bg-danger',
     ghost: 'bg-high text-text hover:bg-highest',  
 };  
 
@@ -107,7 +107,7 @@ function Modal({ title, onClose, wide = false, children }) {
     return <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}  
         className="fixed inset-0 z-50 grid place-items-center bg-app/30 p-3 backdrop-blur-sm">  
         <div ref={box} onClick={event => event.stopPropagation()}  
-            className={cx('max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl bg-cont shadow-2xl ring-1 ring-border', wide ? 'max-w-4xl' : 'max-w-sm')}>  
+            className={cx('max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl bg-cont border border-outline ring-1 ring-border', wide ? 'max-w-4xl' : 'max-w-sm')}>
             {children}  
         </div>  
     </div>;  

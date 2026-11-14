@@ -10,7 +10,7 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col bg-bg-main">
       <main className="relative flex-1 w-full px-gutter-desktop pt-space-md">
-        <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl bg-surface-container-lowest">
+        <div className="relative w-full rounded-2xl overflow-hidden border border-outline bg-surface-container-lowest">
           <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[calc(100vh-7.5rem)]">
             <AuthBranding />
             <AuthCard activeTab={activeTab} onTabChange={setActiveTab} />

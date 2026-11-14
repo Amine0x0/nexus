@@ -87,8 +87,8 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   };
 
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-6">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-6">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
         <span className="material-symbols-outlined text-primary text-2xl">account_circle</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
@@ -101,7 +101,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
       </div>
 
       {/* Avatar Image Upload Section */}
-      <div className="p-4 rounded-xl bg-surface-container-high/40 border border-white/5 space-y-3">
+      <div className="p-4 rounded-xl bg-surface-container-high/40 border border-outline space-y-3">
         <label className="block font-label-md text-label-md text-text-muted">
           {t("settings.profile.changeAvatar", "Profile Photo")}
         </label>
@@ -113,10 +113,10 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
               <img
                 src={profile.avatarUrl}
                 alt={profile.username || "Profile"}
-                className="w-20 h-20 rounded-full object-cover ring-2 ring-primary/40 bg-surface-container shadow-md"
+                className="w-20 h-20 rounded-full object-cover ring-2 ring-primary/40 bg-surface-container border border-outline"
               />
             ) : (
-              <div className="w-20 h-20 rounded-full ring-2 ring-white/10 bg-surface-container-highest flex items-center justify-center text-text-muted shadow-md">
+              <div className="w-20 h-20 rounded-full ring-2 ring-white/10 bg-surface-container-highest flex items-center justify-center text-text-muted border border-outline">
                 {profile.username ? (
                   <span className="font-headline-md text-headline-md font-bold uppercase text-primary">
                     {profile.username.charAt(0)}
@@ -144,7 +144,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all border border-outline cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">upload</span>
                 {t("settings.profile.upload", "Upload Image")}
@@ -194,7 +194,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             maxLength={MAX_USERNAME_LENGTH}
             onChange={(e) => onChange({ username: e.target.value })}
             placeholder={t("settings.profile.usernamePlaceholder", "Username")}
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md"
+            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-body-md text-body-md"
           />
         </div>
 
@@ -208,7 +208,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             maxLength={MAX_ROLE_LENGTH}
             onChange={(e) => onChange({ roleTitle: e.target.value })}
             placeholder={t("settings.profile.roleTitlePlaceholder", "Role title")}
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-code-sm text-code-sm"
+            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-code-sm text-code-sm"
           />
         </div>
       </div>
@@ -226,8 +226,8 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
                 type="button"
                 onClick={() => onChange({ status: st.id })}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-code-sm text-code-sm transition-all cursor-pointer ${isSelected
-                    ? "bg-primary-container text-on-primary-container border-primary font-bold shadow-sm"
-                    : "bg-surface-container border-white/5 text-text-muted hover:text-on-surface"
+                    ? "bg-primary-container text-on-primary-container border-primary font-bold border"
+                    : "bg-surface-container border-outline text-text-muted hover:text-on-surface"
                   }`}
               >
                 <span className={`h-2 w-2 rounded-full ${st.color}`} />

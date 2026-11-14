@@ -175,7 +175,7 @@ function Message({ message, grouped, me, editing, flash, replyLoaded, actions })
   
         {/* hover toolbar (tap a message on touch screens) */}  
         {!editing && <div ref={toolsRef}  
-            className={cx('absolute -top-4 right-3 z-10 flex items-center rounded-lg bg-cont p-0.5 shadow-lg ring-1 ring-border transition-opacity',  
+            className={cx('absolute -top-4 right-3 z-10 flex items-center rounded-lg bg-cont p-0.5 border border-outline ring-1 ring-border transition-opacity',
                 picking ? 'opacity-100' : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100')}>  
             <IconButton icon="add_reaction" title={t('chat.message.addReaction')} active={picking} onClick={() => setPicking(v => !v)} />
             <IconButton icon="reply" title={t('chat.message.reply')} onClick={() => actions.reply(message)} />
@@ -278,7 +278,7 @@ function MessageArea({ room, messages, search, me, editingId, hasMore, loadingOl
                 : <EmptyState icon="forum">{search ? t('chat.stage.noMessagesSearch') : room ? t('chat.stage.noMessagesYet') : t('chat.stage.pickRoom')}</EmptyState>}
         </div>  
         {showJump && <button type="button" onClick={() => toBottom(true)}  
-            className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary-c px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-on-primary-c shadow-lg">  
+            className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary-c px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-on-primary-c border border-outline">
             <Icon size={18}>arrow_downward</Icon>{unseen ? t('chat.stage.newMessages', { count: unseen }) : t('chat.stage.jumpToLatest')}
         </button>}  
     </div>;  
@@ -309,7 +309,7 @@ function PendingFile({ item, onRemove }) {
                 </span>  
             </span>}  
         <button type="button" aria-label={t('chat.composer.removeFile', { name: item.file.name })} onClick={onRemove}
-            className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-danger text-white shadow">  
+            className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-danger text-white border border-outline">
             <Icon size={14}>close</Icon>  
         </button>  
     </span>;  
@@ -366,7 +366,7 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
     return <footer className="relative flex-none px-2 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-3">  
         <TypingLine name={typing} />  
         <form onSubmit={submit}  
-            className="relative rounded-xl border border-primary/15 bg-linear-to-br from-high to-cont shadow-xl transition focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary-c/20">  
+            className="relative rounded-xl border border-primary/15 bg-linear-to-br from-high to-cont transition focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary-c/20">
             <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-linear-to-r from-primary-c to-secondary" />  
             {replyTo && <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted">  
                 <Icon size={16}>reply</Icon>  
@@ -384,7 +384,7 @@ function Composer({ room, text, setText, attachments, replyTo, typing, onTyping,
             <textarea ref={textRef} rows={1} value={text} disabled={!room} onKeyDown={onKeyDown} onPaste={onPaste} onChange={event => { setText(event.target.value); onTyping(); }} aria-label={t('chat.composer.messageAria')} maxLength={MAX_TEXT}
                 placeholder={room ? t('chat.composer.placeholder', { room: roomLabel(room) }) : t('chat.stage.pickRoom')}
                 className="block max-h-48 min-h-12 w-full resize-none bg-transparent px-3.5 pt-3 pb-2 text-base leading-6 text-on-surface outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]" />  
-            <div className="flex items-center justify-between gap-2 border-t border-white/5 px-1.5 py-1.5">  
+            <div className="flex items-center justify-between gap-2 border-t border-outline px-1.5 py-1.5">
                 <div className="flex flex-wrap items-center gap-0.5">  
                     <IconButton icon="add_circle" title={t('chat.composer.attachFiles')} onClick={() => input.current?.click()} />
                     <input ref={input} type="file" hidden multiple accept={FILE_EXTENSIONS.join(',')} onChange={event => { attachments.add(event.target.files); event.target.value = ''; }} />  

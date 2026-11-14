@@ -100,7 +100,7 @@ export function NoteTakerPage() {
       <main className="flex h-full min-h-0 items-center justify-center bg-bg-main px-4 text-on-surface">
         <form
           onSubmit={handleDebugUserSubmit}
-          className="w-full max-w-md rounded-xl border border-outline-variant/40 bg-bg-surface p-6 shadow-2xl"
+          className="w-full max-w-md rounded-xl border border-outline bg-bg-surface p-6"
         >
           <h1 className="text-lg font-semibold text-text-main">{t('notes.testUser', 'Study notes test user')}</h1>
           <p className="mt-2 text-sm text-text-muted">
@@ -151,7 +151,7 @@ export function NoteTakerPage() {
             />
           </div>
         </aside>
-        <main className="flex-1 bg-bg-surface border border-outline-variant/40 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
+        <main className="flex-1 bg-bg-surface border border-outline rounded-xl p-5 min-w-0 flex flex-col overflow-hidden">
           <NoteEditorPanel 
             activeNote={activeNote}
             onUpdateContent={handleUpdateContent}
@@ -159,7 +159,7 @@ export function NoteTakerPage() {
         </main>
         <aside
           className={isNotesCopilotOpen
-            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-bg-surface border border-outline-variant/40 rounded-xl overflow-hidden shadow-xl'
+            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-bg-surface border border-outline rounded-xl overflow-hidden'
             : 'hidden'}
           id="notes-copilot"
         >
@@ -175,7 +175,7 @@ export function NoteTakerPage() {
         </aside>
       </div>
       {error && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-error/40 bg-error-container/90 px-4 py-2 text-sm text-on-error-container shadow-xl">
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-error/40 bg-error-container/90 px-4 py-2 text-sm text-on-error-container">
           {error}
           <button className="ml-3 text-error underline" onClick={() => setError(null)}>{t('common.dismiss', 'Dismiss')}</button>
         </div>

@@ -5,66 +5,80 @@
 @import "./Pages/chat/liveStudyRoomsPage/chat.css";
 
 @theme {
-  --color-on-tertiary-fixed: #410004;
-  --color-surface-container: #191f2f;
-  --color-secondary: #4edea3;
-  --color-surface-container-lowest: #070e1d;
-  --color-inverse-primary: #494bd6;
-  --color-on-tertiary-container: #5c0008;
-  --color-on-primary: #1000a9;
-  --color-surface-dim: #0c1322;
-  --color-error-container: #93000a;
-  --color-surface-container-low: #141b2b;
-  --color-surface-container-highest: #2e3545;
-  --color-primary-fixed-dim: #c0c1ff;
-  --color-primary-fixed: #e1e0ff;
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-primary: #c0c1ff;
-  --color-warning: #fbbf24;
-  --color-outline: #908fa0;
-  --color-on-error: #690005;
-  --color-on-error-container: #ffdad6;
-  --color-inverse-on-surface: #293040;
-  --color-tertiary: #ffb3ad;
-  --color-on-tertiary-fixed-variant: #930013;
-  --color-on-primary-container: #0d0096;
-  --color-bg-main: #090D16;
-  --color-error: #ffb4ab;
-  --color-bg-surface: #111827;
-  --color-tertiary-fixed: #ffdad7;
-  --color-on-secondary-fixed-variant: #005236;
-  --color-primary-container: #8083ff;
-  --color-on-background: #dce2f7;
-  --color-tertiary-fixed-dim: #ffb3ad;
-  --color-bg-input: #030712;
-  --color-on-primary-fixed-variant: #2f2ebe;
-  --color-surface-bright: #323949;
-  --color-on-tertiary: #68000a;
-  --color-secondary-container: #00a572;
-  --color-inverse-surface: #dce2f7;
-  --color-background: #0c1322;
-  --color-secondary-fixed: #6ffbbe;
-  --color-text-main: #F9FAFB;
-  --color-secondary-fixed-dim: #4edea3;
-  --color-surface: #0c1322;
-  --color-text-muted: #9CA3AF;
-  --color-on-secondary: #003824;
-  --color-surface-tint: #c0c1ff;
-  --color-on-surface: #dce2f7;
-  --color-surface-container-high: #232a3a;
-  --color-on-primary-fixed: #07006c;
-  --color-on-secondary-fixed: #002113;
-  --color-tertiary-container: #ff5451;
-  --color-on-surface-variant: #c7c4d7;
-  --color-on-secondary-container: #00311f;
-  --color-surface-variant: #2e3545;
-  --color-outline-variant: #464554;
+  /* Core Backgrounds & Surfaces (Pure Monotone Light) */
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-dim: #f5f5f5;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fafafa;
+  --color-surface-container: #f4f4f5;
+  --color-surface-container-high: #eeeded;
+  --color-surface-container-highest: #e4e4e7;
 
+  /* Typography & Text */
+  --color-background-text: #09090b;
+  --color-on-background: #09090b;
+  --color-on-surface: #09090b;
+  --color-on-surface-variant: #71717a;
+  --color-text-main: #09090b;
+  --color-text-muted: #71717a;
+  --color-outline: #d4d4d8;
+  --color-outline-variant: #e4e4e7;
+  --color-border-subtle: rgba(0, 0, 0, 0.08);
+
+  /* Primary Accent (Subtle VS Code Blue) */
+  --color-primary: #0066cc;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #f0f6fc;
+  --color-on-primary-container: #003366;
+  --color-primary-fixed: #d0e1fd;
+  --color-primary-fixed-dim: #99c2fa;
+  --color-on-primary-fixed: #001a33;
+  --color-on-primary-fixed-variant: #003366;
+  --color-inverse-primary: #38bdf8;
+
+  /* Secondary Accent (Replaced green with a subtle slate grey/neutral) */
+  --color-secondary: #52525b;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #f4f4f5;
+  --color-on-secondary-container: #27272a;
+  --color-secondary-fixed: #e4e4e7;
+  --color-secondary-fixed-dim: #d4d4d8;
+  --color-on-secondary-fixed: #18181b;
+  --color-on-secondary-fixed-variant: #3f3f46;
+
+  /* Tertiary (Subtle Muted Charcoal/Zinc) */
+  --color-tertiary: #3f3f46;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #f4f4f5;
+  --color-on-tertiary-container: #18181b;
+  --color-tertiary-fixed: #e4e4e7;
+  --color-tertiary-fixed-dim: #d4d4d8;
+  --color-on-tertiary-fixed: #09090b;
+  --color-on-tertiary-fixed-variant: #27272a;
+
+  /* Feedback & Errors */
+  --color-error: #e11d48;
+  --color-on-error: #ffffff;
+  --color-error-container: #fff1f2;
+  --color-on-error-container: #9f1239;
+
+  /* System & Modals */
+  --color-inverse-surface: #18181b;
+  --color-inverse-on-surface: #fafafa;
+  --color-surface-tint: #0066cc;
+  --color-bg-main: #ffffff;
+  --color-bg-surface: #ffffff;
+  --color-bg-input: #ffffff;
+
+  /* Radii */
   --radius-DEFAULT: 0.25rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
   --radius-full: 9999px;
 
+  /* Spacing */
   --spacing-space-2xs: 0.25rem;
   --spacing-space-xs: 0.5rem;
   --spacing-space-sm: 0.75rem;
@@ -78,6 +92,7 @@
   --spacing-topbar-height: 4rem;
   --spacing-rightpanel-width: 20rem;
 
+  /* Fonts */
   --font-inter: 'Inter', sans-serif;
   --font-jetbrains-mono: 'JetBrains Mono', monospace;
   --font-sans: 'Inter', sans-serif;
@@ -96,8 +111,10 @@
   --font-code-md: 'JetBrains Mono', monospace;
   --font-headline-md: 'Inter', sans-serif;
 
+  /* Animations */
   --animate-fadeIn: fadeIn 300ms ease-in-out;
 
+  /* Typography Scale */
   --text-label-md: 12px;
   --text-label-md--line-height: 16px;
   --text-label-md--letter-spacing: 0.02em;
@@ -158,7 +175,6 @@
   --text-headline-md--letter-spacing: -0.015em;
   --text-headline-md--font-weight: 600;
 }
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -366,7 +382,7 @@ code {
     @apply flex-1 py-2 text-center rounded-lg font-headline-sm text-headline-sm transition-all;
   }
   .auth-tab--active {
-    @apply bg-primary-container text-on-primary-container shadow-sm;
+    @apply bg-primary-container text-on-primary-container border border-outline;
   }
   .auth-tab--inactive {
     @apply text-text-muted hover:text-text-main;
@@ -383,7 +399,7 @@ code {
     @apply absolute right-3 text-text-muted hover:text-text-main p-1 transition-colors;
   }
   .auth-submit-button {
-    @apply w-full flex items-center justify-center gap-space-xs py-3 rounded-xl bg-primary-container text-on-primary-container font-headline-sm text-headline-sm hover:brightness-110 active:scale-[0.99] transition-all shadow-lg shadow-primary-container/20;
+    @apply w-full flex items-center justify-center gap-space-xs py-3 rounded-xl bg-primary-container text-on-primary-container font-headline-sm text-headline-sm hover:brightness-110 active:scale-[0.99] transition-all border border-outline;
   }
 
   /* not needed yet, but belongs in the same family */
@@ -391,7 +407,7 @@ code {
     @apply flex items-center justify-center gap-space-xs py-2 px-space-sm rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors;
   }
   .auth-provider-button--github {
-    @apply w-full gap-space-sm py-2.5 px-space-md text-text-main transition-all shadow-sm;
+    @apply w-full gap-space-sm py-2.5 px-space-md text-text-main transition-all border border-outline;
   }
   .auth-provider-badge {
     @apply ml-auto font-code-sm text-code-sm text-secondary bg-secondary/10 px-2 py-0.5 rounded;

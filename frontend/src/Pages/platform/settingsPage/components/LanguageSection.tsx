@@ -29,8 +29,8 @@ export function LanguageSection({ language, onChangeLanguage, userTagId }: Langu
   const currentLang = language || i18n.language || "en";
 
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-4">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-4">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
         <span className="material-symbols-outlined text-secondary text-2xl">language</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
@@ -52,8 +52,8 @@ export function LanguageSection({ language, onChangeLanguage, userTagId }: Langu
               onClick={() => handleSelectLanguage(lang.code)}
               className={`flex items-center gap-2.5 p-3 rounded-lg border text-left transition-all cursor-pointer ${
                 isSelected
-                  ? "bg-primary-container text-on-primary-container border-primary font-semibold shadow-sm"
-                  : "bg-surface-container-high/40 border-white/5 text-text-muted hover:bg-surface-container hover:text-text-main"
+                  ? "bg-primary-container text-on-primary-container border-primary font-semibold border"
+                  : "bg-surface-container-high/40 border-outline text-text-muted hover:bg-surface-container hover:text-text-main"
               }`}
             >
               <span className="text-xl shrink-0">{lang.flag}</span>

@@ -142,7 +142,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   }, [nodes.length]);
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-bg-surface p-3 text-on-surface">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface p-3 text-on-surface">
       <header className="flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-2">
           <Network size={14} className="text-secondary" />

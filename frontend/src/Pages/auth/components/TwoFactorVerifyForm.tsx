@@ -73,7 +73,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
   };
 
   return (
-    <div className="w-full bg-bg-surface/90 border border-white/8 rounded-2xl p-8 shadow-2xl backdrop-blur-xl text-center">
+    <div className="w-full bg-bg-surface/90 border border-outline rounded-2xl p-8 backdrop-blur-xl text-center">
       <div className="mx-auto w-12 h-12 rounded-xl bg-primary-container/20 border border-primary-container/30 text-primary flex items-center justify-center mb-5">
         <Shield size={24} />
       </div>
@@ -103,8 +103,8 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 placeholder="·"
                 className={`w-11 sm:w-12 h-13 py-3 text-center text-xl font-mono font-semibold text-white bg-[#070c18] border ${
-                  digit ? 'border-primary' : 'border-white/10'
-                } rounded-xl focus:outline-none focus:ring-2 focus:ring-primary shadow-inner transition-all`}
+                  digit ? 'border-primary' : 'border-outline'
+                } rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-outline transition-all`}
               />
             ))}
           </div>
@@ -117,7 +117,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
               onChange={(e) => setBackupCodeInput(e.target.value)}
               placeholder="4f666-875db-1a2b3-4c5d6"
               maxLength={23}
-              className="w-full h-12 px-4 text-center font-mono text-lg text-white bg-[#070c18] border border-amber-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
+              className="w-full h-12 px-4 text-center font-mono text-lg text-white bg-[#070c18] border border-amber-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>
         )}
@@ -139,7 +139,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-primary hover:bg-primary/90 active:scale-[0.99] text-on-primary-container font-semibold text-sm rounded-xl shadow-lg shadow-primary/30 transition-all cursor-pointer disabled:opacity-50"
+          className="w-full py-3 px-4 bg-primary hover:bg-primary/90 active:scale-[0.99] text-on-primary-container font-semibold text-sm rounded-xl border border-outline transition-all cursor-pointer disabled:opacity-50"
         >
           {loading ? t('auth.twoFactor.verifying', 'Verifying...') : t('auth.twoFactor.verifyBtn', 'Verify')}
         </button>

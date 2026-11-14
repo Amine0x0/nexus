@@ -116,7 +116,7 @@ export function DashboardLayout() {
       {!isNotesPage && isCopilotOpen && (
         <section
           aria-label={t('notes.copilot.chatAria', 'Copilot chat')}
-          className="fixed bottom-4 right-4 rtl:right-auto rtl:left-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden shadow-2xl"
+          className="fixed bottom-4 right-4 rtl:right-auto rtl:left-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden border border-outline"
           id="floating-copilot"
           role="dialog"
         >

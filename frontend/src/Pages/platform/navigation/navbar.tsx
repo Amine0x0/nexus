@@ -96,8 +96,8 @@ function SearchBar() {
 
             {/* Search Dropdown / Command Palette */}
             {isOpen && (
-                <div className="absolute top-12 left-space-md right-space-md bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-xs z-50 animate-fadeIn max-h-80 overflow-y-auto">
-                    <div className="p-2 border-b border-white/5 flex items-center justify-between text-xs text-text-muted">
+                <div className="absolute top-12 left-space-md right-space-md bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-xs z-50 animate-fadeIn max-h-80 overflow-y-auto">
+                    <div className="p-2 border-b border-outline flex items-center justify-between text-xs text-text-muted">
                         <span>Quick Navigation</span>
                         <span>{filtered.length} results</span>
                     </div>
@@ -404,7 +404,7 @@ function NotificationDropdown() {
         <>
             {/* Real-time Task Time Arrival Toast Notification */}
             {activeToast && (
-                <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-surface-container/95 backdrop-blur-xl border border-secondary/60 rounded-xl shadow-2xl p-4 animate-slideDown flex items-start gap-3">
+                <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-surface-container/95 backdrop-blur-xl border border-secondary/60 rounded-xl p-4 animate-slideDown flex items-start gap-3">
                     <div className="p-2 rounded-lg bg-secondary/20 text-secondary shrink-0 mt-0.5 animate-pulse">
                         <span className="material-symbols-outlined text-2xl">alarm</span>
                     </div>
@@ -436,7 +436,7 @@ function NotificationDropdown() {
                                     setActiveToast(null);
                                     markAsRead(activeToast.id);
                                 }}
-                                className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 shadow-sm"
+                                className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 border border-outline"
                                 type="button"
                             >
                                 {t('nav.openSchedule', 'Open Schedule')}
@@ -473,8 +473,8 @@ function NotificationDropdown() {
                 </button>
 
                 {isOpen && (
-                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
-                        <div className="flex items-center justify-between pb-2 border-b border-white/5">
+                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-sm z-50 animate-fadeIn">
+                        <div className="flex items-center justify-between pb-2 border-b border-outline">
                             <div className="flex items-center gap-1.5">
                                 <h3 className="font-headline-sm text-headline-sm text-text-main">{t('nav.notifications', 'Notifications')}</h3>
                                 {unreadCount > 0 && (
@@ -623,7 +623,7 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-white/10 shadow-2xl py-1 z-50 animate-fadeIn">
+                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-outline py-1 z-50 animate-fadeIn">
                     {languages.map((l) => {
                         const isSelected = currentLang.code === l.code;
                         return (
@@ -731,7 +731,7 @@ export function MyNavbar({
     };
 
     return (
-        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-30 px-3 sm:px-6 lg:px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-30 px-3 sm:px-6 lg:px-gutter-desktop flex items-center justify-between border-b border-outline">
             <div className="flex items-center gap-space-sm sm:gap-space-md lg:gap-space-lg lg:w-sidebar-width shrink-0">
                 <button
                     aria-label="Toggle Navigation Sidebar"

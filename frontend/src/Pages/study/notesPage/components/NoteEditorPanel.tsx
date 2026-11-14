@@ -141,7 +141,7 @@ export default function NoteEditorPanel({
           </p>
         </div>
 
-        <div className="flex items-center rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-0.5">
+        <div className="flex items-center rounded-lg border border-outline bg-surface-container-lowest p-0.5">
           {(["raw", "split", "preview"] as ViewMode[]).map((mode) => (
             <button
               key={mode}
@@ -159,7 +159,7 @@ export default function NoteEditorPanel({
       </div>
 
       {viewMode !== "preview" && (
-        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-2 py-1.5">
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-outline bg-surface-container-lowest px-2 py-1.5">
           {tools.map((tool) => (
             <button
               key={tool.title}
@@ -177,7 +177,7 @@ export default function NoteEditorPanel({
       <div className="min-h-0 flex-1 flex gap-3 overflow-hidden">
         {(viewMode === "raw" || viewMode === "split") && (
           <div 
-            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline-variant/40 bg-bg-surface p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
+            className={`min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-bg-surface p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}
           >
             <div className="h-full w-full">
               <textarea
@@ -195,7 +195,7 @@ export default function NoteEditorPanel({
           </div>
         )}
         {(viewMode === "preview" || viewMode === "split") && (
-          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
+          <div className={`note-preview min-h-0 flex-1 overflow-y-auto rounded-lg border border-outline bg-surface-container-lowest p-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none] ${viewMode === "split" ? "w-1/2" : "w-full"}`}>
             <div className="mx-auto max-w-3xl">
               <EditorContent editor={editor} />
             </div>

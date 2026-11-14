@@ -34,8 +34,8 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
   const todayDateNum = today.getDate();
 
   return (
-    <div className="rounded-xl bg-surface-container-low border border-white/5 p-6 shadow-xl space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+    <div className="rounded-xl bg-surface-container-low border border-outline p-6 space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-outline">
         <div>
           <h3 className="font-headline-md text-headline-md text-text-main capitalize">
             {monthTitle} {t("schedule.monthOverview")}
@@ -87,7 +87,7 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
               className={`min-h-[85px] p-2 rounded-lg border transition-all flex flex-col justify-between ${
                 isToday
                   ? "bg-primary-container/10 border-primary/40 ring-1 ring-primary/30"
-                  : "bg-surface-container/50 border-white/5 hover:border-white/10 hover:bg-surface-container"
+                  : "bg-surface-container/50 border-outline hover:border-outline hover:bg-surface-container"
               }`}
             >
               <div className="flex items-center justify-between">

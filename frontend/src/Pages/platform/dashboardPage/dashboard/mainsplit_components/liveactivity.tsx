@@ -48,7 +48,7 @@ const ActivityComponent = ({ act, isLatest }: { act: LocalActivityItem; isLatest
         <div
             className={`p-space-sm rounded-lg flex items-start gap-space-sm transition-all duration-300 ${
                 isLatest
-                    ? "bg-surface-container-high/90 border-l-2 border-secondary shadow-sm"
+                    ? "bg-surface-container-high/90 border-l-2 border-secondary"
                     : "bg-surface-container-lowest/60 hover:bg-surface-container-high/40"
             }`}
         >
@@ -56,7 +56,7 @@ const ActivityComponent = ({ act, isLatest }: { act: LocalActivityItem; isLatest
                 <img
                     src={avatar}
                     alt={username}
-                    className="h-8 w-8 rounded-full object-cover shrink-0 mt-0.5 border border-white/10"
+                    className="h-8 w-8 rounded-full object-cover shrink-0 mt-0.5 border border-outline"
                 />
             ) : (
                 <div
@@ -184,7 +184,7 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
     const latestItems = allActivities.slice(0, 4);
 
     return (
-        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl flex flex-col gap-space-md">
+        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline flex flex-col gap-space-md">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-headline-sm text-primary">rss_feed</span>

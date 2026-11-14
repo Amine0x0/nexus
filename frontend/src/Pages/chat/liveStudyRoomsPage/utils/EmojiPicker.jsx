@@ -15,7 +15,7 @@ export function EmojiPicker({ onPick, className = '' }) {
         try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }  
         onPick(emoji);  
     };  
-    return <div className={cx('absolute z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-highest p-2 shadow-2xl ring-1 ring-border', className)}>  
+    return <div className={cx('absolute z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-highest p-2 border border-outline ring-1 ring-border', className)}>
         <div className="mb-1 flex gap-0.5 border-b border-border pb-1">  
             {Object.entries(groups).map(([name, list]) => (  
                 <button type="button" key={name} title={t('chat.emojiGroups.' + name)} onClick={() => setGroup(name)}

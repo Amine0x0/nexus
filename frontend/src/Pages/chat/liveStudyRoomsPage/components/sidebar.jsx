@@ -71,7 +71,7 @@ function CollectiveHeader({ collective, isOwner, room, onAction }) {
             <span className="block text-2xs text-muted">{t('chat.collective.membersCount', { current: collective.memberCount, max: collective.maxMembers })}</span>
         </span>  
         <IconButton icon="more_vert" title={t('chat.collective.menu')} active={open} onClick={() => setOpen(v => !v)} />
-        {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 shadow-2xl ring-1 ring-border">  
+        {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 border border-outline ring-1 ring-border">
             {item('invite', 'person_add', t('chat.collective.invitePeople'), full ? { disabled: true, hint: t('chat.collective.isFull', { current: collective.memberCount, max: collective.maxMembers }) } : {})}
             {isOwner && item('rename', 'edit', t('chat.dialogs.renameTitle'))}
             {isOwner && item('create-room', 'add_circle', t('chat.collective.createRoom'))}

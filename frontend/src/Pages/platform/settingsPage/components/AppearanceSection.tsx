@@ -28,8 +28,8 @@ export function AppearanceSection({
 }: AppearanceSectionProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-5">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-5">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
         <span className="material-symbols-outlined text-secondary text-2xl">palette</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
@@ -51,11 +51,11 @@ export function AppearanceSection({
               onClick={() => onChangeTheme(opt.id)}
               className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                 isSelected
-                  ? "bg-primary-container/15 border-primary shadow-lg ring-1 ring-primary/40"
-                  : "bg-surface-container-high/40 border-white/5 hover:bg-surface-container-high"
+                  ? "bg-primary-container/15 border-primary border ring-1 ring-primary/40"
+                  : "bg-surface-container-high/40 border-outline hover:bg-surface-container-high"
               }`}
             >
-              <div className="h-12 rounded-lg bg-bg-main border border-white/10 p-2 mb-2 flex items-center justify-center">
+              <div className="h-12 rounded-lg bg-bg-main border border-outline p-2 mb-2 flex items-center justify-center">
                 <span className={`font-code-sm text-code-sm ${opt.badgeColor}`}>
                   {opt.colorHex}
                 </span>

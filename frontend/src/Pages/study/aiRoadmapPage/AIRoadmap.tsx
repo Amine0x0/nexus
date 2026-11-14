@@ -41,10 +41,10 @@ function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
 
   return (
     <article
-      className={`w-[260px] rounded-xl border p-3 shadow-lg ${
+      className={`w-[260px] rounded-xl border p-3 border-outline ${
         isGoal
           ? 'border-primary/40 bg-primary/10 text-text-main'
-          : 'border-outline-variant/40 bg-bg-surface text-on-surface'
+          : 'border-outline bg-bg-surface text-on-surface'
       }`}
     >
       <Handle id="in-left" type="target" position={Position.Left} className="!opacity-0" />
@@ -61,7 +61,7 @@ function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
       <h3 className="mt-1.5 text-sm font-semibold leading-5">{data.title}</h3>
       {data.objective && <p className="mt-1.5 text-xs leading-4 text-text-muted">{data.objective}</p>}
       {data.tasks && (
-        <ul className="mt-2 space-y-1.5 border-t border-outline-variant/40 pt-2">
+        <ul className="mt-2 space-y-1.5 border-t border-outline pt-2">
           {data.tasks.map((task, index) => (
             <li key={`${task}-${index}`} className="flex items-start gap-2 text-[11px] leading-4 text-on-surface-variant">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-text-muted" />
@@ -279,8 +279,8 @@ export function MyAiRoadmap() {
 
   return (
     <main className="flex h-full min-h-0 w-full gap-4 overflow-hidden bg-bg-main p-5 text-on-surface">
-      <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-bg-surface shadow-xl">
-        <div className="flex h-12 items-center justify-between border-b border-outline-variant/40 px-3">
+      <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
+        <div className="flex h-12 items-center justify-between border-b border-outline px-3">
           <h1 className="text-sm font-semibold text-text-main">{t('roadmap.title', 'Roadmaps')}</h1>
           <button
             type="button"
@@ -315,8 +315,8 @@ export function MyAiRoadmap() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-bg-surface shadow-xl">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-outline-variant/40 px-4">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-outline px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-medium text-on-surface">
               {selectedRoadmap?.title ?? t('roadmap.newRoadmap', 'New roadmap')}
@@ -355,9 +355,9 @@ export function MyAiRoadmap() {
         </div>
       </section>
 
-      <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-bg-surface shadow-xl">
+      <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface">
         <form onSubmit={handleGenerate} className="flex min-h-0 flex-1 flex-col">
-          <div className="border-b border-outline-variant/40 p-3">
+          <div className="border-b border-outline p-3">
             <label htmlFor="roadmap-goal" className="text-xs font-medium text-on-surface-variant">
               {t('roadmap.whatToLearn', 'What do you want to learn?')}
             </label>
@@ -404,7 +404,7 @@ export function MyAiRoadmap() {
           </div>
 
           {error && <p role="alert" className="px-3 py-2 text-xs text-error">{error}</p>}
-          <div className="border-t border-outline-variant/40 p-3">
+          <div className="border-t border-outline p-3">
             <button
               type="submit"
               disabled={generating || loading || goal.trim().length < 3}

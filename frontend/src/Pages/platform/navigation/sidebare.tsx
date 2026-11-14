@@ -61,8 +61,8 @@ export function MySidebare({
 
     return (
         <aside
-            className={`fixed start-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-e border-white/5
-                ${isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0"}
+            className={`fixed start-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-e border-outline
+                ${isMobileOpen ? "translate-x-0 border border-outline" : "-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0"}
                 ${isCollapsed ? "lg:w-[72px] lg:px-2 w-sidebar-width px-space-sm" : "w-sidebar-width px-space-sm"}
             `}
         >
