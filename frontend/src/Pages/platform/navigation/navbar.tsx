@@ -545,7 +545,7 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
             )}
         </div>
         <div className="hidden md:flex flex-col">
-            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)+"..."}</span>
+            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
             <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>

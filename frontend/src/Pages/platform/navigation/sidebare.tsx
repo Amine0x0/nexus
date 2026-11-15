@@ -106,9 +106,7 @@ export function MySidebare({
                     <NavItem icon="groups" label={t("nav.studyRooms", "Live Study Rooms")} path="/Live-Study-Rooms" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="calendar_today" label={t("nav.schedule", "Schedule")} path="/schedule" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     {canViewAdminStatus && (
-                        <div className={isCollapsed ? "" : "ms-4"}>
-                            <NavItem icon="monitor_heart" label="Admin / Status" path="/admin/status" isCollapsed={isCollapsed} onClick={onCloseMobile} />
-                        </div>
+                        <NavItem icon="monitor_heart" label="Admin / Status" path="/admin/status" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     )}
                 </nav>
             </div>

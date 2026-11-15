@@ -108,11 +108,6 @@ export function AdminStatusPage() {
       <section className="rounded-xl border border-outline bg-surface-container-low p-4 sm:p-6" aria-labelledby="service-status-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold text-on-surface" id="service-status-heading">Services</h2>
-          {status && (
-            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${status.status === 'operational' ? 'bg-primary-container text-on-primary-container' : 'bg-error/10 text-error'}`}>
-              {status.status === 'operational' ? 'All operational' : 'Service disruption'}
-            </span>
-          )}
         </div>
         {loading && !status ? (
           <p className="text-on-surface-variant">Checking services…</p>
