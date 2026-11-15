@@ -33,6 +33,13 @@ type UserPayload struct {
 	AvatarURL *string `json:"avatarUrl"`
 }
 
+type AdminUser struct {
+	UserTagID string `json:"userTagId"`
+	Username  string `json:"username"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+}
+
 type patchBody struct {
 	UserTagID string         `json:"userTagId"`
 	Fields    map[string]any `json:"fields"`
@@ -790,6 +797,33 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
+func listUsersHandler(pool *pgxpool.Pool) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		rows, err := pool.Query(c.UserContext(), `
+			SELECT user_tag_id, username, email, role::text
+			FROM auth.users
+			ORDER BY username
+		`)
+		if err != nil {
+			return respondError(c, err)
+		}
+		defer rows.Close()
+
+		users := make([]AdminUser, 0)
+		for rows.Next() {
+			var user AdminUser
+			if err := rows.Scan(&user.UserTagID, &user.Username, &user.Email, &user.Role); err != nil {
+				return respondError(c, err)
+			}
+			users = append(users, user)
+		}
+		if err := rows.Err(); err != nil {
+			return respondError(c, err)
+		}
+		return c.JSON(fiber.Map{"status": "success", "users": users})
+	}
+}
+
 // ---------- dashboard ----------
 
 const dashboardQuery = `
@@ -1137,6 +1171,7 @@ func main() {
 	app.Get("/user", user, readHandler(dbPool))
 	app.Get("/dashboard", user, dashboardHandler(dbPool))
 	app.Patch("/user", user, patchHandler(dbPool))
+	app.Get("/users", admin, listUsersHandler(dbPool))
 	app.Delete("/user", admin, deleteHandler(dbPool))
 
 	port := strings.TrimSpace(os.Getenv("SEEDER_PORT"))

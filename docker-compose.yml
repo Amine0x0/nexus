@@ -360,7 +360,7 @@ services:
       SEEDER_BOOTSTRAP_AUDIT: "false"
       SEEDER_PORT: "6969"
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      SEEDER_ADMIN_KEY: dev-admin
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
     depends_on:
       postgres:
         condition: service_healthy
@@ -382,6 +382,33 @@ services:
       retries: 10
       start_period: 20s
 
+  admin-status:
+    build:
+      context: .
+      dockerfile: services/status-service/Dockerfile
+    container_name: nexus_admin_status
+    restart: unless-stopped
+    environment:
+      AUTH_VERIFY_URL: http://auth-service:3333/api/auth/verify
+      SEEDER_URL: http://user-seeder:6969
+      SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+      STATUS_ADMIN_USER_TAG: ${STATUS_ADMIN_USER_TAG:-}
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      user-seeder:
+        condition: service_started
+    networks:
+      - nexus-net
+      - db-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
   frontend:
     build:
       context: ./frontend
@@ -392,6 +419,7 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-}
       - VITE_GATEWAY_URL=/gateway
+      - VITE_STATUS_ADMIN_USER_TAG=${STATUS_ADMIN_USER_TAG:-}
       # HMR websocket must be dialed on the gateway's TLS port, not :5173.
       - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
       - VITE_HMR_PROTOCOL=wss
@@ -406,6 +434,8 @@ services:
         condition: service_started
       dashboard-settings:
         condition: service_started
+      admin-status:
+        condition: service_healthy
     networks:
       - nexus-net
 

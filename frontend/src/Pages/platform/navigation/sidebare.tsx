@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../../context/auth/AuthContext";
 
 interface NavItemProps {
     icon: string;
@@ -50,6 +51,9 @@ export function MySidebare({
     const [internalCollapsed, setInternalCollapsed] = useState(true);
     const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
     const { t } = useTranslation();
+    const { user } = useAuth();
+    const statusAdminUserTag = import.meta.env.VITE_STATUS_ADMIN_USER_TAG?.trim();
+    const canViewAdminStatus = Boolean(statusAdminUserTag && user?.userTagId === statusAdminUserTag);
 
     const handleToggle = () => {
         if (onToggleCollapse) {
@@ -101,6 +105,11 @@ export function MySidebare({
                     <NavItem icon="edit_note" label={t("nav.notes", "Notes & AI Studio")} path="/notes" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="groups" label={t("nav.studyRooms", "Live Study Rooms")} path="/Live-Study-Rooms" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="calendar_today" label={t("nav.schedule", "Schedule")} path="/schedule" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    {canViewAdminStatus && (
+                        <div className={isCollapsed ? "" : "ms-4"}>
+                            <NavItem icon="monitor_heart" label="Admin / Status" path="/admin/status" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                        </div>
+                    )}
                 </nav>
             </div>
 
