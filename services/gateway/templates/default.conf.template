@@ -1,6 +1,14 @@
 # Rendered at container start by the official nginx image's envsubst entrypoint
 # (/docker-entrypoint.d/20-envsubst-on-templates.sh), so ${GATEWAY_HTTPS_PORT}
 # is the *published* HTTPS port and stays correct if it is remapped in compose.
+#
+# The default is 8443 because an unprivileged cluster user cannot publish 443.
+# The redirect therefore emits :8443. If someone deliberately maps 443, the map
+# keeps the canonical https://host form and omits :443.
+map "${GATEWAY_HTTPS_PORT}" $https_redirect_port {
+    default ":${GATEWAY_HTTPS_PORT}";
+    "443"   "";
+}
 
 server {
     listen 0.0.0.0:80;
@@ -16,7 +24,7 @@ server {
     # `Secure`: the browser only stores/sends it over TLS. Plain HTTP would log
     # the user out on every request, so send everything else to HTTPS.
     location / {
-        return 301 https://$host:${GATEWAY_HTTPS_PORT}$request_uri;
+        return 301 https://$host$https_redirect_port$request_uri;
     }
 }
 

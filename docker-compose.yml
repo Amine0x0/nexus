@@ -105,34 +105,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # mailpit:
-  #   image: axllent/mailpit:latest
-  #   container_name: nexus_mailpit
-  #   restart: unless-stopped
-  #   environment:
-  #     # Accept any SMTP credentials: the service is only reachable on the
-  #     # internal network, and this removes a config footgun in dev.
-  #     MP_SMTP_AUTH_ACCEPT_ANY: 1
-  #     MP_SMTP_AUTH_ALLOW_INSECURE: 1
-  #     MP_MAX_MESSAGES: 500
-  #     MP_MAX_MESSAGE_SIZE: 10
-  #     MP_WEBROOT: /mailpit
-  #     # MP_API_CORS: localhost:8443,127.0.0.1:8443,nexuscampus.local:8443,localhost:8025,127.0.0.1:8025
-  #     # MP_API_CORS: localhost:8443,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS,${MAILPIT_EXTRA_HOSTS}}
-  #     MP_API_CORS: "localhost:8025,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:-}"
-  #     # DNS-rebinding guard (Mailpit logs a warning without it). Requests arrive
-  #     # with Host = $host (port stripped) through the gateway, and as host:port
-  #     # when hitting the loopback publish directly, so list both forms.
-  #     # MP_ALLOWED_HOSTS: localhost,127.0.0.1,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:8443,${MAILPIT_EXTRA_HOSTS:8443}}
-  #     MP_ALLOWED_HOSTS: "localhost,127.0.0.1,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:-}"
-  #     # MP_ALLOWED_HOSTS: localhost,127.0.0.1,nexuscampus.local,localhost:8443,127.0.0.1:8025,nexuscampus.local:8443
-  #   ports:
-  #     # Web UI on the loopback only (dev convenience); the graded path is the
-  #     # gateway at https://localhost:8443/mailpit/. SMTP stays internal.
-  #     - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
-  #   networks:
-  #     - nexus-net
-  #     - dev-host
   mailpit:
     image: axllent/mailpit:latest
     container_name: nexus_mailpit
@@ -144,9 +116,15 @@ services:
       MP_MAX_MESSAGE_SIZE: 10
       MP_WEBROOT: /mailpit
       # Include localhost and any extra hosts in CORS and Allowed Hosts
-      MP_API_CORS: "localhost:8025,127.0.0.1:8443,127.0.0.1:8025,localhost${MAILPIT_EXTRA_HOSTS:-}"
-      MP_ALLOWED_HOSTS: "localhost,127.0.0.1,127.0.0.1:8025,localhost${MAILPIT_EXTRA_HOSTS:-}"
-    # NO ports block needed here because Nginx handles external access via the gateway!
+      # Through the gateway the UI is https://localhost:8443/mailpit/; the
+      # loopback publish (http://localhost:8025/mailpit/) is the dev shortcut.
+      # Keep both origins and both port forms listed for the WebSocket origin.
+      MP_API_CORS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
+      MP_ALLOWED_HOSTS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
+    ports:
+      # Loopback only. Use http://localhost:8025/mailpit/ on the host, or the
+      # gateway path https://localhost:8443/mailpit/ for remote/LAN access.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - nexus-net
       - dev-host
@@ -295,13 +273,18 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PORT: "3333"
+      # Session lifetime in ms. The committed default is 5 min so the expiry
+      # dialog is easy to demo; raise it in .env for normal use (86400000 = 24h).
+      # The browser cookie maxAge follows the same value.
+      SESSION_TTL_MS: ${SESSION_TTL_MS:-300000}
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=auth&pgbouncer=true&connection_limit=10
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
       ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
+      REDIS_URL: redis://redis:6379
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-placeholder}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-placeholder}
       GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://localhost:8443/api/auth/github/callback}
@@ -324,13 +307,19 @@ services:
       # Email verification confirmation mail. Points at the Mailpit dev
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
-      MAIL_FROM: ${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      MAIL_FROM: "${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}"
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
       pgbouncer:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     # ports:
     #   - "3333:3333"

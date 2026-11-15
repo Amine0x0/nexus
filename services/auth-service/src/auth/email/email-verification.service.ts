@@ -12,10 +12,17 @@ import { AuthTokenService } from './auth-token.service.js';
 import { checkMailDomain, domainOf } from './mx-check.util.js';
 import { SeedEventsService } from '../../seeding/seed-events.service.js';
 import { isUniqueViolation } from '../../common/prisma-errors.js';
+import { RedisService } from '../../redis/redis.service.js';
+import { mxCacheKey, profileCacheKey } from '../../redis/cache-keys.js';
 
 // Minimum gap between two verification emails to the same account. Prevents a
 // user (or a script) from hammering the mail server through the resend button.
 const RESEND_COOLDOWN_MS = 60 * 1000;
+
+// DNS answers are stable for hours, so cache the MX verdict for one hour. We
+// cache 'unknown' too (same TTL) so a transient resolver blip is not re-queried
+// on every signup, but it expires so a real fix takes effect within the hour.
+const MX_CACHE_TTL_S = 60 * 60;
 
 @Injectable()
 export class EmailVerificationService {
@@ -27,6 +34,7 @@ export class EmailVerificationService {
     private readonly mail: MailService,
     private readonly tokens: AuthTokenService,
     private readonly seedEvents: SeedEventsService,
+    private readonly redis: RedisService,
   ) {}
 
   // Build the browser URL that carries the token. The token goes in the URL
@@ -99,6 +107,9 @@ export class EmailVerificationService {
         },
       });
     });
+
+    // emailVerified flips in the profile payload; drop this user's cached copy.
+    await this.redis.del(profileCacheKey(token.userId));
 
     return { ok: true };
   }
@@ -196,20 +207,21 @@ export class EmailVerificationService {
       throw error;
     }
 
+    await this.redis.del(profileCacheKey(user.userId));
+
     return { ok: true as const, email: newEmail };
   }
 
-  private get usesLocalMailCatcher(): boolean {
-    const host = this.config.get<string>('SMTP_HOST')?.trim().toLowerCase();
-    return host === 'mailpit' || host === 'localhost' || host === '127.0.0.1';
-  }
-
   async isDeliverableDomain(email: string): Promise<boolean> {
-    if (this.usesLocalMailCatcher) return true;
-
     const domain = domainOf(email);
     if (!domain) return false;
+
+    const key = mxCacheKey(domain);
+    const cached = await this.redis.get(key);
+    if (cached) return cached !== 'no_mail_domain';
+
     const result = await checkMailDomain(domain);
+    await this.redis.set(key, result, MX_CACHE_TTL_S);
     return result !== 'no_mail_domain';
   }
 }

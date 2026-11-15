@@ -37,13 +37,30 @@ const parseBody = (text: string): SeedResponseBody | undefined => {
 };
 
 
+// The seeder's `GET /dashboard` cross-service snapshot. Only the keys we merge
+// into an export are typed; the rest is passed through untouched.
+export type WorkspaceSnapshot = {
+  profile?: Record<string, unknown>;
+  schedules?: unknown[];
+  notes?: unknown[];
+  peers?: unknown[];
+  metrics?: Record<string, number>;
+  [key: string]: unknown;
+};
+
+export type DashboardResult =
+  | { ok: true; data: WorkspaceSnapshot }
+  | { ok: false; error: string };
+
 @Injectable()
 export class SeedClient {
+  private readonly base?: string;
   private readonly endpoint?: string;
   private readonly secret?: string;
 
   constructor(private readonly config: ConfigService) {
     const base = this.config.get<string>('SEEDER_URL')?.trim().replace(/\/+$/, '');
+    this.base = base || undefined;
 
     const schemas = (this.config.get<string>('SEEDER_SCHEMAS') ?? DEFAULT_SCHEMAS)
       .split(',')
@@ -63,6 +80,39 @@ export class SeedClient {
 
   get configured(): boolean {
     return Boolean(this.endpoint);
+  }
+
+  async fetchWorkspace(userTagId: string): Promise<DashboardResult> {
+    if (!this.base) {
+      return { ok: false, error: 'SEEDER_URL is not set' };
+    }
+
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (this.secret) headers['x-seeder-key'] = this.secret;
+
+    const url = `${this.base}/dashboard?userTagId=${encodeURIComponent(userTagId)}`;
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(5000),
+      });
+      const text = await res.text().catch(() => '');
+      if (!res.ok) {
+        const body = parseBody(text);
+        return {
+          ok: false,
+          error: `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
+            .trim()
+            .slice(0, 500),
+        };
+      }
+      const data = parseBody(text);
+      if (!data) return { ok: false, error: 'seeder returned a non-JSON body' };
+      return { ok: true, data: data as unknown as WorkspaceSnapshot };
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
   }
 
   async send(payload: SeedPayload): Promise<SeedResult> {
