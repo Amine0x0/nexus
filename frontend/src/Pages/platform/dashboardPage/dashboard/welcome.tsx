@@ -11,7 +11,7 @@ export function MyWelcome({ user }: WelcomeProps) {
     const { t } = useTranslation();
 
     return (
-        <div className="rounded-xl bg-surface-container/80 p-space-lg shadow-xl">
+        <div className="rounded-xl bg-surface-container/80 p-space-lg border border-outline">
             <div
                 className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
                 <div className="flex flex-col gap-space-xs">
@@ -30,7 +30,7 @@ export function MyWelcome({ user }: WelcomeProps) {
                 <div className="flex flex-wrap items-center gap-space-sm shrink-0">
                     <button
                         onClick={() => navigate('/live-study-rooms')}
-                        className="group relative flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-all shadow-md active:scale-95 cursor-pointer"
+                        className="group relative flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-all border border-outline active:scale-95 cursor-pointer"
                         type="button">
                         <span
                             className="material-symbols-outlined text-headline-sm text-secondary group-hover:rotate-12 transition-transform">meeting_room</span>
@@ -38,7 +38,7 @@ export function MyWelcome({ user }: WelcomeProps) {
                     </button>
                     <button
                         onClick={() => navigate('/ai-roadmap')}
-                        className="flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-all shadow-md active:scale-95 cursor-pointer"
+                        className="flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-all border border-outline active:scale-95 cursor-pointer"
                         type="button">
                         <span className="material-symbols-outlined text-headline-sm">neurology</span>
                         <span className="font-label-md text-label-md font-semibold">{t('dashboard.newSprint', 'New AI Study Sprint')}</span>

@@ -11,16 +11,18 @@ import { useAuth } from '../../../context/auth/AuthContext';
 
 interface NotesCopilotContext {
   isNotesCopilotOpen: boolean;
+  onToggleNotesCopilot: () => void;
   onCloseNotesCopilot: () => void;
 }
 
 export function NoteTakerPage() {
   const { t } = useTranslation();
-  const { isNotesCopilotOpen, onCloseNotesCopilot } = useOutletContext<NotesCopilotContext>();
+  const { isNotesCopilotOpen, onToggleNotesCopilot, onCloseNotesCopilot } = useOutletContext<NotesCopilotContext>();
   const { user, loading } = useAuth();
   const [debugUserTagId, setDebugUserTagId] = useState('');
   const [activeUserTagId, setActiveUserTagId] = useState<string | null>(null);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<'notes' | 'editor' | 'copilot'>('editor');
   const [nodes, setNodes] = useState<FileNode[]>([]);
   const [error, setError] = useState<string | null>(null);
   const saveTimers = useRef<Record<string, number>>({});
@@ -100,7 +102,7 @@ export function NoteTakerPage() {
       <main className="flex h-full min-h-0 items-center justify-center bg-bg-main px-4 text-on-surface">
         <form
           onSubmit={handleDebugUserSubmit}
-          className="w-full max-w-md rounded-xl border border-outline-variant/40 bg-bg-surface p-6 shadow-2xl"
+          className="w-full max-w-md rounded-xl border border-outline bg-bg-surface p-6"
         >
           <h1 className="text-lg font-semibold text-text-main">{t('notes.testUser', 'Study notes test user')}</h1>
           <p className="mt-2 text-sm text-text-muted">
@@ -130,12 +132,39 @@ export function NoteTakerPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-bg-main font-sans text-on-surface">
-      <div className="flex flex-1 min-h-0 overflow-hidden p-5 gap-4">
-        <aside className="w-80 shrink-0 flex flex-col gap-7 min-h-0">
-          <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-outline bg-bg-surface p-1 lg:hidden" aria-label={t('notes.workspaceNavigation', 'Notes workspace panels')}>
+        {([
+          ['notes', t('notes.notesPanel', 'Notes')],
+          ['editor', t('notes.editorPanel', 'Editor')],
+          ['copilot', t('notes.copilotPanel', 'AI Copilot')],
+        ] as const).map(([panel, label]) => (
+          <button
+            key={panel}
+            type="button"
+            aria-pressed={mobilePanel === panel}
+            onClick={() => {
+              setMobilePanel(panel);
+              if (panel === 'copilot' && !isNotesCopilotOpen) onToggleNotesCopilot();
+            }}
+            className={`rounded-md px-2 py-2 text-xs font-medium transition-colors ${
+              mobilePanel === panel
+                ? 'bg-primary-container text-on-primary-container'
+                : 'text-text-muted hover:bg-surface-container-high'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="flex flex-1 min-h-0 overflow-hidden gap-2 p-2 sm:gap-4 sm:p-5">
+        <aside className={`min-h-0 w-full flex-1 shrink-0 flex-col gap-3 lg:flex lg:w-80 lg:flex-none lg:gap-7 ${mobilePanel === 'notes' ? 'flex' : 'hidden'}`}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <NoteBrowser 
               activeNoteId={activeNoteId}
-              onSelectNote={setActiveNoteId}
+              onSelectNote={(id) => {
+                setActiveNoteId(id);
+                setMobilePanel('editor');
+              }}
               nodes={nodes}
               setNodes={setNodes}
               onCreateItem={createNode}
@@ -143,7 +172,7 @@ export function NoteTakerPage() {
               onError={setError}
             />
           </div>
-          <div className="h-80 shrink-0">
+          <div className="h-40 shrink-0 lg:h-80">
             <NoteGraph
               nodes={nodes}
               activeNoteId={activeNoteId}
@@ -151,16 +180,18 @@ export function NoteTakerPage() {
             />
           </div>
         </aside>
-        <main className="flex-1 bg-bg-surface border border-outline-variant/40 rounded-xl p-5 min-w-0 flex flex-col overflow-hidden shadow-2xl">
+        <main className={`min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface p-3 sm:p-5 lg:flex ${mobilePanel === 'editor' ? 'flex' : 'hidden'}`}>
           <NoteEditorPanel 
             activeNote={activeNote}
             onUpdateContent={handleUpdateContent}
           />
         </main>
         <aside
-          className={isNotesCopilotOpen
-            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-bg-surface border border-outline-variant/40 rounded-xl overflow-hidden shadow-xl'
-            : 'hidden'}
+          className={`min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface lg:w-100 ${
+            isNotesCopilotOpen
+              ? `flex-1 lg:flex-none lg:flex ${mobilePanel === 'copilot' ? 'flex' : 'hidden'}`
+                : `flex-1 lg:flex-none ${mobilePanel === 'copilot' ? 'flex' : 'hidden'} lg:hidden`
+          }`}
           id="notes-copilot"
         >
           <AiCopilot
@@ -170,12 +201,15 @@ export function NoteTakerPage() {
             profileAvatarUrl={user?.avatarUrl}
             profileName={user?.username}
             selectedModel='openrouter/auto'
-            onClose={onCloseNotesCopilot}
+            onClose={() => {
+              onCloseNotesCopilot();
+              setMobilePanel('editor');
+            }}
           />
         </aside>
       </div>
       {error && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-error/40 bg-error-container/90 px-4 py-2 text-sm text-on-error-container shadow-xl">
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-error/40 bg-error-container/90 px-4 py-2 text-sm text-on-error-container">
           {error}
           <button className="ml-3 text-error underline" onClick={() => setError(null)}>{t('common.dismiss', 'Dismiss')}</button>
         </div>

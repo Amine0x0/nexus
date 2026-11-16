@@ -218,11 +218,11 @@
     },
     "appearance": {
       "title": "Appearance & Theme",
-      "subtitle": "Personalize UI theme, colors, and layout density",
+      "subtitle": "Choose a light or dark theme",
       "dark": "Dark Mode",
-      "darkDesc": "Deep contrast glassmorphism",
+      "darkDesc": "Soft charcoal surfaces and neutral contrast",
       "light": "Light Mode",
-      "lightDesc": "Clean bright solar interface"
+      "lightDesc": "A clear, warm white interface"
     },
     "languageRegion": "Language & Region",
     "languageDesc": "Select your preferred display language for the interface",

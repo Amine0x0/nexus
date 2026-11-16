@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { SettingsAPI, DashboardAPI, SEED_CURRENT_USER, type ScheduleItem } from '../../../api/platform/api';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { applyDynamicStatus } from '../schedulePage/schedule/scheduleUtils';
+import { applyTheme, getStoredTheme } from '../../../theme';
+import { ThemeToggle } from '../../../theme/ThemeToggle';
 
 interface SearchItem {
     title: string;
@@ -30,22 +32,6 @@ function SearchBar() {
     const [isOpen, setIsOpen] = useState(false);
     const searchRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-
-    // Global keyboard shortcut ⌘K / Ctrl+K
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                inputRef.current?.focus();
-                setIsOpen(true);
-            } else if (e.key === 'Escape') {
-                setIsOpen(false);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
 
     // Close on outside click
     useEffect(() => {
@@ -85,19 +71,16 @@ function SearchBar() {
                         setIsOpen(true);
                     }}
                     onFocus={() => setIsOpen(true)}
-                    className="w-full h-10 pl-10 pr-12 rounded-lg bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container transition-all"
-                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks... ⌘K')}
+                    className="w-full h-10 pl-10 pr-3 rounded-lg border border-outline bg-bg-input text-on-surface placeholder:text-text-muted font-body-md text-body-md outline-none focus:border-primary focus:ring-2 focus:ring-primary-container transition-all"
+                    placeholder={t('nav.searchPlaceholder', 'Search notes, classes, tasks...')}
                     type="text"
                 />
-                <span className="absolute right-3 font-code-sm text-code-sm text-text-muted bg-surface-container-high px-1.5 py-0.5 rounded pointer-events-none">
-                    ⌘K
-                </span>
             </div>
 
             {/* Search Dropdown / Command Palette */}
             {isOpen && (
-                <div className="absolute top-12 left-space-md right-space-md bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-xs z-50 animate-fadeIn max-h-80 overflow-y-auto">
-                    <div className="p-2 border-b border-white/5 flex items-center justify-between text-xs text-text-muted">
+                <div className="absolute top-12 left-space-md right-space-md bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-xs z-50 animate-fadeIn max-h-80 overflow-y-auto">
+                    <div className="p-2 border-b border-outline flex items-center justify-between text-xs text-text-muted">
                         <span>Quick Navigation</span>
                         <span>{filtered.length} results</span>
                     </div>
@@ -404,14 +387,14 @@ function NotificationDropdown() {
         <>
             {/* Real-time Task Time Arrival Toast Notification */}
             {activeToast && (
-                <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-surface-container/95 backdrop-blur-xl border border-secondary/60 rounded-xl shadow-2xl p-4 animate-slideDown flex items-start gap-3">
+                <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-surface-container/95 backdrop-blur-xl border border-secondary/60 rounded-xl p-4 animate-slideDown flex items-start gap-3">
                     <div className="p-2 rounded-lg bg-secondary/20 text-secondary shrink-0 mt-0.5 animate-pulse">
                         <span className="material-symbols-outlined text-2xl">alarm</span>
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                             <span className="font-label-sm text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1">
-                                <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
+                                <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                                 {t('nav.taskTimeArrived', 'Task Time Arrived')}
                             </span>
                             <button
@@ -436,7 +419,7 @@ function NotificationDropdown() {
                                     setActiveToast(null);
                                     markAsRead(activeToast.id);
                                 }}
-                                className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 shadow-sm"
+                                className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 border border-outline"
                                 type="button"
                             >
                                 {t('nav.openSchedule', 'Open Schedule')}
@@ -465,16 +448,13 @@ function NotificationDropdown() {
                         {hasUrgent ? 'notifications_active' : 'notifications'}
                     </span>
                     {unreadCount > 0 && (
-                        <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary"></span>
-                        </span>
+                        <span className="absolute top-1.5 right-1.5 inline-flex h-2.5 w-2.5 rounded-full bg-secondary" />
                     )}
                 </button>
 
                 {isOpen && (
-                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-space-sm z-50 animate-fadeIn">
-                        <div className="flex items-center justify-between pb-2 border-b border-white/5">
+                    <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-sm z-50 animate-fadeIn">
+                        <div className="flex items-center justify-between pb-2 border-b border-outline">
                             <div className="flex items-center gap-1.5">
                                 <h3 className="font-headline-sm text-headline-sm text-text-main">{t('nav.notifications', 'Notifications')}</h3>
                                 {unreadCount > 0 && (
@@ -531,7 +511,7 @@ function NotificationDropdown() {
                                                 <p className="font-label-md text-label-md text-text-main truncate font-medium flex items-center gap-1.5">
                                                     {item.urgent ? t('notification.taskNowTitle', { title: item.title(t) }) : item.title(t)}
                                                     {item.urgent && (
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping"></span>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                                                     )}
                                                 </p>
                                                 <span className="font-code-sm text-code-sm text-text-muted shrink-0 text-[10px]">
@@ -565,7 +545,7 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
             )}
         </div>
         <div className="hidden md:flex flex-col">
-            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)+"..."}</span>
+            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
             <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>
@@ -623,7 +603,7 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-white/10 shadow-2xl py-1 z-50 animate-fadeIn">
+                <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-36 rounded-xl bg-surface-container/95 backdrop-blur-xl border border-outline py-1 z-50 animate-fadeIn">
                     {languages.map((l) => {
                         const isSelected = currentLang.code === l.code;
                         return (
@@ -691,6 +671,9 @@ export function MyNavbar({
         SettingsAPI.get(activeTag).then(
             (res) => {
                 if(!isMounted) return;
+                if (res.settings?.theme && !getStoredTheme()) {
+                    applyTheme(res.settings.theme);
+                }
                 if(res.settings?.language)
                 {
                     void i18n.changeLanguage(res.settings.language);
@@ -731,11 +714,11 @@ export function MyNavbar({
     };
 
     return (
-        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-30 px-3 sm:px-6 lg:px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-30 px-3 sm:px-6 lg:px-gutter-desktop flex items-center justify-between border-b border-outline">
             <div className="flex items-center gap-space-sm sm:gap-space-md lg:gap-space-lg lg:w-sidebar-width shrink-0">
                 <button
                     aria-label="Toggle Navigation Sidebar"
-                    className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-primary-container shrink-0 flex items-center justify-center cursor-pointer"
+                    className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-primary-container shrink-0 flex items-center justify-center cursor-pointer lg:hidden"
                     type="button"
                     onClick={onToggleSidebar}
                 >
@@ -753,12 +736,13 @@ export function MyNavbar({
                 </Link>
             </div>
 
-            {/* Interactive Search Bar with Dropdown & ⌘K */}
+            {/* Interactive Search Bar with Dropdown */}
             <SearchBar />
 
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
                 {/* Language Switcher Dropdown */}
                 <LanguageSelectorDropdown userTagId={user?.userTagId} />
+                <ThemeToggle />
 
                 <button
                     aria-controls={copilotControlsId}

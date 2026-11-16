@@ -65,7 +65,7 @@ export class AiCopilotService {
       .join('\n\n');
 
     const { output } = await generateText({
-      model: openRouter('openrouter/auto'),
+      model: openRouter('openrouter/free'),
       output: Output.object({
         schema: roadmapSchema,
         name: 'study_roadmap',
@@ -94,7 +94,7 @@ export class AiCopilotService {
       .join('');
 
     return streamText({
-      model: openRouter('openrouter/auto'),
+      model: openRouter('openrouter/free'),
       maxOutputTokens: 2048,
       system: `You are Nexus, a helpful AI assistant built into the Nexus platform.
       the plateform is a learning plateform for students , where they can chat and have notes

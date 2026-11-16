@@ -71,7 +71,7 @@ function CollectiveHeader({ collective, isOwner, room, onAction }) {
             <span className="block text-2xs text-muted">{t('chat.collective.membersCount', { current: collective.memberCount, max: collective.maxMembers })}</span>
         </span>  
         <IconButton icon="more_vert" title={t('chat.collective.menu')} active={open} onClick={() => setOpen(v => !v)} />
-        {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 shadow-2xl ring-1 ring-border">  
+        {open && <div role="menu" className="absolute top-11 right-2 z-40 w-60 rounded-lg bg-highest p-1 border border-outline ring-1 ring-border">
             {item('invite', 'person_add', t('chat.collective.invitePeople'), full ? { disabled: true, hint: t('chat.collective.isFull', { current: collective.memberCount, max: collective.maxMembers }) } : {})}
             {isOwner && item('rename', 'edit', t('chat.dialogs.renameTitle'))}
             {isOwner && item('create-room', 'add_circle', t('chat.collective.createRoom'))}
@@ -206,7 +206,7 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
         </>  
         : <EmptyState icon="mail">{t('chat.channels.noRequests')}</EmptyState>;
 
-    return <aside hidden={hidden} className="flex h-full w-64 flex-col bg-low">  
+    return <aside hidden={hidden} className="flex h-full w-64 flex-col border-e border-outline bg-low">
         {header}  
         <div className="flex h-14 flex-none items-center border-b border-border" role="tablist">  
             <Tab active={!showProfile && tab === 'rooms'} onClick={() => pickTab('rooms')}>{t('chat.channels.rooms')}</Tab>
@@ -234,4 +234,3 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
         </div>  
     </aside>;  
 }  
-

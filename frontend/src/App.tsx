@@ -15,6 +15,7 @@ import { GdprPage } from './Pages/auth/GdprPage';
 import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 import { AuthProvider } from './context/auth/AuthContext';
 import { MyPrivacyPolicy, MyTermsOfService } from './Pages/legal/LegalPage';
+import { AdminStatusPage } from './Pages/platform/adminStatusPage/AdminStatusPage';
 
 const router = createBrowserRouter([
   {
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
             children: [
               { path: '/', element: <MyDashboard /> },
               { path: '/schedule', element: <MySchedule /> },
+              { path: '/admin/status', element: <AdminStatusPage /> },
               { path: '/settings', element: <MySettings /> },
               { path: '/privacy-and-data', element: <GdprPage /> },
 

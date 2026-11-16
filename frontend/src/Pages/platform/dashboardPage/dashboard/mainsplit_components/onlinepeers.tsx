@@ -59,7 +59,7 @@ export function Online_peers({ onlinePeers = [] }: OnlinePeersProps) {
     const { t } = useTranslation();
 
     return (
-        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl flex flex-col gap-space-md">
+        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline flex flex-col gap-space-md">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-xs">
                     <span className="material-symbols-outlined text-headline-sm text-secondary">group</span>

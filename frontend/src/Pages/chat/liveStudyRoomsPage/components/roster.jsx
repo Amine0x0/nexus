@@ -39,7 +39,7 @@ function Roster({ members = [], me, hidden, canManage = false, onKick, onClose, 
         ['Offline', members.filter(member => !statusLabels[member.status])],
     ].filter(([, list]) => list.length);  
   
-    return <aside hidden={hidden} className="flex h-full w-72 flex-none flex-col bg-low">  
+    return <aside hidden={hidden} className="flex h-full w-72 flex-none flex-col border-s border-outline bg-low">
         <ColumnHead>  
             <strong className="text-sm text-text">{t('chat.roster.title')}</strong>
             <span className="flex items-center gap-1">  
@@ -126,4 +126,3 @@ function ProfileModal({ person, isMe, isFriend, outgoing, incoming, isBlocked,
         </div>  
     </Modal>;  
 }  
-

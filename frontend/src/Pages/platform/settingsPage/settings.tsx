@@ -12,9 +12,10 @@ import { LanguageSection } from "./components/LanguageSection";
 import { TwoFactorModal } from "../../auth/components/TwoFactorModal";
 import { DisableTwoFactorModal } from "../../auth/components/DisableTwoFactorModal";
 import type { ProfileFormState, SettingsFormState } from "./components/types";
+import { applyTheme, getStoredTheme, normalizeTheme } from "../../../theme";
 
 const DEFAULT_SETTINGS: SettingsFormState = {
-  theme: "dark",
+  theme: "light",
   twoFactorAuth: false,
   language: "en",
   appNotifications: true,
@@ -47,7 +48,10 @@ export function MySettings() {
     };
   });
 
-  const [settings, setSettings] = useState<SettingsFormState>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<SettingsFormState>(() => ({
+    ...DEFAULT_SETTINGS,
+    theme: getStoredTheme() ?? DEFAULT_SETTINGS.theme,
+  }));
   const [isTwoFactorModalOpen, setTwoFactorModalOpen] = useState(false);
   const [isDisableModalOpen, setDisableModalOpen] = useState(false);
 
@@ -113,9 +117,12 @@ export function MySettings() {
         }
 
         if (data.settings) {
+          const theme =
+            getStoredTheme() ??
+            normalizeTheme(data.settings.theme || DEFAULT_SETTINGS.theme);
           setSettings((prev) => ({
             ...prev,
-            theme: data.settings.theme || prev.theme,
+            theme,
             // twoFactorAuth is deliberately NOT taken from here: the auth-service
             // session is the source of truth, and the dashboard-settings copy can
             // be stale (it would flip the toggle back off and re-offer "Enable").
@@ -125,6 +132,7 @@ export function MySettings() {
               (data.settings as any).notifications ??
               prev.appNotifications,
           }));
+          applyTheme(theme);
           if (data.settings.language && data.settings.language !== i18n.language) {
             void i18n.changeLanguage(data.settings.language);
           }
@@ -210,7 +218,7 @@ export function MySettings() {
     <div className="space-y-space-lg animate-fadeIn pb-16">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 shadow-2xl text-on-surface">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 text-on-surface">
           <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
           <span className="font-label-md text-label-md">{toastMessage}</span>
         </div>
@@ -266,7 +274,10 @@ export function MySettings() {
             {/* Appearance & Theme */}
             <AppearanceSection
               theme={settings.theme}
-              onChangeTheme={(theme) => setSettings((prev) => ({ ...prev, theme }))}
+              onChangeTheme={(theme) => {
+                applyTheme(theme);
+                setSettings((prev) => ({ ...prev, theme }));
+              }}
             />
 
             {/* Email Address Modification & Verification */}

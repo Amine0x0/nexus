@@ -267,7 +267,7 @@ export function MySchedule() {
     <div className="space-y-space-lg animate-fadeIn pb-12">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 shadow-2xl text-on-surface">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 text-on-surface">
           <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
           <span className="font-label-md text-label-md">{toastMessage}</span>
         </div>

@@ -13,7 +13,7 @@ function LegalLayout({
 
   return (
     <div className="min-h-screen bg-app text-on-surface">
-      <header className="border-b border-outline-variant/30 bg-bg-surface/80 backdrop-blur-md">
+      <header className="border-b border-outline bg-bg-surface/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link className="flex items-center gap-3" to="/">
             <img alt="NexusCampus" className="h-8 w-auto" src="/logoNexus.png" />
@@ -31,7 +31,7 @@ function LegalLayout({
         <div className="mt-8 space-y-7 text-body-md leading-7 text-on-surface-variant">
           {children}
         </div>
-        <p className="mt-10 border-t border-outline-variant/30 pt-6 text-body-sm text-text-muted">
+        <p className="mt-10 border-t border-outline pt-6 text-body-sm text-text-muted">
           NexusCampus is a student project built for the 42 transcendence curriculum. Questions
           about this document can be raised with the project maintainers through the repository.
         </p>

@@ -119,6 +119,11 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   const graphRef = useRef<
     ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>> | undefined
   >(undefined);
+  const pendingFitRef = useRef(true);
+
+  useEffect(() => {
+    pendingFitRef.current = true;
+  }, [graph]);
 
   useEffect(() => {
     const container = graphContainerRef.current;
@@ -142,7 +147,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   }, [nodes.length]);
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-bg-surface p-3 text-on-surface">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface p-3 text-on-surface">
       <header className="flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-2">
           <Network size={14} className="text-secondary" />
@@ -162,10 +167,10 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
           <div ref={graphContainerRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-surface-container-lowest">
             {graphSize.width > 0 && graphSize.height > 0 && (
               <ForceGraph2D
-                key={`${graphSize.width}-${graphSize.height}`}
                 ref={graphRef}
                 width={graphSize.width}
                 height={graphSize.height}
+                maxZoom={2}
                 graphData={graph}
                 backgroundColor={themeColors.background}
                 enableNodeDrag
@@ -198,7 +203,13 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
                 onNodeClick={(node: GraphNode) => {
                   if (node.type === 'note') onSelectNote(node.id);
                 }}
-                onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
+                onEngineStop={() => {
+                  if (!pendingFitRef.current) return;
+                  pendingFitRef.current = false;
+                  if (graph.nodes.length > 1) {
+                    graphRef.current?.zoomToFit(400, 20);
+                  }
+                }}
               />
             )}
           </div>

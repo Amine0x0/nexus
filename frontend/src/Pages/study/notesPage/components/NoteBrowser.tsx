@@ -183,7 +183,7 @@ export function NoteBrowser({
                 </div>
 
                 {isOpen && (
-                  <div className="pl-4 border-l border-outline-variant/40 ml-3 mt-0.5 flex flex-col gap-0.5">
+                  <div className="pl-4 border-l border-outline ml-3 mt-0.5 flex flex-col gap-0.5">
                     {renderTree(node.id)}
                   </div>
                 )}
@@ -236,7 +236,7 @@ export function NoteBrowser({
   };
 
   return (
-    <div className="flex flex-col h-full bg-bg-surface border border-outline-variant/40 rounded-xl p-3 text-on-surface">
+    <div className="flex flex-col h-full bg-bg-surface border border-outline rounded-xl p-3 text-on-surface">
       <div className="flex flex-col gap-2 mb-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-mono tracking-wider text-text-muted uppercase">
@@ -267,7 +267,7 @@ export function NoteBrowser({
             placeholder={t('notes.search', 'Search workspace...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-bg-main border border-outline-variant/40 rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-outline"
+            className="w-full bg-bg-main border border-outline rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-outline"
           />
         </div>
       </div>

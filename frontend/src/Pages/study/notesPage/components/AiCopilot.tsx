@@ -167,7 +167,7 @@ export function AiCopilot({
           <div key={msg.id} className="space-y-3">
             {msg.sender === 'user' ? (
               <div className="flex justify-end gap-2.5 items-start">
-                <div className="bg-surface-container-high p-4 max-w-[85%] space-y-2 shadow-sm">
+                <div className="bg-surface-container-high p-4 max-w-[85%] space-y-2 border border-outline">
                   <p className="text-xs text-on-surface leading-relaxed wrap-break-word whitespace-pre-wrap">
                     {msg.content}
                   </p>
@@ -281,7 +281,7 @@ export function AiCopilot({
             </div>
 
             {isDropdownOpen && (
-              <div className="absolute bottom-full mb-1 left-5 right-0 max-h-48 overflow-y-auto bg-surface-container-low shadow-xl z-50 p-1 space-y-0.5 scrollbar-none">
+              <div className="absolute bottom-full mb-1 left-5 right-0 max-h-48 overflow-y-auto bg-surface-container-low border border-outline z-50 p-1 space-y-0.5 scrollbar-none">
                 {notesLoading ? (
                   <div className="px-3 py-2 text-[11px] text-text-muted text-center">
                     {t('notes.copilot.loadingNotes', 'Loading notes...')}
@@ -348,7 +348,7 @@ export function AiCopilot({
             type="button"
             onClick={handleSendMessage}
             disabled={isLoading || !input.trim()}
-            className="bg-primary-container hover:bg-primary disabled:opacity-40 text-on-primary-container hover:text-on-primary p-2 transition-all shadow-sm shrink-0 mb-0.5"
+            className="bg-primary-container hover:bg-primary disabled:opacity-40 text-on-primary-container hover:text-on-primary p-2 transition-all border border-outline shrink-0 mb-0.5"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" />

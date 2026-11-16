@@ -156,7 +156,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
 
   return (
     <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-space-md sm:p-space-lg lg:p-space-xl bg-bg-surface/70 backdrop-blur-xl">
-      <div className="w-full max-w-md flex flex-col space-y-space-md rounded-2xl bg-surface-container/90 p-space-lg sm:p-space-xl shadow-2xl relative">
+      <div className="w-full max-w-md flex flex-col space-y-space-md rounded-2xl bg-surface-container/90 p-space-lg sm:p-space-xl border border-outline relative">
         {pendingVerification ? (
           <CheckInboxPanel
             email={pendingVerification.email}
