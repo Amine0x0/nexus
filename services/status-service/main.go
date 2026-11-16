@@ -20,10 +20,6 @@ type authenticatedUser struct {
 	Role      string `json:"role"`
 }
 
-type profileResponse struct {
-	User authenticatedUser `json:"user"`
-}
-
 type seederUser struct {
 	UserTagID string `json:"userTagId"`
 	Username  string `json:"username"`
@@ -116,16 +112,16 @@ func (s *server) currentUser(w http.ResponseWriter, r *http.Request) (authentica
 		return authenticatedUser{}, false
 	}
 
-	var profile profileResponse
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&profile); err != nil {
+	var user authenticatedUser
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&user); err != nil {
 		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "Authentication service returned an invalid profile"})
 		return authenticatedUser{}, false
 	}
-	if profile.User.UserTagID != adminTag {
+	if user.UserTagID != adminTag {
 		jsonResponse(w, http.StatusForbidden, map[string]string{"message": "Administrator access required"})
 		return authenticatedUser{}, false
 	}
-	return profile.User, true
+	return user, true
 }
 
 func (s *server) statusHandler(w http.ResponseWriter, r *http.Request) {
