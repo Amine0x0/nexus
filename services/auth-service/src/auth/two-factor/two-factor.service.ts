@@ -11,6 +11,8 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { encryptSecret, decryptSecret, hashBackupCode } from './encryption.util.js';
 import { PasswordHasher } from '@nestjs/authentication';
+import { RedisService } from '../../redis/redis.service.js';
+import { profileCacheKey } from '../../redis/cache-keys.js';
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 const LOCKED_MESSAGE = 'Too many failed attempts. Account is temporarily locked. Try again later.';
@@ -26,6 +28,7 @@ export class TwoFactorService {
     private prisma: PrismaService,
     private config: ConfigService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly redis: RedisService,
   ) {
     this.encryptionKey = this.config.getOrThrow<string>('ENCRYPTION_KEY_2FA_BACKUP');
     // Derived from (not equal to) the encryption key so the same secret material
@@ -103,6 +106,10 @@ export class TwoFactorService {
       data: { isEnabled: true },
     });
 
+    // The profile payload carries twoFactorEnabled; drop this user's stale copy
+    // so the settings badge flips immediately.
+    await this.redis.del(profileCacheKey(userId));
+
     return { message: '2FA has been successfully verified and enabled.' };
   }
 
@@ -136,6 +143,8 @@ export class TwoFactorService {
       // Any half-finished sign-in challenge is meaningless once 2FA is off.
       this.prisma.twoFactorChallenge.deleteMany({ where: { userId } }),
     ]);
+
+    await this.redis.del(profileCacheKey(userId));
 
     return { message: '2FA has been successfully disabled.' };
   }
