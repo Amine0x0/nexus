@@ -12,6 +12,7 @@ import {
   Query,
   UseGuards,
   ForbiddenException,
+  UnauthorizedException,
   StreamableFile,
   Header,
 } from '@nestjs/common';
@@ -85,21 +86,51 @@ export class AuthController {
     if (!current) return { user: null };
 
     try {
-      return await this.authService.getDataProfile(current.sub);
+      const profile = await this.authService.getDataProfile(current.sub);
+      // expiresAt is the absolute deadline (ms) of the DB session. The frontend
+      // uses it to warn the user before the session lapses.
+      return { ...profile, expiresAt: current.expiresAt };
     } catch {
       // Session points at a user that no longer exists: treat as anonymous.
       return { user: null };
     }
   }
 
+  // Extend the current session before it lapses. The frontend calls this from
+  // the "session about to expire" dialog. Rotates the token and re-sets the
+  // cookie, so the browser keeps a fresh value.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post('session/refresh')
+  @HttpCode(HttpStatus.OK)
+  async refreshSession(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.rotateSession(
+      req.cookies?.session,
+      sessionMeta(req),
+    );
+    if (!result) {
+      throw new UnauthorizedException('Session expired or invalid');
+    }
+
+    res.cookie('session', result.token, cookieOptions);
+    return {
+      message: 'Session refreshed',
+      expiresAt: result.expiresAt.getTime(),
+    };
+  }
+
   @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const profile = await this.authService.getDataProfile(req.user.sub);
-    res.setHeader('X-User-Tag', profile.user.userTagId);
+    // The guard already validated the session and cached the immutable tag with
+    // it. Returning only the tag avoids loading the full profile on every
+    // protected API request.
+    res.setHeader('X-User-Tag', req.user.userTag);
     res.setHeader('Cache-Control', 'no-store');
-    return profile;
+    return { userTagId: req.user.userTag };
   }
 
 

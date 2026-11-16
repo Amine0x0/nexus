@@ -7,6 +7,8 @@ import { AiCopilot } from '../Pages/study/notesPage/components/AiCopilot';
 import type { FileNode } from '../Pages/study/notesPage/components/NoteBrowser';
 import { getNotes } from '../api/study/NotesApi';
 import { useAuth } from '../context/auth/AuthContext';
+import { useSessionExpiry } from '../components/session/useSessionExpiry';
+import { SessionExpiryModal } from '../components/session/SessionExpiryModal';
 
 export function DashboardLayout() {
   const { t } = useTranslation();
@@ -14,6 +16,9 @@ export function DashboardLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const { user } = useAuth();
+  // Shared by every protected page: counts down to the session deadline and
+  // warns before it lapses. One instance here covers all child routes.
+  const { isWarning, secondsLeft, staySignedIn } = useSessionExpiry();
   const [userNotes, setUserNotes] = useState<FileNode[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
@@ -132,6 +137,12 @@ export function DashboardLayout() {
           />
         </section>
       )}
+
+      <SessionExpiryModal
+        isOpen={isWarning}
+        secondsLeft={secondsLeft}
+        onStaySignedIn={staySignedIn}
+      />
     </>
   );
 }

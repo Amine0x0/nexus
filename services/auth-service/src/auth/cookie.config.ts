@@ -2,11 +2,16 @@ import type { Request } from 'express';
 
 const isProd = process.env.NODE_ENV === 'production';
 
+const sessionTtlMs = (() => {
+  const raw = Number(process.env.SESSION_TTL_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 24 * 60 * 60 * 1000;
+})();
+
 export const cookieOptions = {
   httpOnly: true,
   secure: isProd,
   sameSite: 'lax' as const,
-  maxAge: 24 * 60 * 60 * 1000,
+  maxAge: sessionTtlMs,
   path: '/',
 };
 // for 2fa endpoint only
