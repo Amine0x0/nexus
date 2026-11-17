@@ -180,7 +180,7 @@ services:
       GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-wss://localhost:8443/gateway}
       UPLOAD_DIR: /data/uploads
     volumes:
-      - chat_uploads:/data/uploads 
+      - chat_uploads:/data/uploads
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -463,26 +463,24 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
-
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.1.0
     container_name: prometheus
-    restart: on-failure
+    restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.retention.time=15d'
     networks:
       - nexus-net
 
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.8.2
     container_name: node-exporter
     restart: unless-stopped
     pid: host
@@ -497,15 +495,68 @@ services:
     networks:
       - nexus-net
 
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: nexus_loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    networks:
+      - nexus-net
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    container_name: nexus_alloy
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./observability/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - ${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - nexus-net
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: nexus_grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3030/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3030:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - nexus-net
+
 volumes:
   shared_pgdata:
   chat_uploads:
   prometheus_data:
+  loki_data:
+  grafana_data:
+  alloy_data:
 
 networks:
   db-net:
     internal: true
   nexus-net:
     driver: bridge
-  dev-host:            # dev only: lets the loopback port publish. remove with the ports line
+  dev-host:
     driver: bridge
