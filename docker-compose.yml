@@ -38,7 +38,6 @@ services:
       timeout: 3s
       retries: 10
 
-
   migrate:
     build:
       context: .
@@ -336,7 +335,6 @@ services:
       retries: 18
       start_period: 90s
 
-
   user-seeder:
     build:
       context: .
@@ -463,6 +461,7 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
+
   prometheus:
     image: prom/prometheus:v3.1.0
     container_name: prometheus
@@ -476,6 +475,9 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
+    depends_on:
+      nginx:
+        condition: service_healthy
     networks:
       - nexus-net
 
@@ -492,6 +494,9 @@ services:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
       - '--path.rootfs=/rootfs'
+    depends_on:
+      nginx:
+        condition: service_healthy
     networks:
       - nexus-net
 
@@ -503,6 +508,9 @@ services:
     volumes:
       - ./observability/loki.yml:/etc/loki/loki.yml:ro
       - loki_data:/loki
+    depends_on:
+      nginx:
+        condition: service_healthy
     networks:
       - nexus-net
 
@@ -520,7 +528,8 @@ services:
       - alloy_data:/var/lib/alloy/data
       - ${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro
     depends_on:
-      - loki
+      loki:
+        condition: service_started
     networks:
       - nexus-net
 
@@ -539,9 +548,13 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
       - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./observability/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./observability/NexusDashboard-1794955380546.json:/etc/grafana/provisioning/dashboards/NexusDashboard.json:ro
     depends_on:
-      - prometheus
-      - loki
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
     networks:
       - nexus-net
 
