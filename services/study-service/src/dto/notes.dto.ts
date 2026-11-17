@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import type { UIMessage } from 'ai';
 import {
   IsArray,
+  ArrayMinSize,
   ArrayMaxSize,
   IsIn,
   IsNotEmpty,
@@ -25,8 +26,10 @@ export class CreateNodeDto {
   @IsIn(['folder', 'note'])
   type!: 'folder' | 'note';
 
+  @Transform(trim)
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   parentId?: string | null;
 
   @IsOptional()
@@ -45,8 +48,10 @@ export class UpdateNodeDto {
   @IsString()
   content?: string;
 
+  @Transform(trim)
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   parentId?: string | null;
 
   @IsIn(['folder', 'note'])
@@ -88,6 +93,27 @@ export class AiCopilotDto {
   @Type(() => ContextNoteDto)
   @ValidateNested({ each: true })
   contextNotes?: ContextNoteDto[];
+}
+
+export class ConversationMessageDto {
+  @IsString()
+  @IsNotEmpty()
+  id!: string;
+
+  @IsIn(['user', 'assistant'])
+  sender!: 'user' | 'assistant';
+
+  @IsString()
+  content!: string;
+}
+
+export class AppendConversationMessagesDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(2)
+  @Type(() => ConversationMessageDto)
+  @ValidateNested({ each: true })
+  messages!: ConversationMessageDto[];
 }
 
 export class RoadmapNoteDto {
