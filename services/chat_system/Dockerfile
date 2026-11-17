@@ -29,4 +29,4 @@ COPY --from=builder ${ROOT}/${SERVICE_DIR}/generated ./generated
 COPY --from=builder ${ROOT}/${SERVICE_DIR}/dist ./dist
 
 EXPOSE 3000 3001
-CMD ["bash", "-c", "trap 'kill 0' TERM INT; node dist/apps/chatsystem/main.js & node dist/apps/gateway/main.js & wait -n; code=$?; kill 0; exit $code"]
+CMD ["bash", "-c", "trap 'kill 0' TERM INT; node --trace-warnings dist/apps/chatsystem/main.js & node --trace-warnings dist/apps/gateway/main.js & wait -n; code=$?; kill 0; exit $code"]

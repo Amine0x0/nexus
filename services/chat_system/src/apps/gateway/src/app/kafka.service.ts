@@ -40,12 +40,18 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
     this.handlers.set(topic, fn);
   }
 
-  async publish(topic: string, key: string, value: unknown) {
-    await this.producer.send({
-      topic,
-      messages: [{ key, value: JSON.stringify(value) }],
-    });
-  }
+  async publish(topic: string, key: string, value: unknown) {  
+      try {  
+          await this.producer.send({  
+              topic,  
+              messages: [{ key, value: JSON.stringify(value) }],  
+          });  
+          return true;  
+      } catch (e) {  
+          this.log.warn(`publish ${topic} failed: ${(e as Error).message}`);  
+          return false;  
+      }  
+  }  
 
   async onModuleInit() {
     const topics = Object.values(TOPICS);
