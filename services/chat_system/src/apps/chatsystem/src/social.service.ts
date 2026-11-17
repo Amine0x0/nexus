@@ -64,13 +64,12 @@ export class SocialService {
 
   // same 'membership' event as ChatService.publishMembership: the gateway sends MEMBERSHIP_UPDATE to these users
   // and the frontend's resync() then fetches requests, blocks, contacts and collectives again
-  private async notify(userIds: bigint[]) {
-    const ids = [...new Set(userIds)];
-    const users = await this.prisma.user.findMany({ where: { userId: { in: ids } }, select: { userId: true, userTagId: true } });
-    await Promise.all(users.map(u => this.kafka.publish('membership', `user:${u.userId}`, {
-      user_id: String(u.userId), user_tag_id: u.userTagId,
-    })));
-  }
+  private async notify(userIds: bigint[]) {  
+    const ids = [...new Set(userIds)];  
+    await Promise.all(ids.map(id => this.kafka.publish('membership', `user:${id}`, {  
+        user_id: String(id),  
+    })));  
+  }  
 
   // ---------- friend requests ----------
 
