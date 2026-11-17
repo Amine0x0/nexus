@@ -100,7 +100,9 @@ export class ChatService {
 
   async getMe(userTagId: string) {
     const id = await this.uid(userTagId);
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { userId: id } });
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { userId: id }
+    });
     return {
       id: s(user.userId), username: user.username, avatarUrl: user.avatarUrl,
       roleTitle: user.roleTitle, currentActivity: user.currentActivity,

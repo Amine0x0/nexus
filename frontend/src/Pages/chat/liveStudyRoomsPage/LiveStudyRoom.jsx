@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ApiError, chatApi, getUserTag, setUserTag, TAG_KEY } from './api/chatApi.ts';
+import { ApiError, chatApi } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
 import {  
     cx, inputClass, fieldInput,  
@@ -30,76 +30,24 @@ import { Roster, ProfileModal } from './components/roster.jsx';
 import { useTranslation } from 'react-i18next';
 
 
-// ===== sign in =====
+export function LiveStudyRooms() {  
+    const { t } = useTranslation();  
+    const [me, setMe] = useState(undefined);  
 
-// the team's login stores the tag; this form is for development (paste a seed tag)
-function AuthPanel({ error, onSubmit }) {
-    const { t } = useTranslation();
-    const [userTagId, setUserTagId] = useState('');
-    const submit = event => { event.preventDefault(); onSubmit(userTagId.trim()); };
-    return <main className="grid min-h-full place-items-center bg-app p-4">
-        <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-primary/15 bg-cont p-6">
-            <p className="font-mono text-2xs font-semibold tracking-wider text-secondary uppercase">ChatSystem</p>
-            <h1 className="mt-1 text-xl font-bold text-text">{t('chat.auth.title', 'Please sign in')}</h1>
-            <p className="mt-1 text-sm text-muted">{t('chat.auth.subtitle', 'Sign in to NexusCampus to use the chat.')}</p>
-            <label className="mt-5 block text-xs font-semibold text-muted">
-                {t('chat.auth.userTag', 'User tag (development)')}
-                {/* the tag is a secret: never shown (ADR 0002) */}
-                <input type="password" value={userTagId} onChange={event => setUserTagId(event.target.value)} autoComplete="off" required autoFocus placeholder={t('chat.auth.placeholder', 'Paste your user tag')} className={fieldInput} />
-            </label>
-            {error && <p className="mt-2 text-xs text-on-danger">{error}</p>}
-            <Button type="submit" className="mt-5 w-full">{t('chat.auth.connect', 'Connect')}</Button>
-        </form>
-    </main>;
+    useEffect(() => {  
+        let active = true;  
+        chatApi.getMe()  
+            .then(user => { if (active) setMe(user); })  
+            .catch(() => { if (active) setMe(null); });  
+        return () => { active = false; };  
+    }, []);  
+    if (me === undefined)
+        return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;  
+    if (!me) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.title', 'Please sign in')}</main>;  
+    // key: another user remounts the chat, so nothing of the previous user's state is kept  
+    return <ChatPage key={me.id} me={me} onSignOut={() => setMe(null)} />;  
 }
 
-// ===== page =====
-
-// signs in with the stored tag; without one (or with an unknown one) shows the sign-in screen
-export function LiveStudyRooms() {
-    const { t } = useTranslation();
-    const [me, setMe] = useState(() => getUserTag() ? undefined : null);   // undefined = still checking the tag, null = signed out
-    const [error, setError] = useState('');
-
-    const signIn = async () => {
-        try { setMe(await chatApi.getMe()); setError(''); }
-        catch (cause) {
-            setMe(null);
-            setError(cause instanceof ApiError && cause.status === 401 ? t('chat.auth.unknownTag', 'This user tag is not known') : errorText(cause, t('chat.auth.signInFailed', 'Sign-in failed')));
-        }
-    };
-    const signOut = message => { setMe(null); setError(message); };
-
-    useEffect(() => {
-        if (getUserTag()) signIn();
-        // the tag changed in another tab (key null = storage cleared): a removed tag logs out, a new one signs in
-        const onStorage = event => {
-            if (event.key !== TAG_KEY && event.key !== null) return;
-            if (getUserTag()) signIn(); else signOut('');
-        };
-        window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
-    }, []);
-
-    if (me === undefined) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;
-    if (!me) return <AuthPanel error={error} onSubmit={tag => { setUserTag(tag); signIn(); }} />;
-    // key: another user remounts the chat, so nothing of the previous user's state is kept
-    return <ChatPage key={me.id} me={me} onSignOut={() => signOut(t('chat.auth.unknownTag', 'This user tag is not known'))} />;
-}
-
-// export function LiveStudyRooms() {
-//     const users = {
-//         jassim:  { id: '1',  username: 'jassim',  tag: '12345678912345678910' },
-//         // test: { id: '2', username: 'test', tag: '12345678911' },
-//         uu: { id: 'uu', username: 'uu', tag: '12345678912345678911' },
-//         yy: { id: 'yy', username: 'yy', tag: '12345678912345678912' },
-
-//     };
-//     const which = new URLSearchParams(window.location.search).get('user') ?? 'dev';
-//     const me = users[which] ?? users.dev;
-//     setUserTag(me.tag);
-//     return <ChatPage key={me.id} me={me} onSignOut={() => {}} />;
-// }
 
 function ChatPage({ me, onSignOut }) {
     const { t } = useTranslation();
@@ -446,14 +394,14 @@ function ChatPage({ me, onSignOut }) {
         // a request was sent, cancelled, accepted or declined (the other user's side): fetch both lists
         const removeFriendRequest = gateway.on('FRIEND_REQUEST_UPDATE', () => { loadRequests(); loadContacts(); });
 
-        gateway.connect(getUserTag() ?? '');
-        return () => {
-            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership, removeFriendRequest].forEach(remove => remove());
-            clearTimeout(typingTimer.current);
-            gateway.disconnect();
-            gatewayRef.current = null;
-        }
-    }, []);
+        gateway.connect();  
+        return () => {  
+            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership, removeFriendRequest].forEach(remove => remove());  
+            clearTimeout(typingTimer.current);  
+            gateway.disconnect();  
+            gatewayRef.current = null;  
+        };  
+        }, []);  
 
     // the tab title counts unread messages and the friend requests waiting for an answer
     const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0) + unreadDms(contacts) + requests.incoming.length;
@@ -482,8 +430,8 @@ function ChatPage({ me, onSignOut }) {
     }, [layoutMode]);
 
     // smaller screens: the left column and the roster slide over the stage instead of sitting beside it
-    const leftDrawer = narrow && cx('absolute inset-y-0 left-0 z-30 max-w-[92%] border border-outline transition-transform', !channelsOpen && 'invisible -translate-x-full');
-    const rightDrawer = !wide && cx('absolute inset-y-0 right-0 z-30 max-w-[86%] border border-outline transition-transform', !membersOpen && 'invisible translate-x-full');
+    const leftDrawer = narrow && cx('absolute inset-y-0 left-0 z-30 max-w-[92%] shadow-2xl transition-transform', !channelsOpen && 'invisible -translate-x-full');
+    const rightDrawer = !wide && cx('absolute inset-y-0 right-0 z-30 max-w-[86%] shadow-2xl transition-transform', !membersOpen && 'invisible translate-x-full');
     const scrim = (narrow && channelsOpen) || (!wide && membersOpen);
     const dropFiles = room && {
         onDragOver: event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setDragging(true); } },
@@ -557,7 +505,7 @@ function ChatPage({ me, onSignOut }) {
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
         <main className="h-full min-h-0 bg-app sm:p-3 lg:px-6">
-            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest border border-outline sm:rounded-xl">
+            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl sm:rounded-xl">
                 <div className={cx('flex h-full flex-none', leftDrawer)}>
                     <CollectiveRail
                         collectives={collectives}
@@ -720,7 +668,7 @@ function ChatPage({ me, onSignOut }) {
             />  
         )}
 
-        {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger border border-outline ring-1 ring-danger/30">
+        {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">
             <Icon size={18}>error</Icon>{toast}
         </div>}
     </div>;
