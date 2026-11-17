@@ -63,12 +63,13 @@ const shapeMessage = (m: any) => ({
     senderName: m.replyTo.author?.username ?? 'Unknown',
     message: m.replyTo.content,
   } : null,
-  reactions: Object.values((m.reactions ?? []).reduce((groups: Record<string, string[]>, r: any) => {
-    (groups[r.emoji] ??= []).push(s(r.userId)!);
-    return groups;
-  }, {})).map((userIds: any, index: number) => ({
-    emoji: [...new Set((m.reactions ?? []).map((r: any) => r.emoji))][index], userIds,
-  })),
+  reactions: [...(m.reactions ?? []).reduce((groups: Map<string, string[]>, r: any) => {  
+    const key = String(r.emoji);  
+    const list = groups.get(key) ?? [];  
+    list.push(s(r.userId)!);  
+    groups.set(key, list);  
+    return groups;  
+  }, new Map<string, string[]>()).entries()].map(([emoji, userIds]) => ({ emoji, userIds })),  
 });
 
 @Injectable()
@@ -100,7 +101,9 @@ export class ChatService {
 
   async getMe(userTagId: string) {
     const id = await this.uid(userTagId);
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { userId: id } });
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { userId: id }
+    });
     return {
       id: s(user.userId), username: user.username, avatarUrl: user.avatarUrl,
       roleTitle: user.roleTitle, currentActivity: user.currentActivity,
@@ -499,13 +502,29 @@ async joinByInvite(token: string, userTagId: string) {
     const resolved = await this.resolveChannel(channelId);
     if (resolved.kind === 'guild') {
       await this.assertMember(resolved.channel.guildId, userId);
-    } else {
-      const isMember = await this.prisma.directChannelMember.findFirst({
-        where: { channelId, userId },
-        select: { channelId: true },
-      });
-      if (!isMember) throw new ForbiddenException('Not a member of this conversation');
-    }
+    } else {  
+    const members = await this.prisma.directChannelMember.findMany({  
+    where: { channelId },  
+    select: { userId: true },  
+    });  
+
+    const me = members.find(m => m.userId === userId);  
+    const other = members.find(m => m.userId !== userId);  
+    if (!me || !other)
+      throw new ForbiddenException('Not a member of this conversation');  
+    const [friendship, block] = await Promise.all([  
+    this.prisma.friendship.findFirst({  
+      where: { OR: [{ userId, friendId: other.userId }, { userId: other.userId, friendId: userId }] },  
+      select: { userId: true },  
+    }),  
+    this.prisma.block.findFirst({  
+      where: { OR: [{ blockerId: userId, blockedId: other.userId }, { blockerId: other.userId, blockedId: userId }] },  
+      select: { blockerId: true },  
+      }),  
+    ]);  
+    if (!friendship || block)
+      throw new ForbiddenException('Not a member of this conversation');  
+    }  
     return resolved;
   }
 
@@ -684,7 +703,9 @@ async joinByInvite(token: string, userTagId: string) {
 
   async toggleReaction(messageId: string, userTagId: string, emoji: string) {
     const uid = await this.uid(userTagId);
-    if (!emoji || emoji.length > 16) throw new BadRequestException('Emoji must be 1-16 characters');
+    if (!emoji || emoji.length > 16 || /^\d+$/.test(emoji)
+      || ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'].includes(emoji))  
+      throw new BadRequestException('Invalid reaction');  
     const mid = parseId(messageId, 'messageId');
     const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
     if (!message) throw new NotFoundException('Message not found');

@@ -38,19 +38,18 @@ const apiError = (status: number, data: unknown) => {
 };
 
 // sends the tag on every call; JSON bodies get their Content-Type, FormData lets the browser set the multipart one
-async function send(path: string, options: RequestInit = {}): Promise<Response> {
-    const userTagId = getUserTag();
-    const response = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers: {
-            ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
-            ...(userTagId ? { 'x-user-tag': userTagId } : {}),
-            ...options.headers,
-        },
-    });
-    if (!response.ok) throw apiError(response.status, await response.json().catch(() => null));
-    return response;
-}
+// identity comes from the session cookie; nginx injects x-user-tag upstream (ADR 0002)  
+async function send(path: string, options: RequestInit = {}): Promise<Response> {  
+    const response = await fetch(`${API_URL}${path}`, {  
+        ...options,  
+        headers: {  
+            ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}),  
+            ...options.headers,  
+        },  
+    });  
+    if (!response.ok) throw apiError(response.status, await response.json().catch(() => null));  
+    return response;  
+}  
 
 const request = <T>(path: string, options?: RequestInit): Promise<T> => send(path, options).then(response => response.json() as Promise<T>);
 const withJson = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
@@ -88,8 +87,6 @@ export const chatApi = {
         return new Promise<Message>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('POST', `${API_URL}/api/rooms/${channelId}/messages`);
-            const userTagId = getUserTag();
-            if (userTagId) xhr.setRequestHeader('x-user-tag', userTagId);
             xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress?.(event.loaded / event.total); };
             xhr.onload = () => {
                 const data = (() => { try { return JSON.parse(xhr.responseText); } catch { return null; } })();
@@ -110,11 +107,7 @@ export const chatApi = {
     getContacts: () => request<Contact[]>('/api/dms'),
     openDm: (partnerId: string) => request<DmPage>(`/api/dms/${partnerId}`),
     markDmRead: (partnerId: string) => request<Ok>(`/api/dms/${partnerId}/read`, { method: 'PATCH' }),
-
-    // addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),
-    // removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
-
-
+    
     addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),   // remove once backend locks it
     removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),
 

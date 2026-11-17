@@ -20,6 +20,7 @@ import { SessionLoader } from './session-loader.service';
 
 interface Conn {
   ws: WebSocket;
+  userTag: string,
   session?: Session;
   identifying: boolean;
   lastHeartbeat: number;
@@ -56,16 +57,18 @@ export class MyGateway
     clearInterval(this.sweeper);
   }
 
-  handleConnection(ws: WebSocket) {
-    const conn: Conn = {
-      ws,
-      identifying: false,
-      lastHeartbeat: Date.now(),
-      identifyTimer: setTimeout(
-        () => ws.close(Close.IDENTIFY_TIMEOUT, 'identify timeout'),
-        IDENTIFY_TIMEOUT_MS,
-      ),
-    };
+  handleConnection(ws: WebSocket, req: { headers: Record<string, string | string[] | undefined> }) {  
+    const raw = req.headers['x-user-tag'];  
+    const conn: Conn = {  
+      ws,  
+      userTag: (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? '',  
+      identifying: false,  
+      lastHeartbeat: Date.now(),  
+      identifyTimer: setTimeout(  
+        () => ws.close(Close.IDENTIFY_TIMEOUT, 'identify timeout'),  
+        IDENTIFY_TIMEOUT_MS,  
+      ),  
+    }; 
     this.conns.set(ws, conn);
     ws.on('error', (e) => this.log.warn(e.message));
     ws.on('message', (raw) =>
@@ -150,7 +153,7 @@ export class MyGateway
     clearTimeout(conn.identifyTimer);
 
     try {
-      const state = await this.loader.load(String(d?.user_tag_id ?? ''));
+      const state = await this.loader.load(conn.userTag);
       if (!state) {
         conn.ws.close(Close.AUTH_FAILED, 'authentication failed');
         return;

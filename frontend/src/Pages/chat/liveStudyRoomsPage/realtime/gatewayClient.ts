@@ -19,7 +19,6 @@ export class GatewayClient {
     private reconnectAttempt = 0;
     private readonly handlers = new Map<string, Set<EventHandler>>();
     private readonly statusHandlers = new Set<(status: GatewayStatus) => void>();
-    private tag = '';
 
     on(event: string, handler: EventHandler) {
         const handlers = this.handlers.get(event) ?? new Set<EventHandler>();
@@ -28,7 +27,12 @@ export class GatewayClient {
         return () => { handlers.delete(handler); };
     }
     onStatus(handler: (status: GatewayStatus) => void) { this.statusHandlers.add(handler); return () => { this.statusHandlers.delete(handler); }; }
-    connect(tag: string) { this.tag = tag; this.reconnectAttempt = 0; this.setStatus('connecting'); this.open(); }
+    
+    connect() {
+        this.reconnectAttempt = 0;
+        this.setStatus('connecting');
+        this.open();
+    }
     disconnect() { this.stop(); this.setStatus('closed'); }
     sendPresence(status: Exclude<Presence, 'offline'>) { this.send({ op: 3, d: { status } }); }
     sendTyping(channelId: string) { this.send({ op: 8, d: { channel_id: channelId } }); }
@@ -47,7 +51,7 @@ export class GatewayClient {
             if (this.socket !== socket) return;   // closed on purpose by stop()
             this.socket = null;
             this.clearTimers();
-            // 4004 = the tag is not known: retrying cannot help
+            
             if (event.code === 4004) this.setStatus('unauthorized');
             else this.scheduleReconnect();
         };
@@ -56,7 +60,7 @@ export class GatewayClient {
     private handleMessage(frame: GatewayEvent) {
         if (frame.op === 10) {
             this.heartbeat = setInterval(() => this.send({ op: 1 }), Number(frame.d?.heartbeat_interval ?? 41250));
-            this.send({ op: 2, d: { user_tag_id: this.tag } });
+            this.send({ op: 2, d: {}});
             return;
         }
         if (frame.op !== 0 || !frame.t) return;
