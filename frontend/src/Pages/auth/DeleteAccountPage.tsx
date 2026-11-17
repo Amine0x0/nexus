@@ -57,7 +57,7 @@ export default function DeleteAccountPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg-main px-6">
-      <div className="w-full max-w-md space-y-5 rounded-2xl bg-surface-container/90 p-space-lg text-center shadow-2xl backdrop-blur-xl sm:p-space-xl">
+      <div className="w-full max-w-md space-y-5 rounded-2xl bg-surface-container/90 p-space-lg text-center border border-outline backdrop-blur-xl sm:p-space-xl">
         <span className={`material-symbols-outlined text-5xl ${tone}`}>
           {icon}
         </span>
@@ -98,7 +98,7 @@ export default function DeleteAccountPage() {
             <button
               type="button"
               onClick={handleConfirm}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-on-error shadow-md transition-all hover:bg-error/90 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-on-error border border-outline transition-all hover:bg-error/90 cursor-pointer"
             >
               <span className="material-symbols-outlined text-base">
                 delete_forever
@@ -107,7 +107,7 @@ export default function DeleteAccountPage() {
             </button>
             <Link
               to="/"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 font-semibold text-text-muted transition-all hover:bg-white/5"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-outline px-4 py-2.5 font-semibold text-text-muted transition-all hover:bg-white/5"
             >
               {t("auth.deleteAccount.keepBtn", "Keep my account")}
             </Link>
@@ -117,7 +117,7 @@ export default function DeleteAccountPage() {
         {(status === "success" || status === "error") && (
           <Link
             to="/auth"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary/90"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-on-primary border border-outline transition-all hover:bg-primary/90"
           >
             <span className="material-symbols-outlined text-base">login</span>
             {t("auth.deleteAccount.goToSignIn", "Go to sign in")}

@@ -9,16 +9,18 @@ const THEME_OPTIONS = [
   {
     id: "dark",
     name: "Dark Mode",
-    description: "Deep contrast glassmorphism",
-    colorHex: "#090D16",
-    badgeColor: "text-primary",
+    description: "Soft charcoal surfaces and neutral contrast",
+    previewBackground: "#1b1b1b",
+    previewBorder: "#484848",
+    previewLine: "#a3a3a3",
   },
   {
     id: "light",
     name: "Light Mode",
-    description: "Clean bright solar interface",
-    colorHex: "#F8FAFC",
-    badgeColor: "text-amber-500",
+    description: "A clear, warm white interface",
+    previewBackground: "#ffffff",
+    previewBorder: "#e4e4e7",
+    previewLine: "#71717a",
   },
 ];
 
@@ -28,37 +30,48 @@ export function AppearanceSection({
 }: AppearanceSectionProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-5">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
-        <span className="material-symbols-outlined text-secondary text-2xl">palette</span>
+    <section className="rounded-xl bg-surface-container p-space-lg border border-outline space-y-5">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
+        <span className="material-symbols-outlined text-secondary text-2xl">contrast</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
             {t("settings.appearance.title", "Appearance & Theme")}
           </h2>
           <p className="font-body-sm text-body-sm text-text-muted">
-            {t("settings.appearance.subtitle", "Personalize UI theme, colors, and layout density")}
+            {t("settings.appearance.subtitle", "Choose a light or dark theme")}
           </p>
         </div>
       </div>
 
-      {/* Theme Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {THEME_OPTIONS.map((opt) => {
           const isSelected = theme === opt.id;
           return (
-            <div
+            <button
+              type="button"
+              aria-pressed={isSelected}
               key={opt.id}
               onClick={() => onChangeTheme(opt.id)}
-              className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+              className={`w-full rounded-lg border p-3.5 text-left transition-colors ${
                 isSelected
-                  ? "bg-primary-container/15 border-primary shadow-lg ring-1 ring-primary/40"
-                  : "bg-surface-container-high/40 border-white/5 hover:bg-surface-container-high"
+                  ? "border-primary bg-primary-container/20"
+                  : "border-outline bg-surface-container-low hover:bg-surface-container-high"
               }`}
             >
-              <div className="h-12 rounded-lg bg-bg-main border border-white/10 p-2 mb-2 flex items-center justify-center">
-                <span className={`font-code-sm text-code-sm ${opt.badgeColor}`}>
-                  {opt.colorHex}
-                </span>
+              <div
+                aria-hidden="true"
+                className="mb-3 flex h-12 items-center gap-2 rounded-md border px-3"
+                style={{
+                  backgroundColor: opt.previewBackground,
+                  borderColor: opt.previewBorder,
+                }}
+              >
+                <span
+                  className="h-5 w-5 rounded-full"
+                  style={{ backgroundColor: opt.previewLine }}
+                />
+                <span className="h-1.5 w-1/2 rounded-full" style={{ backgroundColor: opt.previewLine }} />
+                <span className="h-1.5 w-1/4 rounded-full opacity-50" style={{ backgroundColor: opt.previewLine }} />
               </div>
               <span className="font-label-md text-label-md text-text-main font-semibold block">
                 {opt.id === "dark" ? t("settings.appearance.dark", opt.name) : t("settings.appearance.light", opt.name)}
@@ -66,11 +79,10 @@ export function AppearanceSection({
               <span className="font-body-sm text-body-sm text-text-muted text-xs block mt-0.5">
                 {opt.id === "dark" ? t("settings.appearance.darkDesc", opt.description) : t("settings.appearance.lightDesc", opt.description)}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
-

@@ -38,7 +38,7 @@ function AuthPanel({ error, onSubmit }) {
     const [userTagId, setUserTagId] = useState('');
     const submit = event => { event.preventDefault(); onSubmit(userTagId.trim()); };
     return <main className="grid min-h-full place-items-center bg-app p-4">
-        <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-primary/15 bg-cont p-6 shadow-2xl">
+        <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-primary/15 bg-cont p-6">
             <p className="font-mono text-2xs font-semibold tracking-wider text-secondary uppercase">ChatSystem</p>
             <h1 className="mt-1 text-xl font-bold text-text">{t('chat.auth.title', 'Please sign in')}</h1>
             <p className="mt-1 text-sm text-muted">{t('chat.auth.subtitle', 'Sign in to NexusCampus to use the chat.')}</p>
@@ -482,8 +482,8 @@ function ChatPage({ me, onSignOut }) {
     }, [layoutMode]);
 
     // smaller screens: the left column and the roster slide over the stage instead of sitting beside it
-    const leftDrawer = narrow && cx('absolute inset-y-0 left-0 z-30 max-w-[92%] shadow-2xl transition-transform', !channelsOpen && 'invisible -translate-x-full');
-    const rightDrawer = !wide && cx('absolute inset-y-0 right-0 z-30 max-w-[86%] shadow-2xl transition-transform', !membersOpen && 'invisible translate-x-full');
+    const leftDrawer = narrow && cx('absolute inset-y-0 left-0 z-30 max-w-[92%] border border-outline transition-transform', !channelsOpen && 'invisible -translate-x-full');
+    const rightDrawer = !wide && cx('absolute inset-y-0 right-0 z-30 max-w-[86%] border border-outline transition-transform', !membersOpen && 'invisible translate-x-full');
     const scrim = (narrow && channelsOpen) || (!wide && membersOpen);
     const dropFiles = room && {
         onDragOver: event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setDragging(true); } },
@@ -557,7 +557,7 @@ function ChatPage({ me, onSignOut }) {
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
         <main className="h-full min-h-0 bg-app sm:p-3 lg:px-6">
-            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl sm:rounded-xl">
+            <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest border border-outline sm:rounded-xl">
                 <div className={cx('flex h-full flex-none', leftDrawer)}>
                     <CollectiveRail
                         collectives={collectives}
@@ -720,7 +720,7 @@ function ChatPage({ me, onSignOut }) {
             />  
         )}
 
-        {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">
+        {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger border border-outline ring-1 ring-danger/30">
             <Icon size={18}>error</Icon>{toast}
         </div>}
     </div>;

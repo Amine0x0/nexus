@@ -34,7 +34,7 @@ export function ScheduleWelcome({
   ];
 
   return (
-    <div className="rounded-xl bg-surface-container-low p-space-lg shadow-xl">
+    <div className="rounded-xl bg-surface-container-low p-space-lg border border-outline">
       <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-space-md">
         <div className="space-y-1">
           <h1 className="font-headline-lg text-headline-lg text-text-main tracking-tight">
@@ -50,7 +50,7 @@ export function ScheduleWelcome({
           <div className="relative">
             <button
               onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-              className="flex items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-2 font-body-md text-body-md text-text-main hover:bg-surface-container-high transition-all shadow-sm cursor-pointer"
+              className="flex items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-2 font-body-md text-body-md text-text-main hover:bg-surface-container-high transition-all border border-outline cursor-pointer"
               type="button"
             >
               <span className="material-symbols-outlined text-headline-sm text-text-muted">tune</span>
@@ -61,7 +61,7 @@ export function ScheduleWelcome({
             </button>
 
             {filterDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-lg bg-surface-container-high border border-white/10 shadow-xl z-50 py-1">
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-lg bg-surface-container-high border border-outline z-50 py-1">
                 {tags.map((tItem) => (
                   <button
                     key={tItem.id}
@@ -86,7 +86,7 @@ export function ScheduleWelcome({
           {/* New Event / Task Button */}
           <button
             onClick={onOpenNewTaskModal}
-            className="flex items-center gap-space-xs rounded-lg bg-primary-container px-space-md py-2 font-headline-sm text-headline-sm text-on-primary-container hover:bg-primary hover:text-on-primary transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-space-xs rounded-lg bg-primary-container px-space-md py-2 font-headline-sm text-headline-sm text-on-primary-container hover:bg-primary hover:text-on-primary transition-all border border-outline active:scale-95 cursor-pointer"
             type="button"
           >
             <span className="material-symbols-outlined text-headline-sm">add_circle</span>
@@ -103,7 +103,7 @@ export function ScheduleWelcome({
               onClick={() => onChangeViewMode("month")}
               className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
                 viewMode === "month"
-                  ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
+                  ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
               }`}
               type="button"
@@ -114,7 +114,7 @@ export function ScheduleWelcome({
               onClick={() => onChangeViewMode("week")}
               className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
                 viewMode === "week"
-                  ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
+                  ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
               }`}
               type="button"
@@ -125,7 +125,7 @@ export function ScheduleWelcome({
               onClick={() => onChangeViewMode("day")}
               className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
                 viewMode === "day"
-                  ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
+                  ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
               }`}
               type="button"

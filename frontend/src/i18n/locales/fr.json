@@ -218,11 +218,11 @@
     },
     "appearance": {
       "title": "Apparence & Thème",
-      "subtitle": "Personnalisez le thème de l'interface, les couleurs et la densité d'affichage",
+      "subtitle": "Choisissez un thème clair ou sombre",
       "dark": "Mode sombre",
-      "darkDesc": "Glassmorphisme à contraste élevé",
+      "darkDesc": "Surfaces charbon douces et contraste neutre",
       "light": "Mode clair",
-      "lightDesc": "Interface lumineuse et épurée"
+      "lightDesc": "Une interface blanche et claire"
     },
     "languageRegion": "Langue & Région",
     "languageDesc": "Sélectionnez votre langue d'affichage préférée pour l'interface",

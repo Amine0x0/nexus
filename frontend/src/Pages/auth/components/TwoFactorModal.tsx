@@ -109,9 +109,9 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-bg-surface p-6 shadow-2xl text-on-surface">
+      <div className="relative w-full max-w-md rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/5 pb-4">
+        <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-primary" size={22} />
             <h3 className="text-lg font-bold text-white">{t('auth.twoFactorModal.title', 'Two-Factor Authentication')}</h3>
@@ -179,12 +179,12 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               {t('auth.twoFactorModal.step1', '1. Scan this QR code with your authenticator app:')}
             </p>
 
-            <div className="rounded-xl border border-white/10 bg-white p-2.5 shadow-inner">
+            <div className="rounded-xl border border-outline bg-white p-2.5">
               <img src={qrCodeUrl} alt="2FA QR Code" className="h-36 w-36" />
             </div>
 
             {/* Manual Secret Key */}
-            <div className="mt-3 w-full rounded-lg bg-bg-input p-2 flex items-center justify-between border border-white/5">
+            <div className="mt-3 w-full rounded-lg bg-bg-input p-2 flex items-center justify-between border border-outline">
               <div className="flex flex-col truncate">
                 <span className="text-[10px] text-text-muted uppercase tracking-wider">
                   {t('auth.twoFactorModal.secretKey', 'Secret Key')}

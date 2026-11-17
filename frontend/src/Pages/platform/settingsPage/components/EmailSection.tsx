@@ -93,9 +93,9 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   };
 
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl border border-white/5 space-y-5">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+      <div className="flex items-center justify-between pb-3 border-b border-outline">
         <div className="flex items-center gap-2.5">
           <span className="material-symbols-outlined text-primary text-2xl">mail</span>
           <div>
@@ -124,7 +124,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
       </div>
 
       {/* Current Email Display */}
-      <div className="p-3.5 rounded-xl bg-surface-container-high/40 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-3.5 rounded-xl bg-surface-container-high/40 border border-outline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <span className="text-xs font-label-md text-text-muted block">
             {t("settings.email.currentPrimary")}
@@ -141,7 +141,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           <button
             type="button"
             onClick={handleStartEditing}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-primary-container hover:text-on-primary-container text-text-main font-medium text-xs sm:text-sm transition-all border border-white/10 cursor-pointer shrink-0"
+            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-primary-container hover:text-on-primary-container text-text-main font-medium text-xs sm:text-sm transition-all border border-outline cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">edit</span>
             {t("settings.email.changeEmail")}
@@ -188,7 +188,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                   placeholder={t("settings.email.placeholder")}
                   disabled={loading}
                   autoFocus
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:outline-none font-body-md text-body-md placeholder:text-text-muted/60"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-body-md text-body-md placeholder:text-text-muted/60"
                 />
               </div>
 
@@ -204,7 +204,7 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
                 <button
                   type="submit"
                   disabled={loading || !newEmail.trim()}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 text-xs sm:text-sm font-semibold transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 text-xs sm:text-sm font-semibold transition-all border border-outline disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {loading ? (
                     <>

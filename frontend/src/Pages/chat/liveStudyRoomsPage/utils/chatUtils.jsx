@@ -17,7 +17,7 @@ const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');   // an input 
 
 //presence maps
 
-const statusColors = { online: 'bg-secondary', idle: 'bg-warning', dnd: 'bg-danger' };
+const statusColors = { online: 'bg-[#43b581]', idle: 'bg-[#faa61a]', dnd: 'bg-[#f04747]' };
 const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
 
 

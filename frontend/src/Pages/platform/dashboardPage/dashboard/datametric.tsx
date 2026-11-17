@@ -21,7 +21,7 @@ const WeekCard = ({ totalTasks = 0, completedTasks = 0 }: { totalTasks: number; 
     return (
         <div
             onClick={() => navigate('/schedule')}
-            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md shadow-md flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
+            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md border border-outline flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
         >
             <div className="flex items-start justify-between">
                 <div className="flex items-center gap-space-xs">
@@ -55,7 +55,7 @@ function RoadmapCard({ totalNotes = 0 }: { totalNotes: number }) {
     return (
         <div
             onClick={() => navigate('/notes')}
-            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md shadow-md flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
+            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md border border-outline flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
         >
             <div className="flex items-start justify-between">
                 <div className="flex items-center gap-space-xs">
@@ -91,7 +91,7 @@ const LivePeerRoomCard = ({ peersCount = 0 }: { peersCount: number }) => {
     return (
         <div
             onClick={() => navigate('/live-study-rooms')}
-            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md shadow-md flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
+            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md border border-outline flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
         >
             <div className="flex items-start justify-between">
                 <div className="flex items-center gap-space-xs">
@@ -127,7 +127,7 @@ const StudyRoomsCard = ({ roomsCount = 0 }: { roomsCount?: number }) => {
     return (
         <div
             onClick={() => navigate('/live-study-rooms')}
-            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md shadow-md flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
+            className="relative overflow-hidden rounded-xl bg-surface-container/70 backdrop-blur-md p-space-md border border-outline flex flex-col justify-between cursor-pointer hover:bg-surface-container/90 transition-all group"
         >
             <div className="flex items-start justify-between">
                 <div className="flex items-center gap-space-xs">

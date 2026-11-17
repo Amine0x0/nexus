@@ -35,6 +35,7 @@ corresponding column.
 |---|---|---|
 | `POST` | `/seed` | Upsert a user payload into all discovered user tables |
 | `GET` | `/user` | Read a user payload from all discovered user tables |
+| `GET` | `/users` | List auth accounts (admin key required) |
 | `GET` | `/dashboard` | Read the narrow dashboard projection for one user |
 
 The seed and user endpoints support optional schema and table selectors:
@@ -46,6 +47,26 @@ The seed and user endpoints support optional schema and table selectors:
 
 Aliases can be combined and repeated as comma-separated values. If no schema
 or table selector is provided, all discovered user tables are targeted.
+
+## `GET /users`
+
+Lists accounts from `auth.users` with their username, email, user tag, and role.
+This endpoint requires `X-Seeder-Admin-Key` and is intended for trusted
+service-to-service use; do not expose the key to the browser.
+
+```json
+{
+  "status": "success",
+  "users": [
+    {
+      "userTagId": "user-123",
+      "username": "amine",
+      "email": "amine@example.com",
+      "role": "USER"
+    }
+  ]
+}
+```
 
 ## `POST /seed`
 

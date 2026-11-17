@@ -43,10 +43,10 @@ export function ScheduleTaskList({
   });
 
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl space-y-5">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-5">
       {/* Summary stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-outline flex items-center justify-between">
           <div>
             <span className="font-label-sm text-label-sm text-text-muted block">
               {t("schedule.activeNow")}
@@ -59,7 +59,7 @@ export function ScheduleTaskList({
             play_circle
           </span>
         </div>
-        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-outline flex items-center justify-between">
           <div>
             <span className="font-label-sm text-label-sm text-text-muted block">
               {t("schedule.completed")}
@@ -72,7 +72,7 @@ export function ScheduleTaskList({
             check_circle
           </span>
         </div>
-        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-outline flex items-center justify-between">
           <div>
             <span className="font-label-sm text-label-sm text-text-muted block">
               {t("schedule.upcoming")}
@@ -98,7 +98,7 @@ export function ScheduleTaskList({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t("schedule.searchPlaceholder")}
-            className="w-full pl-9 pr-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 font-body-sm text-body-sm outline-none focus:border-primary"
+            className="w-full pl-9 pr-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline font-body-sm text-body-sm outline-none focus:border-primary"
           />
         </div>
 
@@ -106,7 +106,7 @@ export function ScheduleTaskList({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-white/10 font-label-md text-label-md outline-none"
+            className="px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label-md text-label-md outline-none"
           >
             <option value="all">{t("schedule.allStatuses")}</option>
             <option value="active">{t("schedule.activeNow")}</option>
@@ -115,7 +115,7 @@ export function ScheduleTaskList({
           </select>
           <button
             onClick={onOpenNewTaskModal}
-            className="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+            className="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center gap-1 border border-outline cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">add</span>
             <span>{t("schedule.addTask")}</span>
@@ -137,10 +137,10 @@ export function ScheduleTaskList({
               <div
                 key={item.id}
                 className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border transition-all gap-3 ${isNow
-                    ? "bg-primary-container/10 border-primary/40 shadow-md ring-1 ring-primary/20"
+                    ? "bg-primary-container/10 border-primary/40 ring-1 ring-primary/20"
                     : isFinished
-                      ? "bg-surface-container-high/30 border-white/5 opacity-80"
-                      : "bg-surface-container-high/50 border-white/5 hover:bg-surface-container-high"
+                      ? "bg-surface-container-high/30 border-outline opacity-80"
+                      : "bg-surface-container-high/50 border-outline hover:bg-surface-container-high"
                   }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
@@ -150,7 +150,7 @@ export function ScheduleTaskList({
                         ? "bg-secondary text-on-secondary border-secondary"
                         : isNow
                           ? "bg-primary text-on-primary border-primary animate-pulse"
-                          : "border-white/20 text-transparent hover:border-primary"
+                          : "border-outline text-transparent hover:border-primary"
                       }`}
                   >
                     <span className="material-symbols-outlined text-sm block">

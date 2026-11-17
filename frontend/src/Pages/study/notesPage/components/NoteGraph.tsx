@@ -90,6 +90,16 @@ function sameGraph(left: GraphData, right: GraphData) {
 
 export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
   const { t } = useTranslation();
+  const themeColors = useMemo(() => {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      background: styles.getPropertyValue('--color-surface-container-lowest').trim(),
+      primary: styles.getPropertyValue('--color-primary').trim(),
+      active: styles.getPropertyValue('--color-secondary').trim(),
+      text: styles.getPropertyValue('--color-on-surface-variant').trim(),
+      link: styles.getPropertyValue('--color-outline-variant').trim(),
+    };
+  }, []);
   const notes = useMemo(() => nodes.filter((node) => node.type === 'note'), [nodes]);
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const [graphSize, setGraphSize] = useState({ width: 0, height: 0 });
@@ -109,6 +119,11 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   const graphRef = useRef<
     ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>> | undefined
   >(undefined);
+  const pendingFitRef = useRef(true);
+
+  useEffect(() => {
+    pendingFitRef.current = true;
+  }, [graph]);
 
   useEffect(() => {
     const container = graphContainerRef.current;
@@ -132,38 +147,38 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
   }, [nodes.length]);
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] p-3 text-slate-200">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-outline bg-bg-surface p-3 text-on-surface">
       <header className="flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-2">
-          <Network size={14} className="text-cyan-400" />
-          <span className="font-mono text-xs uppercase tracking-wider text-slate-400">{t('notes.graph.title', 'Note graph')}</span>
+          <Network size={14} className="text-secondary" />
+          <span className="font-mono text-xs uppercase tracking-wider text-text-muted">{t('notes.graph.title', 'Note graph')}</span>
         </div>
-        <span className="font-mono text-[10px] text-slate-500">
+        <span className="font-mono text-[10px] text-text-muted">
           {t(notes.length === 1 ? 'notes.graph.notesCount_one' : 'notes.graph.notesCount_other', { count: notes.length, defaultValue: `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` })}
         </span>
       </header>
 
       {notes.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-3 text-center text-[11px] leading-relaxed text-slate-500">
+        <div className="flex flex-1 items-center justify-center px-3 text-center text-[11px] leading-relaxed text-text-muted">
           {t('notes.graph.empty', 'Create a note to start your workspace graph.')}
         </div>
       ) : (
         <>
-          <div ref={graphContainerRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-[#080c14]">
+          <div ref={graphContainerRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-surface-container-lowest">
             {graphSize.width > 0 && graphSize.height > 0 && (
               <ForceGraph2D
-                key={`${graphSize.width}-${graphSize.height}`}
                 ref={graphRef}
                 width={graphSize.width}
                 height={graphSize.height}
+                maxZoom={2}
                 graphData={graph}
-                backgroundColor="#080c14"
+                backgroundColor={themeColors.background}
                 enableNodeDrag
                 nodeLabel="name"
                 nodeRelSize={5}
                 nodeColor={(node: GraphNode) => {
-                  if (node.id === activeNoteId) return '#67e8f9';
-                  return node.type === 'folder' ? '#818cf8' : '#94a3b8';
+                  if (node.id === activeNoteId) return themeColors.active;
+                  return node.type === 'folder' ? themeColors.primary : themeColors.text;
                 }}
                 nodeCanvasObject={(node, context, globalScale) => {
                   const label = node.name;
@@ -172,27 +187,33 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
                   context.beginPath();
                   context.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
                   context.fillStyle = node.id === activeNoteId
-                    ? '#67e8f9'
+                    ? themeColors.active
                     : node.type === 'folder'
-                      ? '#818cf8'
-                      : '#94a3b8';
+                      ? themeColors.primary
+                      : themeColors.text;
                   context.fill();
                   context.font = `${fontSize}px sans-serif`;
                   context.textAlign = 'center';
                   context.textBaseline = 'top';
-                  context.fillStyle = '#cbd5e1';
+                  context.fillStyle = themeColors.text;
                   context.fillText(label, node.x ?? 0, (node.y ?? 0) + radius + 2);
                 }}
-                linkColor={() => '#334155'}
+                linkColor={() => themeColors.link}
                 linkWidth={1}
                 onNodeClick={(node: GraphNode) => {
                   if (node.type === 'note') onSelectNote(node.id);
                 }}
-                onEngineStop={() => graphRef.current?.zoomToFit(400, 20)}
+                onEngineStop={() => {
+                  if (!pendingFitRef.current) return;
+                  pendingFitRef.current = false;
+                  if (graph.nodes.length > 1) {
+                    graphRef.current?.zoomToFit(400, 20);
+                  }
+                }}
               />
             )}
           </div>
-          <p className="shrink-0 truncate font-mono text-[10px] text-slate-600">
+          <p className="shrink-0 truncate font-mono text-[10px] text-text-muted">
             {t('notes.graph.hint', 'Drag nodes · Link notes with [[Note Name]]')}
           </p>
         </>
