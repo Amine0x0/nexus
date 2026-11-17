@@ -347,13 +347,12 @@ export class ChatService {
     if (!ok) throw new ForbiddenException('Not a member of this collective');
   }
 
-  private async publishMembership(userIds: bigint[]) {
-    const ids = [...new Set(userIds.map((id) => BigInt(id)))];
-    const users = await this.prisma.user.findMany({ where: { userId: { in: ids } }, select: { userId: true, userTagId: true } });
-    await Promise.all(users.map((user) => this.kafka.publish('membership', `user:${user.userId}`, {
-      user_id: String(user.userId), user_tag_id: user.userTagId,
-    })));
-  }
+  private async publishMembership(userIds: bigint[]) {  
+    const ids = [...new Set(userIds.map((id) => BigInt(id)))];  
+    await Promise.all(ids.map((id) => this.kafka.publish('membership', `user:${id}`, {  
+        user_id: String(id),  
+    })));  
+  }  
 
   private async publishMembershipForGuild(guildId: bigint) {
     const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });
