@@ -625,30 +625,32 @@ async joinByInvite(token: string, userTagId: string) {
     }  
   }
 
-  async editMessage(messageId: string, userTagId: string, content: string) {
-    const uid = await this.uid(userTagId);
-    const mid = parseId(messageId, 'messageId');
-    const text = String(content ?? '').trim();
-    if (!text) throw new BadRequestException('Empty message');
-    if (text.length > 4000) throw new BadRequestException('Message too long');
-
-    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
-    if (!message) throw new NotFoundException('Message not found');
-    if (message.authorId !== uid) throw new ForbiddenException('You can only edit your own messages');
-
-    const updated = await this.prisma.message.update({
-      where: { messageId: mid },
-      data: { content: text, editedAt: new Date() },
-      include: this.messageInclude,
-    });
-    const messageChannelId = message.channelId ?? message.dmChannelId;
-    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
-      channel_id: String(messageChannelId),
-      message_id: String(mid),
-      type: 'MESSAGE_UPDATE', message: shapeMessage(updated),
-    });
-    return shapeMessage(updated);
-  }
+  async editMessage(messageId: string, userTagId: string, content: string) {  
+    const uid = await this.uid(userTagId);  
+    const mid = parseId(messageId, 'messageId');  
+    const text = String(content ?? '').trim();  
+    if (!text) throw new BadRequestException('Empty message');  
+    if (text.length > 4000) throw new BadRequestException('Message too long');  
+  
+    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });  
+    if (!message) throw new NotFoundException('Message not found');  
+    if (message.authorId !== uid) throw new ForbiddenException('You can only edit your own messages');  
+  
+    const messageChannelId = message.channelId ?? message.dmChannelId;  
+    await this.assertCanReadChannel(messageChannelId!, uid);   // ← ADD THIS  
+  
+    const updated = await this.prisma.message.update({  
+      where: { messageId: mid },  
+      data: { content: text, editedAt: new Date() },  
+      include: this.messageInclude,  
+    });  
+    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {  
+      channel_id: String(messageChannelId),  
+      message_id: String(mid),  
+      type: 'MESSAGE_UPDATE', message: shapeMessage(updated),  
+    });  
+    return shapeMessage(updated);  
+  }  
 
   async deleteMessage(messageId: string, userTagId: string) {  
     const uid = await this.uid(userTagId);  
