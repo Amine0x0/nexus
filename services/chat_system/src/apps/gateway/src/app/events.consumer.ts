@@ -38,16 +38,13 @@ export class EventsConsumer {
     this.registry.toChannel(channelId, out); // serialized once, shared
   }
 
-  private async onMembership(v: any) {
-    const userId = String(v?.user_id ?? '');
-    if (!userId) return;
-    const userTag = String(v?.user_tag_id ?? '');
-    if (userTag) {
-      const state = await this.loader.load(userTag);
-      if (state) this.registry.refresh(userId, state);
-    }
-    this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));
-  }
+  private async onMembership(v: any) {  
+    const userId = String(v?.user_id ?? '');  
+    if (!userId) return;  
+    const state = await this.loader.loadByUserId(BigInt(userId));  
+    if (state) this.registry.refresh(userId, state);  
+    this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));  
+}  
 
   private onPresence(v: any) {
     const userId = String(v?.user_id ?? '');
