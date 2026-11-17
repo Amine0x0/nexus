@@ -13,7 +13,7 @@ CREATE ROLE migrator LOGIN CREATEDB PASSWORD :'migrator_pw';
 REVOKE ALL ON DATABASE :"dbname" FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 
-GRANT CONNECT ON DATABASE :"dbname" TO migrator;
+GRANT CONNECT, CREATE ON DATABASE :"dbname" TO migrator;
 -- public holds _prisma_migrations
 GRANT USAGE, CREATE ON SCHEMA public TO migrator;
 

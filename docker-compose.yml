@@ -188,9 +188,9 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    # ports:
-    #   - "3010:3000"
-    #   - "3011:3001"
+    ports:
+      - "3010:3000"
+      - "3011:3001"
     networks:
       - nexus-net
 
