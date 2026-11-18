@@ -23,8 +23,10 @@ const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
  *     warning + a first confirm; step 2 asks for the password. The backend then
  *     emails a single-use link, and nothing is removed until that link is opened.
  *
- * Scope: auth-service only. The export/download contains the identity data this
- * service owns; workspace content held by the other services is not included.
+ * Scope: the export and the deletion cover the whole account. auth-service owns
+ * the identity rows; the UserSeeder removes and exports the content held by the
+ * other services (chat messages and attachments, study notes/folders, roadmaps,
+ * schedules and settings) in the same operation.
  */
 export function GdprPage() {
   const { t } = useTranslation();
@@ -109,7 +111,7 @@ export function GdprPage() {
               {t('auth.gdpr.exportTitle', 'Export my data')}
             </h2>
             <p className="font-body-sm text-body-sm text-text-muted">
-              {t('auth.gdpr.exportSubtitle', 'Your profile, linked sign-in methods and session history, in the format you pick.')}
+              {t('auth.gdpr.exportSubtitle', 'Your profile, linked sign-in methods, sessions, study notes and folders, roadmaps, schedules, recent chat messages and settings — in the format you pick.')}
             </p>
           </div>
         </div>
@@ -206,7 +208,7 @@ export function GdprPage() {
               <span className="material-symbols-outlined shrink-0 text-base">warning</span>
               <p>
                 <strong>{t('auth.gdpr.warnPermanent', 'This is permanent.')}</strong>{' '}
-                {t('auth.gdpr.warnPermanentDesc', 'Deleting your account erases your profile, linked sign-in methods, two-factor settings and sessions. You will be signed out and will not be able to recover the account. We will email you a confirmation link — the account is only deleted once you open it.')}
+                {t('auth.gdpr.warnPermanentDesc', 'Deleting your account erases your profile, linked sign-in methods, two-factor settings and sessions, and removes your study notes and folders, roadmaps, schedules, chat messages and attachments from every service. You will be signed out and will not be able to recover the account. We will email you a confirmation link — nothing is deleted until you open it.')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

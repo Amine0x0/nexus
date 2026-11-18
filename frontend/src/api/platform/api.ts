@@ -92,6 +92,28 @@ export interface ScheduleItem {
   badgeLabel?: string;
 }
 
+export interface ScheduleImportRowError {
+  row: number;
+  field: string;
+  message: string;
+}
+
+export interface ScheduleImportResult {
+  dryRun: boolean;
+  total: number;
+  valid?: number;
+  created?: number;
+  duplicates: number;
+  errors: ScheduleImportRowError[];
+  preview?: Array<{
+    name: string;
+    date: string;
+    startTime: string;
+    duration: string;
+    tag?: string;
+  }>;
+}
+
 export interface ProfileData {
   id: number;
   username: string;
@@ -383,6 +405,63 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
+  // Export every owned row. CSV is a real file download; JSON is returned so
+  // the caller can decide (preview or download).
+  exportSchedules: async (
+    format: 'json' | 'csv',
+    userTagId?: string,
+  ): Promise<ScheduleItem[] | string> => {
+    const headers: Record<string, string> = {};
+    if (userTagId) headers['x-user-tag'] = userTagId;
+    const res = await fetch(`${SCHEDULE_API_URL}/export?format=${format}`, { headers });
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    if (format === 'csv') {
+      const text = await res.text();
+      downloadBlob(text, 'schedules.csv', 'text/csv;charset=utf-8');
+      return text;
+    }
+    const rows = (await res.json()) as ScheduleItem[];
+    downloadBlob(JSON.stringify(rows, null, 2), 'schedules.json', 'application/json');
+    return rows;
+  },
+
+  // Import with server-side validation. dryRun=true writes nothing and returns
+  // the per-row errors plus a preview.
+  importSchedules: async (
+    payload: { format: 'json' | 'csv'; data: unknown; dryRun?: boolean },
+    userTagId?: string,
+  ): Promise<ScheduleImportResult> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (userTagId) headers['x-user-tag'] = userTagId;
+    const res = await fetch(`${SCHEDULE_API_URL}/import`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const message =
+        typeof body?.message === 'string' ? body.message : `Import failed (${res.status})`;
+      throw new Error(message);
+    }
+    return body as ScheduleImportResult;
+  },
+
+  bulkDelete: async (
+    ids: Array<string | number>,
+    userTagId?: string,
+  ): Promise<{ requested: number; deleted: number }> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (userTagId) headers['x-user-tag'] = userTagId;
+    const res = await fetch(`${SCHEDULE_API_URL}/bulk`, {
+      method: 'DELETE',
+      headers,
+      body: JSON.stringify({ ids: ids.map(String) }),
+    });
+    if (!res.ok) throw new Error(`Bulk delete failed (${res.status})`);
+    return res.json();
+  },
+
   syncCalendar: async () => {
     return {
       synced: true,
@@ -392,6 +471,17 @@ export const ScheduleAPI = {
     };
   },
 };
+
+function downloadBlob(content: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
 
 // Helper to resolve currently active user tag from localStorage
 function getActiveSettingsUserTag(): string {

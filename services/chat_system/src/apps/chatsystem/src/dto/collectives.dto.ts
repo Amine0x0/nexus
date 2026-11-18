@@ -91,16 +91,17 @@ export class PresenceDto {             // PATCH /users/me/presence → setPresen
 
 // ---------- messages ----------  
 export class CreateMessageDto {        // POST /rooms/:id/messages → postMessage  
-    @IsOptional() @IsString() @MaxLength(4000)  
-    content?: string;                  // optional: a message can be files-only  
+    @IsOptional() @IsString() @MaxLength(4000) @Matches(/^[^\u0000]*$/, { message: 'content cannot contain NUL characters' })  
+    content?: string;  
+                    // optional: a message can be files-only  
 
-    @IsOptional() @IsString() @Matches(/^\d{1,19}$/, { message: 'replyToId must be a numeric id' })  
+    @IsOptional() @IsString() @Matches(/^[1-9]\d{0,18}$/, { message: 'replyToId must be a numeric id' })  
     replyToId?: string;  
 }  
 
 export class EditMessageDto {          // PATCH /messages/:id → editMessage  
-    @IsString() @IsNotEmpty() @MaxLength(4000)  
-    content: string;  
+    @IsString() @IsNotEmpty() @MaxLength(4000) @Matches(/^[^\u0000]*$/, { message: 'content cannot contain NUL characters' })  
+    content: string;    
 }  
 
 export class ReactionDto {             // POST /messages/:id/reactions → toggleReaction  
@@ -109,7 +110,7 @@ export class ReactionDto {             // POST /messages/:id/reactions → toggl
 }  
 
 export class SendDmDto {               // POST /dms/:partnerId/messages → sendDirectMessage  
-    @IsString() @IsNotEmpty() @MaxLength(4000)  
+    @IsString() @IsNotEmpty() @MaxLength(4000) @Matches(/^[^\u0000]*$/, { message: 'content cannot contain NUL characters' })  
     content: string;  
 }  
 

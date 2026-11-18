@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -21,12 +25,12 @@ import {
  * GDPR self-service for the identity data auth-service owns: "export my data"
  * and "delete my account".
  *
- * Scope note: this is deliberately the AUTH-ONLY half of the module. It exports
- * and deletes `auth.*` rows (profile, linked providers, session metadata, 2FA
- * state). Content owned by the other services (chat messages, study notes,
- * schedules, settings) is out of reach here and is handled by a later seeder
- * fan-out — see `docs-guides/HANDOFF-user-seeder-gdpr.md`.
- */
+    * Scope: identity rows (`auth.*`: profile, linked providers, session metadata,
+   * 2FA state) plus the content the other services own. The cross-service half
+   * is delegated to the UserSeeder: `GET /export` for the download and
+   * `DELETE /user` for the deletion, which runs the ordered cleanup of chat,
+   * study, schedule and settings rows in one transaction.
+   */
 @Injectable()
 export class GdprService {
   private readonly logger = new Logger(GdprService.name);
@@ -71,7 +75,7 @@ export class GdprService {
         // Stated plainly so the reader (and the evaluator) knows this file
         // combines the identity slice with the cross-service workspace snapshot
         // the UserSeeder reads on our behalf.
-        note: 'Identity data owned by the authentication service, plus a workspace snapshot (schedules, study notes, chat peers) read from the UserSeeder. It is a dashboard snapshot, not a full message/attachment dump.',
+        note: 'Identity data owned by the authentication service, plus the cross-service workspace read from the UserSeeder: profile, schedules, study folders and notes (full content), roadmaps, chat peers, your most recent 2000 messages and settings.',
         formats: ['json', 'csv', 'pdf'],
         workspaceIncluded: workspace.included,
         workspaceSource: workspace.source,
@@ -111,6 +115,9 @@ export class GdprService {
             workspace: {
               schedules: workspace.data.schedules ?? [],
               studyNotes: workspace.data.notes ?? [],
+              roadmaps: workspace.data.roadmaps ?? [],
+              messages: workspace.data.messages ?? [],
+              settings: workspace.data.settings ?? {},
               chatPeers: workspace.data.peers ?? [],
               metrics: workspace.data.metrics ?? {},
             },
@@ -131,18 +138,18 @@ export class GdprService {
     if (!this.seedClient.configured) {
       return {
         included: false,
-        source: 'user-seeder /dashboard',
+        source: 'user-seeder /export',
         error: 'SEEDER_URL is not configured',
       };
     }
-    const result = await this.seedClient.fetchWorkspace(userTagId);
+    const result = await this.seedClient.fetchFullExport(userTagId);
     if (!result.ok) {
       this.logger.warn(
         `workspace snapshot unavailable for ${userTagId}: ${result.error}`,
       );
-      return { included: false, source: 'user-seeder /dashboard', error: result.error };
+      return { included: false, source: 'user-seeder /export', error: result.error };
     }
-    return { included: true, source: 'user-seeder /dashboard', data: result.data };
+    return { included: true, source: 'user-seeder /export', data: result.data };
   }
 
   /**
@@ -261,6 +268,19 @@ export class GdprService {
     }
 
     const { email, username } = user;
+
+    // Cross-service cleanup FIRST: if the seeder cannot remove the chat/study/
+    // schedule/settings content, nothing is deleted and the user can retry. The
+    // other order would leave orphaned content behind a gone auth row.
+    const workspace = await this.seedClient.deleteWorkspace(user.userTagId);
+    if (!workspace.ok) {
+      this.logger.error(
+        `GDPR cleanup failed for ${user.userTagId}: ${workspace.error}`,
+      );
+      throw new ServiceUnavailableException(
+        'Your data could not be deleted everywhere yet. Nothing was removed; try again shortly.',
+      );
+    }
 
     // Collect the session token hashes BEFORE deleting, so the cache entries for
     // this account's sessions can be evicted too. Without this a cached session

@@ -304,6 +304,7 @@ services:
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       # Email verification confirmation mail. Points at the Mailpit dev
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -348,6 +349,11 @@ services:
       SEEDER_PORT: "6969"
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+    volumes:
+      # Chat attachments live here. The seeder unlinks the blobs of a deleted
+      # account after the DB transaction commits (best-effort: a failed unlink
+      # only logs, the rows are already gone).
+      - chat_uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
