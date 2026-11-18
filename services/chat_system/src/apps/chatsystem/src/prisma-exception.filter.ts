@@ -11,7 +11,9 @@ export class PrismaExceptionFilter implements ExceptionFilter {
             P2003: [HttpStatus.CONFLICT, 'Operation conflicts with related data'],  
             P2025: [HttpStatus.NOT_FOUND, 'Record not found'],  
         };  
-        const [status, message] = map[exception.code] ?? [HttpStatus.INTERNAL_SERVER_ERROR, 'Database error'];  
+        const [status, message] = map[exception.code] ?? [HttpStatus.SERVICE_UNAVAILABLE, 'Database temporarily unavailable'];  
+        if (status >= 500) 
+            console.error(`prisma ${exception.code}: ${exception.message}`);   
         res.status(status).json({ statusCode: status, message });  
     }  
 }  

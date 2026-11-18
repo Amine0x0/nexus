@@ -318,8 +318,14 @@ export class ChatService {
       this.prisma.member.delete({ where: { guildId_userId: { guildId: gid, userId: uid } } }),
       this.prisma.guild.update({ where: { guildId: gid }, data: { memberCount: { decrement: 1 } } }),
     ]);
-    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });
-    await this.publishMembership([uid, ...members.map((m) => m.userId)]);
+    let memberIds: bigint[] = [];  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+      memberIds = members.map((m) => m.userId);  
+    } catch (e) {  
+      console.error(`member lookup failed after leave for guild ${gid}:`, e);  
+    }  
+    await this.publishMembership([uid, ...memberIds]);
     return { ok: true };
   }
 
@@ -356,11 +362,14 @@ export class ChatService {
       console.error(`membership event lost for ${results.filter(r => !r).length} user(s) — gateway sessions may be stale until revalidation`);  
   }
   
-  private async publishMembershipForGuild(guildId: bigint) {
-    const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });
-    await this.publishMembership(members.map((m) => m.userId));
-  }
-
+  private async publishMembershipForGuild(guildId: bigint) {  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });  
+      await this.publishMembership(members.map((m) => m.userId));  
+    } catch (e) {  
+      console.error(`membership lookup failed for guild ${guildId} — sessions resync via revalidator:`, e);  
+    }  
+  }  
   // async joinRoom(roomId: string, userTagId: string) {
   //   const uid = await this.uid(userTagId);
   //   const cid = parseId(roomId, 'roomId');

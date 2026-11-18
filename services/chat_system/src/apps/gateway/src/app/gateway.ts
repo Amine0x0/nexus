@@ -25,6 +25,8 @@ interface Conn {
   identifying: boolean;
   lastHeartbeat: number;
   identifyTimer: NodeJS.Timeout;
+  frameTokens: number;
+  frameRefillAt: number;   
 }
 
 const HELLO = frame(Op.HELLO, { heartbeat_interval: HEARTBEAT_INTERVAL_MS });
@@ -68,11 +70,13 @@ export class MyGateway
       userTag: (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? '',  
       identifying: false,  
       lastHeartbeat: Date.now(),  
+      frameTokens: 20,  
+      frameRefillAt: Date.now(),  
       identifyTimer: setTimeout(  
         () => ws.close(Close.IDENTIFY_TIMEOUT, 'identify timeout'),  
         IDENTIFY_TIMEOUT_MS,  
       ),  
-    }; 
+    };   
     this.conns.set(ws, conn);
     ws.on('error', (e) => this.log.warn(e.message));
     ws.on('message', (raw) =>
@@ -125,6 +129,11 @@ export class MyGateway
 
 
   private async onMessage(conn: Conn, raw: RawData) {
+    const now = Date.now();  
+    conn.frameTokens = Math.min(20, conn.frameTokens + (now - conn.frameRefillAt) / 100);  
+    conn.frameRefillAt = now;  
+    if (conn.frameTokens < 1) return;   // over limit -> drop the frame  
+    conn.frameTokens -= 1;  
     let msg: { op?: number; d?: any } | null;
     try {
       const text = typeof raw === 'string'
