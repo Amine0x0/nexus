@@ -23,18 +23,18 @@ type StatusResponse = {
 };
 
 export function AdminStatusPage() {
-  const { user } = useAuth();
-  const adminUserTag = import.meta.env.VITE_STATUS_ADMIN_USER_TAG?.trim();
+  const { user, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingTag, setDeletingTag] = useState<string | null>(null);
+  const [promotingTag, setPromotingTag] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const canAccess = Boolean(adminUserTag && user?.userTagId === adminUserTag);
+  const canAccess = user?.role === 'ADMIN';
 
   const refresh = useCallback(async () => {
-    if (!canAccess) return;
+    if (authLoading || !canAccess) return;
     setError(null);
     try {
       const [statusResponse, usersResponse] = await Promise.all([
@@ -51,19 +51,20 @@ export function AdminStatusPage() {
     } finally {
       setLoading(false);
     }
-  }, [canAccess]);
+  }, [authLoading, canAccess]);
 
   useEffect(() => {
-    if (!canAccess) return;
+    if (authLoading || !canAccess) return;
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30_000);
     return () => window.clearInterval(timer);
-  }, [canAccess, refresh]);
+  }, [authLoading, canAccess, refresh]);
 
   const deleteUser = async (user: UserRecord) => {
     if (!window.confirm(`Delete ${user.username} (${user.email}) and their seeded data?`)) return;
     setDeletingTag(user.userTagId);
     setNotice(null);
+    setError(null);
     try {
       await axiosInstance.delete('/api/admin-status/users', {
         params: { userTagId: user.userTagId },
@@ -79,6 +80,31 @@ export function AdminStatusPage() {
       setDeletingTag(null);
     }
   };
+
+  const promoteUser = async (user: UserRecord) => {
+    if (!window.confirm(`Promote ${user.username} (${user.email}) to administrator?`)) return;
+    setPromotingTag(user.userTagId);
+    setNotice(null);
+    setError(null);
+    try {
+      await axiosInstance.patch('/api/admin-status/users', { userTagId: user.userTagId });
+      setUsers((current) => current.map((entry) => (
+        entry.userTagId === user.userTagId ? { ...entry, role: 'ADMIN' } : entry
+      )));
+      setNotice(`Promoted ${user.username} to administrator.`);
+    } catch (requestError) {
+      const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
+        ? requestError.response?.data?.message
+        : undefined;
+      setError(responseMessage ?? `Unable to promote ${user.username}.`);
+    } finally {
+      setPromotingTag(null);
+    }
+  };
+
+  if (authLoading) {
+    return <main className="p-6 text-on-surface-variant">Checking administrator access…</main>;
+  }
 
   if (!canAccess) {
     return <Navigate to="/schedule" replace />;
@@ -145,7 +171,7 @@ export function AdminStatusPage() {
                 <th className="px-3 py-3 font-medium">Username</th>
                 <th className="px-3 py-3 font-medium">Email</th>
                 <th className="px-3 py-3 font-medium">User tag</th>
-                <th className="px-3 py-3 font-medium">Action</th>
+                <th className="px-3 py-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -155,14 +181,26 @@ export function AdminStatusPage() {
                   <td className="px-3 py-3 text-on-surface-variant">{user.email}</td>
                   <td className="px-3 py-3 font-mono text-xs text-on-surface-variant">{user.userTagId}</td>
                   <td className="px-3 py-3">
-                    <button
-                      className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={deletingTag !== null || user.role === 'ADMIN'}
-                      onClick={() => void deleteUser(user)}
-                      type="button"
-                    >
-                      {user.role === 'ADMIN' ? 'Administrator' : deletingTag === user.userTagId ? 'Deleting…' : 'Delete user'}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      {user.role === 'USER' && (
+                        <button
+                          className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={deletingTag !== null || promotingTag !== null}
+                          onClick={() => void promoteUser(user)}
+                          type="button"
+                        >
+                          {promotingTag === user.userTagId ? 'Promoting…' : 'Promote to admin'}
+                        </button>
+                      )}
+                      <button
+                        className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={deletingTag !== null || promotingTag !== null || user.role === 'ADMIN'}
+                        onClick={() => void deleteUser(user)}
+                        type="button"
+                      >
+                        {user.role === 'ADMIN' ? 'Administrator' : deletingTag === user.userTagId ? 'Deleting…' : 'Delete user'}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -380,7 +380,6 @@ services:
       SEEDER_URL: http://user-seeder:6969
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
-      STATUS_ADMIN_USER_TAG: ${STATUS_ADMIN_USER_TAG:-}
     depends_on:
       auth-service:
         condition: service_healthy
@@ -406,7 +405,6 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-}
       - VITE_GATEWAY_URL=/gateway
-      - VITE_STATUS_ADMIN_USER_TAG=${STATUS_ADMIN_USER_TAG:-}
       # HMR websocket must be dialed on the gateway's TLS port, not :5173.
       - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
       - VITE_HMR_PROTOCOL=wss
