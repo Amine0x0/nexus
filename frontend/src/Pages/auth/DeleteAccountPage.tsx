@@ -73,7 +73,7 @@ export default function DeleteAccountPage() {
 
         {status === "confirm" && hasToken && (
           <p className="font-body-md text-body-md text-text-muted">
-            {t("auth.deleteAccount.confirmWarning", "This is your final confirmation. Deleting your account is permanent: it removes your profile, linked sign-in methods, two-factor settings and sessions, and cannot be undone. If you are not sure, close this page and keep your account.")}
+            {t("auth.deleteAccount.confirmWarning", "This is your final confirmation. Deleting your account is permanent: it removes your profile, linked sign-in methods, two-factor settings and sessions, plus your study notes and folders, roadmaps, schedules, chat messages and attachments from every service. It cannot be undone. If you are not sure, close this page and keep your account.")}
           </p>
         )}
 
