@@ -135,7 +135,9 @@ export class AppController {
   }
 
   @Post('rooms/:id/messages')
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }]))
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {  
+    limits: { fileSize: 10 * 1024 * 1024, files: 5 },  
+  }))  
   sendMessage(
     @Param() p: IdParam,
     @UserTag() tag: string,
@@ -163,8 +165,11 @@ export class AppController {
   @Get('files/:id')
   async file(@Param() p: IdParam, @UserTag() tag: string, @Res() response: Response) {
     const result = await this.chat.getFile(p.id, tag);
+
+    const safe = (result.name ?? 'file').replace(/[\r\n"]/g, '_');  
+    const ascii = safe.replace(/[^\x20-\x7E]/g, '_'); 
     response.setHeader('Content-Type', result.type);
-    response.setHeader('Content-Disposition', `inline; filename="${(result.name ?? 'file').replace(/"/g, '')}"`);
+    response.setHeader('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`);  
     return response.sendFile(result.path, (err) => {
       if (err && !response.headersSent) {
         response.status(404).json({ message: 'file not found on disk' });

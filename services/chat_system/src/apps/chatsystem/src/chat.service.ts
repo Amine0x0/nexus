@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  ServiceUnavailableException,
   Injectable,
   NotFoundException,
   Logger
@@ -598,8 +599,9 @@ async joinByInvite(token: string, userTagId: string) {
     }
     await mkdir(this.uploadDir, { recursive: true });
     const stored = files.map((file) => this.validateUpload(file));
-    await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
     try {
+      await mkdir(this.uploadDir, { recursive: true });  
+      await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
       const message = await this.prisma.message.create({
         data: {
           ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
@@ -610,6 +612,7 @@ async joinByInvite(token: string, userTagId: string) {
         },
         include: this.messageInclude,
       });
+
       const payload = {
         channel_id: String(cid),
         ...(resolved.kind === 'guild' ? { guild_id: String(resolved.channel.guildId) } : {}),
@@ -618,11 +621,12 @@ async joinByInvite(token: string, userTagId: string) {
         message: shapeMessage(message),
       };
       void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-  
       return shapeMessage(message);
     } catch (err) {  
-      await Promise.allSettled(stored.map((f) => unlink(f.path)));  
-      throw err;  
+        await Promise.allSettled(stored.map((f) => unlink(f.path)));  
+      if (err instanceof BadRequestException || err instanceof ForbiddenException || err instanceof NotFoundException) throw err;  
+      console.error('postMessage failed:', err);  
+      throw new ServiceUnavailableException('Message could not be sent');  
     }  
   }
 
@@ -686,9 +690,9 @@ async joinByInvite(token: string, userTagId: string) {
       xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     };
-    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
-    const type = allowed[extension];
-    if (!type) throw new BadRequestException(`${file.originalname}: this file type is not allowed`);
+    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';  
+    const type = Object.hasOwn(allowed, extension) ? allowed[extension] : undefined;  
+    if (typeof type !== 'string') throw new BadRequestException(`${file.originalname}: this file type is not allowed`);  
     if (file.size > 10 * 1024 * 1024) throw new BadRequestException(`${file.originalname}: file is too large`);
     const id = randomBytes(16).toString('hex');
     return { name: file.originalname, size: file.size, type, path: join(this.uploadDir, id) };
