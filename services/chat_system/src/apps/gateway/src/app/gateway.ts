@@ -29,7 +29,7 @@ interface Conn {
 
 const HELLO = frame(Op.HELLO, { heartbeat_interval: HEARTBEAT_INTERVAL_MS });
 const HB_ACK = frame(Op.HEARTBEAT_ACK);
-
+export const REVALIDATE_MS = 60_000;  
 /**
  * Stateful "dumb pipe": holds sockets, pushes events.
  * No message persistence/validation here (REST API owns that).
@@ -41,6 +41,7 @@ export class MyGateway
   private readonly log = new Logger(MyGateway.name);
   private readonly conns = new Map<WebSocket, Conn>();
   private sweeper?: NodeJS.Timeout;
+  private revalidator?: NodeJS.Timeout;  
 
   constructor(
     private readonly registry: RegistryService,
@@ -48,14 +49,17 @@ export class MyGateway
     private readonly loader: SessionLoader,
   ) {}
 
-  afterInit() {
-    this.sweeper = setInterval(() => this.sweep(), 5_000);
-    this.log.log('Gateway ready on /gateway');
-  }
-
-  onModuleDestroy() {
-    clearInterval(this.sweeper);
-  }
+    
+  afterInit() {  
+    this.sweeper = setInterval(() => this.sweep(), 5_000);  
+    this.revalidator = setInterval(() => this.revalidate(), REVALIDATE_MS);  
+    this.log.log('Gateway ready on /gateway');  
+  }  
+    
+  onModuleDestroy() {  
+    clearInterval(this.sweeper);  
+    clearInterval(this.revalidator);  
+  }  
 
   handleConnection(ws: WebSocket, req: { headers: Record<string, string | string[] | undefined> }) {  
     const raw = req.headers['x-user-tag'];  
@@ -100,6 +104,25 @@ export class MyGateway
       }
     }
   }
+
+  private revalidate() {  
+    const seen = new Set<string>();  
+    for (const conn of this.conns.values()) {
+      try {  
+        const userId = conn.session?.userId;  
+        if (!userId || seen.has(userId)) continue;  
+        seen.add(userId);  
+        this.loader.loadByUserId(BigInt(userId))  
+          .then((state) => {  
+            if (state) this.registry.refresh(userId, state);  
+            else this.registry.removeUser(userId);  
+          })  
+          .catch(() => undefined);
+      } catch {};  
+    }  
+  }  
+
+
 
   private async onMessage(conn: Conn, raw: RawData) {
     let msg: { op?: number; d?: any } | null;

@@ -349,11 +349,12 @@ export class ChatService {
 
   private async publishMembership(userIds: bigint[]) {  
     const ids = [...new Set(userIds.map((id) => BigInt(id)))];  
-    await Promise.all(ids.map((id) => this.kafka.publish('membership', `user:${id}`, {  
-        user_id: String(id),  
-    })));  
-  }  
-
+    const results = await Promise.all(ids.map((id) =>  
+      this.kafka.publish('membership', `user:${id}`, { user_id: String(id) })));  
+    if (results.includes(false))  
+      console.error(`membership event lost for ${results.filter(r => !r).length} user(s) — gateway sessions may be stale until revalidation`);  
+  }
+  
   private async publishMembershipForGuild(guildId: bigint) {
     const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });
     await this.publishMembership(members.map((m) => m.userId));

@@ -18,6 +18,8 @@ export class EventsConsumer {
     kafka.on(TOPICS.voice, (v) => this.onVoice(v));
     kafka.on(TOPICS.membership, (v) => this.onMembership(v));
   }
+  
+  private readonly membershipQueues = new Map<String, Promise<void>>();
 
   private onMessage(v: any) {
     const channelId = String(v?.channel_id ?? '');
@@ -38,14 +40,30 @@ export class EventsConsumer {
     this.registry.toChannel(channelId, out); // serialized once, shared
   }
 
-  private async onMembership(v: any) {  
+  private onMembership(v: any) {  
     const userId = String(v?.user_id ?? '');  
-    if (!userId) return;  
-    const state = await this.loader.loadByUserId(BigInt(userId));  
-    if (state) this.registry.refresh(userId, state);  
-    this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));  
-}  
+    if (!userId)
+      return;  
 
+    const run = (this.membershipQueues.get(userId) ?? Promise.resolve())
+      .then(() => this.applyMembership(userId))
+      .catch((e) => console.error(`membership refresh failed for user ${userId}:`, e));
+      this.membershipQueues.set(userId, run);
+      void run.finally(() => {  
+        if (this.membershipQueues.get(userId) === run) this.membershipQueues.delete(userId);  
+      });  
+    // const state = await this.loader.loadByUserId(BigInt(userId));  
+    // if (state) this.registry.refresh(userId, state);  
+    // this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));  
+  }  
+    private async applyMembership(userId: string) {  
+    const state = await this.loader.loadByUserId(BigInt(userId));  
+    if (state)
+      this.registry.refresh(userId, state);
+    else
+        this.registry.removeUser(userId);  
+    this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));  
+  }  
   private onPresence(v: any) {
     const userId = String(v?.user_id ?? '');
     if (!userId) return;
