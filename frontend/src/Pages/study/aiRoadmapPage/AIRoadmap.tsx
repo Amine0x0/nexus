@@ -14,6 +14,8 @@ import {
 import type { Edge, Node, NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookOpen, Clock3, LoaderCircle, Plus, Trash2 } from 'lucide-react';
+import { getAiDailyUsage } from '../../../api/study/AiCopilotApi';
+import type { AiDailyUsage } from '../../../api/study/AiCopilotApi';
 import { getNotes } from '../../../api/study/NotesApi';
 import {
   deleteRoadmap,
@@ -173,20 +175,27 @@ export function MyAiRoadmap() {
   const [goal, setGoal] = useState('');
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [dailyUsage, setDailyUsage] = useState<AiDailyUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mobilePanel, setMobilePanel] = useState<'roadmaps' | 'canvas' | 'generator'>('canvas');
 
   useEffect(() => {
     if (!user?.userTagId) {
       setLoading(false);
+      setDailyUsage(null);
       return;
     }
 
     let cancelled = false;
     setLoading(true);
-    Promise.all([getNotes(user.userTagId), getRoadmaps()])
-      .then(async ([loadedNotes, roadmaps]) => {
+    Promise.all([
+      getNotes(user.userTagId),
+      getRoadmaps(),
+      getAiDailyUsage(user.userTagId),
+    ])
+      .then(async ([loadedNotes, roadmaps, usage]) => {
         if (cancelled) return;
+        setDailyUsage(usage);
         const noteNodes = loadedNotes.filter((note) => note.type === 'note');
         setNotes(noteNodes);
         setSelectedNoteIds(new Set(noteNodes.slice(0, 10).map((note) => note.id)));
@@ -263,6 +272,15 @@ export function MyAiRoadmap() {
     } catch (generationError: unknown) {
       setError(generationError instanceof Error ? generationError.message : 'Failed to generate roadmap');
     } finally {
+      if (user?.userTagId) {
+        try {
+          setDailyUsage(await getAiDailyUsage(user.userTagId));
+        } catch (usageError) {
+          if (usageError instanceof Error) {
+            setError((current) => current ?? usageError.message);
+          }
+        }
+      }
       setGenerating(false);
     }
   };
@@ -429,9 +447,25 @@ export function MyAiRoadmap() {
 
           {error && <p role="alert" className="px-3 py-2 text-xs text-error">{error}</p>}
           <div className="border-t border-outline p-3">
+            {dailyUsage && (
+              <p
+                className="mb-2 text-center text-[10px] text-text-muted"
+                title={`Resets ${new Date(dailyUsage.resetsAt).toLocaleString()}`}
+              >
+                {t('roadmap.dailyGenerationsLeft', '{{remaining}} of {{limit}} generations left today', {
+                  remaining: dailyUsage.roadmapGenerations.remaining,
+                  limit: dailyUsage.roadmapGenerations.limit,
+                })}
+              </p>
+            )}
             <button
               type="submit"
-              disabled={generating || loading || goal.trim().length < 3}
+              disabled={
+                generating ||
+                loading ||
+                goal.trim().length < 3 ||
+                dailyUsage?.roadmapGenerations.remaining === 0
+              }
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-3 py-2.5 text-xs font-semibold text-on-primary-container transition-colors hover:bg-primary hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               {generating && <LoaderCircle size={14} className="animate-spin" />}

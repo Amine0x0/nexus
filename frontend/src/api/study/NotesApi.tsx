@@ -2,6 +2,16 @@ import type { FileNode} from "../../Pages/study/notesPage/components/NoteBrowser
 // const NOTES_API_URL: string = 'http://localhost:3000/api/study/notes';
 const NOTES_API_URL: string = '/api/study/notes';
 
+async function getErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const error = await response.json() as { message?: string | string[] };
+    if (error.message) {
+      return Array.isArray(error.message) ? error.message.join(', ') : error.message;
+    }
+  } catch {
+  }
+  return fallback;
+}
 
 export type NoteUpdate = {
   type: FileNode['type'];
@@ -20,7 +30,9 @@ export async function getNotes(userTagId: string): Promise<FileNode[]> {
   const response = await fetch(NOTES_API_URL, {
     headers: { 'x-user-tag': userTagId },
   });
-  if (!response.ok) throw new Error(`Failed to load notes (${response.status})`);
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, `Failed to load notes (${response.status})`));
+  }
   return await response.json() as Promise<FileNode[]>;
 }
 
@@ -37,7 +49,9 @@ export async function updateNote(
       'x-user-tag': userTagId,
     },
   });
-  if (!response.ok) throw new Error(`Failed to update note (${response.status})`);
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, `Failed to update note (${response.status})`));
+  }
   return await response.json() as Promise<FileNode>;
 }
 
@@ -53,7 +67,11 @@ export async function createNote(input: NoteCreate, userTagId: string): Promise<
       'x-user-tag': userTagId,
     },
   });
-  if (!response.ok) throw new Error(`Failed to create ${input.type} (${response.status})`);
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(response, `Failed to create ${input.type} (${response.status})`),
+    );
+  }
   return await response.json() as Promise<FileNode>;
 }
 
@@ -62,5 +80,7 @@ export async function deleteNote(node: Pick<FileNode, 'id' | 'type'>, userTagId:
     `${NOTES_API_URL}/${encodeURIComponent(node.id)}?type=${node.type}`,
     { method: 'DELETE', headers: { 'x-user-tag': userTagId } },
   );
-  if (!response.ok) throw new Error(`Failed to delete ${node.type} (${response.status})`);
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, `Failed to delete ${node.type} (${response.status})`));
+  }
 }

@@ -1,8 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileText, X, ChevronDown } from 'lucide-react';
+import { FileText, X, ChevronDown, Plus } from 'lucide-react';
 import { type CopilotResponse } from '../../../../types/study/copilot';
-import { sendCopilotMessage } from '../../../../api/study/AiCopilotApi';
+import {
+  createCopilotConversation,
+  getAiDailyUsage,
+  getCopilotConversation,
+  listCopilotConversations,
+  sendCopilotMessage,
+  type AiDailyUsage,
+  type CopilotConversation,
+} from '../../../../api/study/AiCopilotApi';
 
 interface CopilotNote {
   id: string;
@@ -11,6 +19,7 @@ interface CopilotNote {
 }
 
 interface AiCopilotProps {
+  userTagId?: string;
   activeNoteId?: string;
   noteContent?: string;
   notes: CopilotNote[];
@@ -23,6 +32,7 @@ interface AiCopilotProps {
 }
 
 export function AiCopilot({ 
+  userTagId,
   activeNoteId, 
   noteContent,
   notes,
@@ -34,26 +44,91 @@ export function AiCopilot({
   onClose,
 }: AiCopilotProps) {
   const { t } = useTranslation();
+  const createWelcomeMessage = () => ({
+    id: 'welcome-message',
+    sender: 'assistant' as const,
+    content: t('notes.copilot.welcome', "Hello, I'm Nexus. How can I help you?"),
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  });
   const [input, setInput] = useState('');
   const [contextNoteIds, setContextNoteIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isConversationLoading, setIsConversationLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  
-  const [messages, setMessages] = useState<CopilotResponse[]>([
-    {
-      id: 'welcome-message',
-      sender: 'assistant',
-      content: t('notes.copilot.welcome', "Hello, I'm Nexus. How can I help you?"),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    }
-  ]);
+  const [isConversationDropdownOpen, setIsConversationDropdownOpen] = useState(false);
+  const [conversations, setConversations] = useState<CopilotConversation[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [dailyUsage, setDailyUsage] = useState<AiDailyUsage | null>(null);
+  const [messages, setMessages] = useState<CopilotResponse[]>(() => [createWelcomeMessage()]);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const conversationDropdownRef = useRef<HTMLDivElement>(null);
+  const activeConversation = conversations.find((conversation) => conversation.id === conversationId);
   const contextNotes = notes.filter((note) => contextNoteIds.includes(note.id));
   const availableNotes = notes.filter((note) => !contextNoteIds.includes(note.id));
+
+  useEffect(() => {
+    if (!userTagId) {
+      setConversations([]);
+      setConversationId(null);
+      setDailyUsage(null);
+      setMessages([createWelcomeMessage()]);
+      setIsConversationLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setConversations([]);
+    setConversationId(null);
+    setMessages([createWelcomeMessage()]);
+    setDailyUsage(null);
+    setContextNoteIds([]);
+    setIsConversationLoading(true);
+    setError(null);
+    void Promise.all([
+      listCopilotConversations(userTagId),
+      getAiDailyUsage(userTagId),
+    ])
+      .then(async ([loadedConversations, usage]) => {
+        if (cancelled) return;
+        setDailyUsage(usage);
+        setConversations(loadedConversations);
+        const latest = loadedConversations[0];
+        if (!latest) {
+          setConversationId(null);
+          setMessages([createWelcomeMessage()]);
+          return;
+        }
+
+        const conversation = await getCopilotConversation(userTagId, latest.id);
+        if (cancelled) return;
+        setConversationId(conversation.id);
+        setMessages(conversation.messages.length
+          ? conversation.messages.map((message) => ({
+            ...message,
+            timestamp: new Date(message.createdAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }))
+          : [createWelcomeMessage()]);
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Failed to load conversations');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsConversationLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userTagId]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -73,6 +148,12 @@ export function AiCopilot({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
+      if (
+        conversationDropdownRef.current &&
+        !conversationDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsConversationDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -91,8 +172,13 @@ export function AiCopilot({
   }, []);
 
   const handleSendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || isConversationLoading || !userTagId) return;
+    if (dailyUsage?.chatMessages.remaining === 0) {
+      setError(t('notes.copilot.dailyChatLimit', 'You have reached today’s chat message limit.'));
+      return;
+    }
 
+    const prompt = input.trim();
     setInput('');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
     
@@ -100,18 +186,88 @@ export function AiCopilot({
     setError(null);
 
     try {
+      let activeConversationId = conversationId;
+      if (!activeConversationId) {
+        const conversation = await createCopilotConversation(userTagId);
+        activeConversationId = conversation.id;
+        setConversationId(conversation.id);
+        setConversations((current) => [conversation, ...current]);
+      }
+
+      const newTitle = prompt.slice(0, 60);
+      setConversations((current) => current.map((conversation) => (
+        conversation.id === activeConversationId && conversation.title === 'New conversation'
+          ? { ...conversation, title: newTitle }
+          : conversation
+      )));
       await sendCopilotMessage({
-        input,
+        input: prompt,
+        userTagId,
+        conversationId: activeConversationId,
         messages,
         noteContent,
         contextNotes,
         onUpdateMessages: setMessages,
         onAssistantMessageCreated: (msg) => setMessages((prev) => [...prev, msg]),
       });
-    } catch {
-      setError('Failed to connect to Copilot service');
+      const latestConversations = await listCopilotConversations(userTagId);
+      setConversations(latestConversations);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Failed to connect to Copilot service');
     } finally {
+      try {
+        setDailyUsage(await getAiDailyUsage(userTagId));
+      } catch (usageError) {
+        if (usageError instanceof Error) {
+          setError((current) => current ?? usageError.message);
+        }
+      }
       setIsLoading(false);
+    }
+  };
+
+  const handleCreateConversation = async () => {
+    if (!userTagId || isConversationLoading || isLoading) return;
+    setIsConversationLoading(true);
+    setError(null);
+    try {
+      const conversation = await createCopilotConversation(userTagId);
+      setConversations((current) => [conversation, ...current]);
+      setConversationId(conversation.id);
+      setIsConversationDropdownOpen(false);
+      setMessages([createWelcomeMessage()]);
+      setContextNoteIds([]);
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : 'Failed to create conversation');
+    } finally {
+      setIsConversationLoading(false);
+    }
+  };
+
+  const handleSelectConversation = async (selectedId: string) => {
+    if (!userTagId || !selectedId || selectedId === conversationId || isConversationLoading || isLoading) {
+      return;
+    }
+    setIsConversationLoading(true);
+    setError(null);
+    try {
+      const conversation = await getCopilotConversation(userTagId, selectedId);
+      setConversationId(conversation.id);
+      setIsConversationDropdownOpen(false);
+      setMessages(conversation.messages.length
+        ? conversation.messages.map((message) => ({
+          ...message,
+          timestamp: new Date(message.createdAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        }))
+        : [createWelcomeMessage()]);
+      setContextNoteIds([]);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Failed to open conversation');
+    } finally {
+      setIsConversationLoading(false);
     }
   };
 
@@ -139,10 +295,21 @@ export function AiCopilot({
               </p>
             </div>
           </div>
+          <button
+            aria-label={t('notes.copilot.newConversation', 'New conversation')}
+            className="ml-auto flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+            disabled={!userTagId || isConversationLoading || isLoading}
+            onClick={() => void handleCreateConversation()}
+            title={t('notes.copilot.newConversation', 'New conversation')}
+            type="button"
+          >
+            <Plus size={14} />
+            <span>{t('notes.copilot.newChat', 'New chat')}</span>
+          </button>
           {onClose && (
             <button
               aria-label={t('notes.copilot.close', 'Close Copilot')}
-              className="ml-auto shrink-0 p-2 text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-main"
+              className="shrink-0 p-2 text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-main"
               onClick={onClose}
               type="button"
             >
@@ -151,11 +318,72 @@ export function AiCopilot({
           )}
         </div>
 
+        <div className="relative" ref={conversationDropdownRef}>
+          <button
+            aria-expanded={isConversationDropdownOpen}
+            aria-haspopup="listbox"
+            className="flex w-full items-center gap-2 rounded-lg border border-outline bg-bg-main px-3 py-2 text-left text-xs text-on-surface transition-colors hover:border-primary/50 hover:bg-surface-container-high/50 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!userTagId || isConversationLoading || isLoading}
+            onClick={() => setIsConversationDropdownOpen((open) => !open)}
+            type="button"
+          >
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {isConversationLoading
+                ? t('notes.copilot.loadingConversations', 'Loading conversations…')
+                : activeConversation?.title ?? t('notes.copilot.selectConversation', 'Select a conversation')}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`shrink-0 text-text-muted transition-transform ${isConversationDropdownOpen ? 'rotate-180' : ''}`}
+              size={14}
+            />
+          </button>
+          {isConversationDropdownOpen && (
+            <div
+              aria-label={t('notes.copilot.conversationHistory', 'Conversation history')}
+              className="absolute left-0 right-0 top-full z-50 mt-1 max-h-40 overflow-y-auto rounded-lg border border-outline bg-bg-surface p-1 shadow-xl"
+              role="listbox"
+            >
+              {conversations.length > 0 ? conversations.map((conversation) => (
+                <button
+                  key={conversation.id}
+                  aria-selected={conversation.id === conversationId}
+                  className={`w-full truncate rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
+                    conversation.id === conversationId
+                      ? 'bg-primary/15 font-medium text-primary'
+                      : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                  }`}
+                  onClick={() => void handleSelectConversation(conversation.id)}
+                  role="option"
+                  type="button"
+                >
+                  {conversation.title}
+                </button>
+              )) : (
+                <p className="px-2.5 py-2 text-xs text-text-muted">
+                  {t('notes.copilot.noConversations', 'No saved conversations yet.')}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center justify-between bg-surface-container-lowest/60 px-3 py-1.5 text-[11px]">
           <div className="flex items-center gap-2 text-on-surface-variant">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="font-medium text-on-surface">{selectedModel}</span>
           </div>
+          {dailyUsage && (
+            <span
+              className="text-[10px] text-text-muted"
+              title={`${dailyUsage.chatMessages.used}/${dailyUsage.chatMessages.limit} messages used. Resets ${new Date(dailyUsage.resetsAt).toLocaleString()}.`}
+            >
+              {t('notes.copilot.dailyMessagesLeft', '{{count}}/{{limit}} messages left today', {
+                count: dailyUsage.chatMessages.remaining,
+                limit: dailyUsage.chatMessages.limit,
+              })}
+            </span>
+          )}
         </div>
       </header>
 
@@ -342,12 +570,23 @@ export function AiCopilot({
             onKeyDown={handleKeyDown}
             placeholder={t('notes.copilot.askPlaceholder', 'Ask Copilot anything...')}
             className="flex-1 bg-transparent text-xs text-on-surface placeholder:text-text-muted outline-none px-1 resize-none max-h-40 overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed"
-            disabled={isLoading}
+            disabled={
+              isLoading ||
+              isConversationLoading ||
+              !userTagId ||
+              dailyUsage?.chatMessages.remaining === 0
+            }
           />
           <button
             type="button"
             onClick={handleSendMessage}
-            disabled={isLoading || !input.trim()}
+            disabled={
+              isLoading ||
+              isConversationLoading ||
+              !userTagId ||
+              dailyUsage?.chatMessages.remaining === 0 ||
+              !input.trim()
+            }
             className="bg-primary-container hover:bg-primary disabled:opacity-40 text-on-primary-container hover:text-on-primary p-2 transition-all border border-outline shrink-0 mb-0.5"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

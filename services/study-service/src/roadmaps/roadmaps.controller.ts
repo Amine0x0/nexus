@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { GenerateRoadmapDto } from '../dto/notes.dto.js';
 import { AiCopilotService } from '../aicopilot/aicopilot.service.js';
+import { AiUsageService } from '../aicopilot/ai-usage.service.js';
 import { RoadmapsService } from './roadmaps.service.js';
 
 @Controller('roadmaps')
@@ -17,6 +18,7 @@ export class RoadmapsController {
   constructor(
     private readonly roadmapsService: RoadmapsService,
     private readonly aiCopilotService: AiCopilotService,
+    private readonly aiUsageService: AiUsageService,
   ) {}
 
   @Get()
@@ -43,6 +45,7 @@ export class RoadmapsController {
   ) {
     const tag = this.requireUserTag(userTagId);
     await this.roadmapsService.requireUser(tag);
+    await this.aiUsageService.consumeRoadmapGeneration(tag);
     const roadmap = await this.aiCopilotService.generateRoadmap(body);
     return this.roadmapsService.createRoadmap(tag, body.goal, roadmap);
   }

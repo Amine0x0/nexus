@@ -51,13 +51,10 @@ export class RoadmapsService {
   }
 
   async deleteRoadmap(id: string, userTagId: string) {
-    const roadmap = await this.prisma.roadmap.findFirst({
+    const { count } = await this.prisma.roadmap.deleteMany({
       where: { id, userId: userTagId },
-      select: { id: true },
     });
-    if (!roadmap) throw new NotFoundException('Roadmap not found');
-
-    await this.prisma.roadmap.delete({ where: { id: roadmap.id } });
+    if (!count) throw new NotFoundException('Roadmap not found');
     return { id };
   }
 }
