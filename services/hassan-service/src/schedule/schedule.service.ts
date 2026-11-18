@@ -169,7 +169,6 @@ export class ScheduleService {
     if (user) {
       return {
         id: user.id,
-        userTagId: user.userTagId,
         username: user.username,
         email: user.email || `${user.username}@nexuscampus.io`,
         avatarUrl: user.avatarUrl,
@@ -206,7 +205,6 @@ export class ScheduleService {
 
               return {
                 id: user.id,
-                userTagId: user.userTagId,
                 username: user.username,
                 email: user.email || `${user.username}@nexuscampus.io`,
                 avatarUrl: user.avatarUrl,
@@ -231,7 +229,6 @@ export class ScheduleService {
     if (!user) throw new NotFoundException(`User with id "${userId}" was not found`);
     return {
       id: user.id,
-      userTagId: user.userTagId,
       username: user.username,
       email: user.email || `${user.username}@nexuscampus.io`,
       avatarUrl: user.avatarUrl,

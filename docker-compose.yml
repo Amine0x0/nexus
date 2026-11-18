@@ -95,6 +95,13 @@ services:
     image: redis:7-alpine
     container_name: nexus_redis
     restart: unless-stopped
+    command: >
+      sh -c "redis-server &
+      SRV_PID=$$!
+      trap 'kill -TERM $$SRV_PID' SIGTERM SIGINT
+      sleep 1
+      redis-cli MONITOR | grep --line-buffered -v '\"ping\"' &
+      wait $$SRV_PID"
     # ports:
     #   - "6380:6379"
     networks:

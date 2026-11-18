@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ScheduleAPI, type ScheduleItem as ScheduleItemType, type PlatformUser } from "../../../../../api/platform/api";
+import { DashboardAPI, type ScheduleItem as ScheduleItemType, type PlatformUser } from "../../../../../api/platform/api";
 import type { AuthUser } from "../../../../../types/auth/auth";
 import { useAuth } from "../../../../../context/auth/AuthContext";
 import { startOfWeek, addWeeks } from 'date-fns'
@@ -113,9 +113,10 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
 
     const fetchSchedules = () => {
         if (!userTagId) return;
-        ScheduleAPI.getAll(userTagId)
+        DashboardAPI.get(userTagId)
             .then((data) => {
-                setScheduleList(data.map((item) => applyDynamicStatus(item)));
+                const schedules = Array.isArray(data.schedules) ? data.schedules : [];
+                setScheduleList(schedules.map((item) => applyDynamicStatus(item)));
                 setError(null);
             })
             .catch((err: unknown) => {
@@ -124,20 +125,16 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
     };
 
     useEffect(() => {
-        if (initialSchedules && initialSchedules.length > 0) {
+        if (initialSchedules) {
             setScheduleList(initialSchedules.map((item) => applyDynamicStatus(item)));
         }
     }, [initialSchedules]);
 
     useEffect(() => {
-        fetchSchedules();
-
         window.addEventListener('nexus:schedule-updated', fetchSchedules);
-        window.addEventListener('focus', fetchSchedules);
 
         return () => {
             window.removeEventListener('nexus:schedule-updated', fetchSchedules);
-            window.removeEventListener('focus', fetchSchedules);
         };
     }, [userTagId]);
 

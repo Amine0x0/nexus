@@ -9,9 +9,11 @@ export class DashboardController {
   async getDashboard(
     @Headers('x-user-tag') userTagHeader?: string,
     @Query('userTagId') queryTag?: string,
+    @Query('fresh') fresh?: string,
   ) {
     const activeTag = userTagHeader?.trim() || queryTag?.trim() || 'hassan';
-    return this.dashboardService.getDashboard(activeTag);
+    const skipCache = fresh === 'true' || fresh === '1';
+    return this.dashboardService.getDashboard(activeTag, skipCache);
   }
 
   @Post('cache/invalidate')
@@ -20,6 +22,7 @@ export class DashboardController {
     @Query('userTagId') queryTag?: string,
   ) {
     const activeTag = userTagHeader?.trim() || queryTag?.trim() || 'hassan';
-    return { success: true, message: `Dashboard cache is disabled for ${activeTag}` };
+    await this.dashboardService.invalidateCache(activeTag);
+    return { success: true, message: `Dashboard cache invalidated for ${activeTag}` };
   }
 }

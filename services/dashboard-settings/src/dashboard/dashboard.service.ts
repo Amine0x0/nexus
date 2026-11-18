@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { RedisService } from '../redis/redis.service.js';
 
 export interface DashboardMetric {
   totalTasks: number;
@@ -44,6 +45,10 @@ function withoutDashboardUserTags(payload: SeederDashboardPayload): DashboardPay
 
 @Injectable()
 export class DashboardService {
+  private readonly logger = new Logger(DashboardService.name);
+
+  constructor(private readonly redis: RedisService) {}
+
   private get userSeederUrl(): string {
     return process.env.USER_SEEDER_URL || 'http://user-seeder:6969';
   }
@@ -57,9 +62,27 @@ export class DashboardService {
     );
   }
 
-  async getDashboard(rawTag: string): Promise<DashboardPayload> {
+  async getDashboard(rawTag: string, skipCache = false): Promise<DashboardPayload> {
     const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cacheKey = `dashboard:${cleanTag}`;
 
+    // 1. Check Redis Cache
+    if (!skipCache) {
+      const cached = await this.redis.get(cacheKey);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached) as DashboardPayload;
+          parsed.cached = true;
+          this.logger.log(`[Cache HIT] Serving dashboard for "${cleanTag}" from Redis`);
+          return parsed;
+        } catch (e) {
+          this.logger.warn(`Failed to parse cached dashboard data: ${(e as Error).message}`);
+        }
+      }
+    }
+
+    // 2. Fetch fresh data from user seeder
+    this.logger.log(`[Cache MISS] Fetching fresh dashboard data for "${cleanTag}"`);
     const response = await fetch(
       `${this.userSeederUrl}/dashboard?userTagId=${encodeURIComponent(cleanTag)}`,
       {
@@ -78,6 +101,17 @@ export class DashboardService {
       (await response.json()) as SeederDashboardPayload,
     );
     payload.cached = false;
+
+    // 3. Store in Redis Cache (30 seconds TTL for fast updates while protecting services)
+    await this.redis.set(cacheKey, JSON.stringify(payload), 30);
+
     return payload;
+  }
+
+  async invalidateCache(rawTag: string): Promise<void> {
+    const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cacheKey = `dashboard:${cleanTag}`;
+    this.logger.log(`[Cache INVALIDATE] Clearing dashboard cache for "${cleanTag}"`);
+    await this.redis.del(cacheKey);
   }
 }

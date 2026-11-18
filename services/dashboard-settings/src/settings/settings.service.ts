@@ -97,7 +97,6 @@ export class SettingsService {
       return {
         profile: {
           username: user.username,
-          userTag: user.userTagId.startsWith('@') ? user.userTagId : `@${user.userTagId}`,
           roleTitle: userSettings?.roleTitle || '',
           email: user.email || '',
           status: userSettings?.status || 'online',
@@ -115,8 +114,7 @@ export class SettingsService {
 
       return {
         profile: {
-          username: userTag.replace(/^@/, ''),
-          userTag: userTag,
+          username: 'undefined',
           roleTitle: '',
           email: '',
           status: 'online',
@@ -193,7 +191,6 @@ export class SettingsService {
         data: {
           profile: {
             username: freshUser.username,
-            userTag: freshUser.userTagId.startsWith('@') ? freshUser.userTagId : `@${freshUser.userTagId}`,
             roleTitle: savedSettings.roleTitle || '',
             email: freshUser.email || '',
             status: savedSettings.status,
@@ -215,8 +212,7 @@ export class SettingsService {
         message: 'Settings saved locally',
         data: {
           profile: {
-            username: body.username || userTag.replace(/^@/, ''),
-            userTag: userTag,
+            username: body.username,
             roleTitle: body.roleTitle || '',
             email: body.email || '',
             status: body.status || 'online',

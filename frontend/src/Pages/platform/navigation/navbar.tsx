@@ -175,21 +175,14 @@ function NotificationDropdown() {
         }
     }, []);
 
-    const syncNotifications = async () => {
-        if (!userTagId) return;
+    const rawDataRef = useRef<{ schedules: ScheduleItem[]; notes: any[]; roomsCount: number } | null>(null);
 
-        try {
-            const dashboard = await DashboardAPI.get(userTagId, true);
-            const schedules: ScheduleItem[] = Array.isArray(dashboard.schedules)
-                ? dashboard.schedules
-                : [];
-            const notes = Array.isArray(dashboard.notes) ? dashboard.notes : [];
-            const roomsCount = dashboard?.metrics?.roomsCount ?? 0;
+    const computeNotificationItems = (data: { schedules: ScheduleItem[]; notes: any[]; roomsCount: number }) => {
+        const { schedules, notes, roomsCount } = data;
+        const now = new Date();
+        const items: NotificationItem[] = [];
 
-            const now = new Date();
-            const items: NotificationItem[] = [];
-
-            // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
+        // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
             schedules.forEach((task) => {
                 const dynamic = applyDynamicStatus(task, now);
                 const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
@@ -316,6 +309,20 @@ function NotificationDropdown() {
             });
 
             setNotifications(items);
+    };
+
+    const syncNotifications = async () => {
+        if (!userTagId) return;
+
+        try {
+            const dashboard = await DashboardAPI.get(userTagId);
+            const data = {
+                schedules: Array.isArray(dashboard.schedules) ? dashboard.schedules : [],
+                notes: Array.isArray(dashboard.notes) ? dashboard.notes : [],
+                roomsCount: dashboard?.metrics?.roomsCount ?? 0,
+            };
+            rawDataRef.current = data;
+            computeNotificationItems(data);
         } catch (err) {
             console.error('Failed to sync notifications:', err);
         }
@@ -332,28 +339,41 @@ function NotificationDropdown() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Polling & event listeners
+    // In-memory clock check & event-driven sync (0 idle network requests!)
     useEffect(() => {
         if (!userTagId) return;
 
+        // Fetch data once on mount
         syncNotifications();
 
-        // Check every 10s so when a task's time arrives, it triggers automatically
-        const interval = setInterval(syncNotifications, 10000);
+        // Local in-memory check every 15s to update clock status of tasks — 0 HTTP requests!
+        const interval = setInterval(() => {
+            if (rawDataRef.current) {
+                computeNotificationItems(rawDataRef.current);
+            }
+        }, 15000);
 
         const handleActivityEvent = () => {
             syncNotifications();
         };
 
+        const handleFocus = () => {
+            if (rawDataRef.current) {
+                computeNotificationItems(rawDataRef.current);
+            } else {
+                syncNotifications();
+            }
+        };
+
         window.addEventListener('nexus:schedule-updated', handleActivityEvent);
         window.addEventListener('nexus:activity-updated', handleActivityEvent);
-        window.addEventListener('focus', handleActivityEvent);
+        window.addEventListener('focus', handleFocus);
 
         return () => {
             clearInterval(interval);
             window.removeEventListener('nexus:schedule-updated', handleActivityEvent);
             window.removeEventListener('nexus:activity-updated', handleActivityEvent);
-            window.removeEventListener('focus', handleActivityEvent);
+            window.removeEventListener('focus', handleFocus);
         };
     }, [userTagId]);
 
@@ -565,7 +585,7 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
             )}
         </div>
         <div className="hidden md:flex flex-col">
-            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)+"..."}</span>
+            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)}{userProf.username.length > 10 ? '...' : ''}</span>
             <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>

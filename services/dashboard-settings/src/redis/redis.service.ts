@@ -21,7 +21,17 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
       this.client.on('connect', () => {
         this.isAvailable = true;
-        this.logger.log('Redis connected successfully for dashboard cache');
+        this.logger.log(`Redis connected successfully to ${redisUrl}`);
+      });
+
+      this.client.on('ready', () => {
+        this.isAvailable = true;
+        this.logger.log('Redis client is ready to accept commands');
+      });
+
+      this.client.on('close', () => {
+        this.isAvailable = false;
+        this.logger.warn('Redis connection closed');
       });
 
       this.client.on('error', (err) => {
@@ -38,26 +48,41 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async get(key: string): Promise<string | null> {
-    if (!this.isAvailable || !this.client) return null;
+    if (!this.isAvailable || !this.client) {
+      this.logger.debug(`Redis unavailable, bypassing cache GET for "${key}"`);
+      return null;
+    }
     try {
-      return await this.client.get(key);
-    } catch {
+      const value = await this.client.get(key);
+      this.logger.log(`[Redis GET] key="${key}" -> ${value ? 'HIT' : 'MISS'}`);
+      return value;
+    } catch (err) {
+      this.logger.warn(`[Redis GET ERROR] key="${key}": ${(err as Error).message}`);
       return null;
     }
   }
 
   async set(key: string, value: string, ttlSeconds = 60): Promise<void> {
-    if (!this.isAvailable || !this.client) return;
+    if (!this.isAvailable || !this.client) {
+      this.logger.debug(`Redis unavailable, bypassing cache SET for "${key}"`);
+      return;
+    }
     try {
       await this.client.set(key, value, 'EX', ttlSeconds);
-    } catch {}
+      this.logger.log(`[Redis SET] key="${key}" (TTL: ${ttlSeconds}s)`);
+    } catch (err) {
+      this.logger.warn(`[Redis SET ERROR] key="${key}": ${(err as Error).message}`);
+    }
   }
 
   async del(key: string): Promise<void> {
     if (!this.isAvailable || !this.client) return;
     try {
       await this.client.del(key);
-    } catch {}
+      this.logger.log(`[Redis DEL] key="${key}"`);
+    } catch (err) {
+      this.logger.warn(`[Redis DEL ERROR] key="${key}": ${(err as Error).message}`);
+    }
   }
 
   async onModuleDestroy() {

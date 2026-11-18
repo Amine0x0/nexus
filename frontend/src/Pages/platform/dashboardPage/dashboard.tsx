@@ -32,22 +32,22 @@ export function MyDashboard() {
   useEffect(() => {
     if (!userTagId) return;
 
-    // Load fresh data on mount
+    // Load fresh data on mount (navigating to dashboard updates cache)
     loadDashboard(false, true);
 
-    // Real-time synchronization: poll every 3 seconds silently
+    // Real-time synchronization: poll every 15 seconds silently via Redis cache
     const interval = setInterval(() => {
-      loadDashboard(true, true);
-    }, 3000);
+      loadDashboard(true, false);
+    }, 15000);
 
     // Instant sync on schedule updates, activities, window focus or tab visibility
     const handleInstantSync = () => {
-      loadDashboard(true, true);
+      loadDashboard(true, false);
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        handleInstantSync();
+        loadDashboard(true, true);
       }
     };
 
