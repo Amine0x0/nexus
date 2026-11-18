@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
+import { ImportScheduleDto } from './dto/import-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Parse a time string like "10:00 AM" or "14:30" into total minutes since midnight. */
@@ -114,6 +115,83 @@ function calculateDynamicStatus(
     return { status: 'now', badge_label: 'In Progress' };
   }
   return { status: 'finished', badge_label: 'Finished' };
+}
+
+// ---------------------------------------------------------------------------
+// CSV / import helpers
+// ---------------------------------------------------------------------------
+
+type ImportRow = {
+  name: string;
+  date: string;
+  startTime: string;
+  duration: string;
+  tag: string;
+  description: string;
+};
+
+type RowError = { row: number; field: string; message: string };
+
+const MAX_IMPORT_ROWS = 500;
+
+/** RFC-4180-ish parser: handles quoted cells, CRLF and escaped quotes. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else if (ch !== '\r') {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function csvRows(text: string): Record<string, string>[] {
+  const table = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ''));
+  if (table.length === 0) return [];
+  const header = table[0].map((h) => h.trim());
+  return table
+    .slice(1)
+    .map((cells) =>
+      Object.fromEntries(header.map((h, i) => [h, (cells[i] ?? '').trim()])),
+    );
+}
+
+function csvCell(value: string): string {
+  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** Identity used to make re-importing the same file a no-op. */
+function importKey(name: string, date: string, startTime: string): string {
+  return `${name.trim().toLowerCase()}|${date}|${startTime}`;
 }
 
 @Injectable()
@@ -486,6 +564,183 @@ export class ScheduleService {
       }
       throw e;
     }
+  }
+
+  /**
+   * Export every owned row as JSON or CSV from the same flat shape, so an export
+   * can be fed straight back into `importSchedules`.
+   */
+  async exportSchedules(userTagId: string, format: 'json' | 'csv') {
+    const user = await this.requireUser(userTagId);
+    const rows = await this.prisma.schedule.findMany({
+      where: { userId: user.id },
+      orderBy: { date: 'asc' },
+    });
+    const flat = rows.map((row) => ({
+      name: row.name,
+      description: row.description ?? '',
+      date: row.date.toISOString().slice(0, 10),
+      startTime: row.startTime,
+      duration: row.duration,
+      tag: row.tag ?? '',
+    }));
+    if (format === 'json') return { format, body: flat };
+
+    const header = 'name,description,date,startTime,duration,tag';
+    const lines = [
+      header,
+      ...flat.map((r) =>
+        [r.name, r.description, r.date, r.startTime, r.duration, r.tag]
+          .map((v) => csvCell(String(v)))
+          .join(','),
+      ),
+    ];
+    return { format, body: `${lines.join('\r\n')}\r\n` };
+  }
+
+  /**
+   * Bulk delete. Ids outside the caller's account are ignored rather than
+   * reported, so the endpoint cannot be used to probe someone else's rows.
+   */
+  async removeMany(userTagId: string, ids: string[]) {
+    const user = await this.requireUser(userTagId);
+    const unique = [...new Set(ids)].slice(0, 100);
+    if (unique.length === 0) throw new BadRequestException('ids must not be empty');
+    const result = await this.prisma.schedule.deleteMany({
+      where: { id: { in: unique }, userId: user.id },
+    });
+    return { requested: unique.length, deleted: result.count };
+  }
+
+  /**
+   * Import with server-side validation.
+   *
+   * Validation happens before any write and collects every error instead of
+   * failing on the first row; `dryRun` returns the same report plus a preview and
+   * inserts nothing. Re-importing the same file creates no duplicates
+   * (`name`+`date`+`startTime`), and all rows are inserted in one transaction.
+   * The time-conflict check of `create()` is intentionally skipped: restoring a
+   * calendar must not be rejected because the slot is now busy.
+   */
+  async importSchedules(userTagId: string, dto: ImportScheduleDto) {
+    const user = await this.requireUser(userTagId);
+
+    const rawRows: Record<string, unknown>[] =
+      dto.format === 'csv'
+        ? csvRows(String(dto.data ?? ''))
+        : Array.isArray(dto.data)
+          ? (dto.data as Record<string, unknown>[])
+          : [];
+    if (rawRows.length === 0) throw new BadRequestException('No data rows found');
+    if (rawRows.length > MAX_IMPORT_ROWS) {
+      throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
+    }
+
+    const errors: RowError[] = [];
+    const valid: ImportRow[] = [];
+
+    rawRows.forEach((raw, index) => {
+      const rowNumber = index + 1;
+      const name = String(raw.name ?? '').trim();
+      const date = String(raw.date ?? '').trim();
+      const startTime = String(raw.startTime ?? raw.start_time ?? '').trim();
+      const duration = String(raw.duration ?? '').trim();
+      const tag = String(raw.tag ?? 'all').trim();
+      const description = String(raw.description ?? '').trim();
+      const rowErrors: RowError[] = [];
+
+      if (!name || name.length > 120) {
+        rowErrors.push({ row: rowNumber, field: 'name', message: 'name is required (max 120)' });
+      }
+
+      const parsedDate = new Date(`${date}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime())) {
+        rowErrors.push({ row: rowNumber, field: 'date', message: 'date must be YYYY-MM-DD' });
+      } else {
+        const year = parsedDate.getUTCFullYear();
+        if (year < 1970 || year > 2100) {
+          rowErrors.push({ row: rowNumber, field: 'date', message: 'date must be between 1970 and 2100' });
+        }
+      }
+
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+        rowErrors.push({ row: rowNumber, field: 'startTime', message: 'startTime must be HH:MM' });
+      }
+
+      const minutes = Number(duration);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+        rowErrors.push({ row: rowNumber, field: 'duration', message: 'duration must be 1..1440 minutes' });
+      }
+      if (tag.length > 32) {
+        rowErrors.push({ row: rowNumber, field: 'tag', message: 'tag is too long' });
+      }
+      if (description.length > 2000) {
+        rowErrors.push({ row: rowNumber, field: 'description', message: 'description is too long' });
+      }
+
+      if (rowErrors.length > 0) {
+        errors.push(...rowErrors);
+        return;
+      }
+
+      valid.push({ name, date, startTime, duration: String(minutes), tag, description });
+    });
+
+    // De-duplicate against existing rows and against earlier rows in the file.
+    const existing = await this.prisma.schedule.findMany({
+      where: { userId: user.id },
+      select: { name: true, date: true, startTime: true },
+    });
+    const seen = new Set(
+      existing.map((r) => importKey(r.name, r.date.toISOString().slice(0, 10), r.startTime)),
+    );
+    let duplicates = 0;
+    const fresh = valid.filter((row) => {
+      const key = importKey(row.name, row.date, row.startTime);
+      if (seen.has(key)) {
+        duplicates += 1;
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+
+    if (dto.dryRun) {
+      return {
+        dryRun: true,
+        total: rawRows.length,
+        valid: valid.length,
+        duplicates,
+        errors,
+        preview: fresh.slice(0, 10),
+      };
+    }
+
+    if (fresh.length > 0) {
+      await this.prisma.$transaction(
+        fresh.map((row) =>
+          this.prisma.schedule.create({
+            data: {
+              name: row.name,
+              description: row.description,
+              date: new Date(`${row.date}T00:00:00.000Z`),
+              startTime: row.startTime,
+              duration: row.duration,
+              tag: row.tag,
+              userId: user.id,
+            },
+          }),
+        ),
+      );
+    }
+
+    return {
+      dryRun: false,
+      total: rawRows.length,
+      created: fresh.length,
+      duplicates,
+      errors,
+    };
   }
 
   async remove(id: string, userId: string) {
