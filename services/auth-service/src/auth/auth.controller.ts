@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle, SkipThrottle  } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { GdprService } from './gdpr/gdpr.service.js';
 import { isExportFormat } from './gdpr/gdpr-export.util.js';
@@ -121,8 +121,24 @@ export class AuthController {
     };
   }
 
-  @Throttle({ default: { limit: 600, ttl: 60_000 } })
-  @UseGuards(SessionAuthGuard)
+  /**  
+ * hadchi lik a fahd like recheck it and tell me cause this is a solution for a 500 inside my code
+ * verify must never be throttled.  
+ *  
+ * Nginx calls this endpoint via `auth_request` for EVERY protected API  
+ * request (see services/gateway/conf.d/api-locations.conf). A throttle  
+ * rejection here (429) is not a 401/403, so nginx converts it into a  
+ * 500 for the client — meaning a burst of parallel requests from one  
+ * user (page load, reconnect, multiple tabs) could turn into 500s even  
+ * though the session is valid.  
+ *  
+ * Rate limiting still applies at the edge: nginx's `api_zone` limit_req  
+ * bounds how fast any client can reach protected endpoints, so skipping  
+ * the throttle here does not open a brute-force path — it only removes  
+ * the throttle-to-500 conversion on the internal verify subrequest.  
+ */  
+  @SkipThrottle()  
+  @UseGuards(SessionAuthGuard)  
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     // The guard already validated the session and cached the immutable tag with
