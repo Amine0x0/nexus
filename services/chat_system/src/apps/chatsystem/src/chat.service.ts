@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  ServiceUnavailableException,
   Injectable,
   NotFoundException,
   Logger
@@ -317,8 +318,14 @@ export class ChatService {
       this.prisma.member.delete({ where: { guildId_userId: { guildId: gid, userId: uid } } }),
       this.prisma.guild.update({ where: { guildId: gid }, data: { memberCount: { decrement: 1 } } }),
     ]);
-    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });
-    await this.publishMembership([uid, ...members.map((m) => m.userId)]);
+    let memberIds: bigint[] = [];  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+      memberIds = members.map((m) => m.userId);  
+    } catch (e) {  
+      console.error(`member lookup failed after leave for guild ${gid}:`, e);  
+    }  
+    await this.publishMembership([uid, ...memberIds]);
     return { ok: true };
   }
 
@@ -349,16 +356,20 @@ export class ChatService {
 
   private async publishMembership(userIds: bigint[]) {  
     const ids = [...new Set(userIds.map((id) => BigInt(id)))];  
-    await Promise.all(ids.map((id) => this.kafka.publish('membership', `user:${id}`, {  
-        user_id: String(id),  
-    })));  
-  }  
-
-  private async publishMembershipForGuild(guildId: bigint) {
-    const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });
-    await this.publishMembership(members.map((m) => m.userId));
+    const results = await Promise.all(ids.map((id) =>  
+      this.kafka.publish('membership', `user:${id}`, { user_id: String(id) })));  
+    if (results.includes(false))  
+      console.error(`membership event lost for ${results.filter(r => !r).length} user(s) — gateway sessions may be stale until revalidation`);  
   }
-
+  
+  private async publishMembershipForGuild(guildId: bigint) {  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });  
+      await this.publishMembership(members.map((m) => m.userId));  
+    } catch (e) {  
+      console.error(`membership lookup failed for guild ${guildId} — sessions resync via revalidator:`, e);  
+    }  
+  }  
   // async joinRoom(roomId: string, userTagId: string) {
   //   const uid = await this.uid(userTagId);
   //   const cid = parseId(roomId, 'roomId');
@@ -597,8 +608,9 @@ async joinByInvite(token: string, userTagId: string) {
     }
     await mkdir(this.uploadDir, { recursive: true });
     const stored = files.map((file) => this.validateUpload(file));
-    await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
     try {
+      await mkdir(this.uploadDir, { recursive: true });  
+      await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
       const message = await this.prisma.message.create({
         data: {
           ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
@@ -609,6 +621,7 @@ async joinByInvite(token: string, userTagId: string) {
         },
         include: this.messageInclude,
       });
+
       const payload = {
         channel_id: String(cid),
         ...(resolved.kind === 'guild' ? { guild_id: String(resolved.channel.guildId) } : {}),
@@ -617,11 +630,12 @@ async joinByInvite(token: string, userTagId: string) {
         message: shapeMessage(message),
       };
       void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-  
       return shapeMessage(message);
     } catch (err) {  
-      await Promise.allSettled(stored.map((f) => unlink(f.path)));  
-      throw err;  
+        await Promise.allSettled(stored.map((f) => unlink(f.path)));  
+      if (err instanceof BadRequestException || err instanceof ForbiddenException || err instanceof NotFoundException) throw err;  
+      console.error('postMessage failed:', err);  
+      throw new ServiceUnavailableException('Message could not be sent');  
     }  
   }
 
@@ -685,9 +699,9 @@ async joinByInvite(token: string, userTagId: string) {
       xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     };
-    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
-    const type = allowed[extension];
-    if (!type) throw new BadRequestException(`${file.originalname}: this file type is not allowed`);
+    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';  
+    const type = Object.hasOwn(allowed, extension) ? allowed[extension] : undefined;  
+    if (typeof type !== 'string') throw new BadRequestException(`${file.originalname}: this file type is not allowed`);  
     if (file.size > 10 * 1024 * 1024) throw new BadRequestException(`${file.originalname}: file is too large`);
     const id = randomBytes(16).toString('hex');
     return { name: file.originalname, size: file.size, type, path: join(this.uploadDir, id) };

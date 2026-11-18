@@ -119,7 +119,11 @@ export class SocialService {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), fromId: me, status: 'PENDING' } });
     if (!request) throw new NotFoundException('Request not found');
-    await this.prisma.friendRequest.update({ where: { requestId: request.requestId }, data: { status: 'CANCELLED', resolvedAt: new Date() } });
+    const { count } = await this.prisma.friendRequest.updateMany({  
+      where: { requestId: request.requestId, status: 'PENDING' },  
+      data: { status: 'CANCELLED', resolvedAt: new Date() },  
+    });  
+    if (count === 0) throw new ConflictException('Request already resolved');  
     await this.notify([request.fromId, request.toId]);
     return OK;
   }
@@ -132,7 +136,11 @@ export class SocialService {
     if (!request) throw new NotFoundException('Request not found');
     if (await this.blockedEitherWay(request.fromId, me)) throw new ForbiddenException('You cannot accept this request');
     await this.chat.addFriend(tag, String(request.fromId));
-    await this.prisma.friendRequest.update({ where: { requestId: request.requestId }, data: { status: 'ACCEPTED', resolvedAt: new Date() } });
+    const { count } = await this.prisma.friendRequest.updateMany({  
+      where: { requestId: request.requestId, status: 'PENDING' },  
+      data: { status: 'ACCEPTED', resolvedAt: new Date() },  
+    });  
+    if (count === 0) throw new ConflictException('Request already resolved');  
     await this.notify([request.fromId, me]);
     return OK;
   }
@@ -142,7 +150,11 @@ export class SocialService {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), toId: me, status: 'PENDING' } });
     if (!request) throw new NotFoundException('Request not found');
-    await this.prisma.friendRequest.update({ where: { requestId: request.requestId }, data: { status: 'DECLINED', resolvedAt: new Date() } });
+    const { count } = await this.prisma.friendRequest.updateMany({  
+      where: { requestId: request.requestId, status: 'PENDING' },  
+      data: { status: 'DECLINED', resolvedAt: new Date() },  
+    });  
+    if (count === 0) throw new ConflictException('Request already resolved');  
     await this.notify([request.fromId, me]);
     return OK;
   }
