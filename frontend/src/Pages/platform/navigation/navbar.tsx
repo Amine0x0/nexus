@@ -163,6 +163,8 @@ function NotificationDropdown() {
 
         try {
             const dashboard = await DashboardAPI.get(userTagId, true);
+            if(!dashboard)
+                return ;
             const schedules: ScheduleItem[] = Array.isArray(dashboard.schedules)
                 ? dashboard.schedules
                 : [];

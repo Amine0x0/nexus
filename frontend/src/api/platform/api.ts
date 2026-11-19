@@ -216,15 +216,22 @@ export interface DashboardPayload {
 }
 
 export const DashboardAPI = {
-  get: async (userTagId?: string, fresh = false): Promise<DashboardPayload> => {
+  get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
     const url = fresh ? '/api/dashboard?fresh=true' : '/api/dashboard';
     const res = await fetch(url, {
       headers: activeTag ? { 'x-user-tag': activeTag } : {},
     });
-    if (!res.ok) {
+
+    if (res.status === 503) {
+      return null;
+    }
+
+    // Only throw if not ok AND not a 200 (guards against synthetic/broken Response objects)
+    if (!res.ok && res.status !== 200) {
       throw new Error(`Dashboard API error: ${res.status}`);
     }
+
     return res.json();
   },
   invalidate: async (userTagId?: string): Promise<void> => {
@@ -238,7 +245,7 @@ export const DashboardAPI = {
       // ignore
     }
   },
-  getOverview: async (userTagId?: string): Promise<DashboardPayload> => {
+  getOverview: async (userTagId?: string): Promise<DashboardPayload | null> => {
     return DashboardAPI.get(userTagId);
   },
 };
