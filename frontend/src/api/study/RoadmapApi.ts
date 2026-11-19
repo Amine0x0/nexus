@@ -56,14 +56,20 @@ export function getRoadmap(id: string): Promise<StudyRoadmap> {
   return request<StudyRoadmap>(`/api/study/roadmaps/${encodeURIComponent(id)}`);
 }
 
-export function generateStudyRoadmap(
+type GenerateRoadmapResponse =
+  | { success: true; roadmap: StudyRoadmap }
+  | { success: false; message: string };
+
+export async function generateStudyRoadmap(
   goal: string,
   notes: RoadmapNote[],
 ): Promise<StudyRoadmap> {
-  return request<StudyRoadmap>('/api/study/roadmaps', {
+  const result = await request<GenerateRoadmapResponse>('/api/study/roadmaps', {
     method: 'POST',
     body: JSON.stringify({ goal, notes }),
   });
+  if (!result.success) throw new Error(result.message);
+  return result.roadmap;
 }
 
 export function deleteRoadmap(id: string): Promise<{ id: string }> {

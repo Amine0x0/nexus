@@ -84,18 +84,28 @@ export class AiCopilotController {
       },
     ];
 
-    const result = await this.aiCopilotService.streamResponse(
-      messages,
-      body.noteContent,
-      body.contextNotes,
-    );
     await this.aiUsageService.consumeChatMessage(userTag);
+
+    let result: Awaited<ReturnType<AiCopilotService['streamResponse']>>;
+    try {
+      result = await this.aiCopilotService.streamResponse(
+        messages,
+        body.noteContent,
+        body.contextNotes,
+      );
+    } catch (error) {
+      void this.aiUsageService.refundChatMessage(userTag);
+      throw error;
+    }
 
     await pipeUIMessageStreamToResponse({
       response: res,
       stream: toUIMessageStream({
         stream: result.stream,
-        onError: (error) => this.aiCopilotService.reportStreamError(error),
+        onError: (error) => {
+          void this.aiUsageService.refundChatMessage(userTag);
+          return this.aiCopilotService.reportStreamError(error);
+        },
       }),
     });
   }

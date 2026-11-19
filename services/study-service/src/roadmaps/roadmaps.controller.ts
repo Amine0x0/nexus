@@ -4,6 +4,8 @@ import {
   Delete,
   Get,
   Headers,
+  HttpException,
+  Logger,
   Param,
   Post,
   UnauthorizedException,
@@ -15,6 +17,8 @@ import { RoadmapsService } from './roadmaps.service.js';
 
 @Controller('roadmaps')
 export class RoadmapsController {
+  private readonly logger = new Logger(RoadmapsController.name);
+
   constructor(
     private readonly roadmapsService: RoadmapsService,
     private readonly aiCopilotService: AiCopilotService,
@@ -45,9 +49,37 @@ export class RoadmapsController {
   ) {
     const tag = this.requireUserTag(userTagId);
     await this.roadmapsService.requireUser(tag);
-    await this.aiUsageService.consumeRoadmapGeneration(tag);
-    const roadmap = await this.aiCopilotService.generateRoadmap(body);
-    return this.roadmapsService.createRoadmap(tag, body.goal, roadmap);
+
+    try {
+      await this.aiUsageService.consumeRoadmapGeneration(tag);
+    } catch (error) {
+      this.logger.warn(`Roadmap quota check failed: ${(error as Error).message}`);
+      return {
+        success: false as const,
+        message: this.messageFrom(error, 'Could not verify your daily usage. Please try again.'),
+      };
+    }
+
+    try {
+      const generated = await this.aiCopilotService.generateRoadmap(body);
+      if (!generated.ok) {
+        await this.aiUsageService.refundRoadmapGeneration(tag);
+        return { success: false as const, message: generated.message };
+      }
+      const roadmap = await this.roadmapsService.createRoadmap(
+        tag,
+        String(body?.goal ?? ''),
+        generated.roadmap,
+      );
+      return { success: true as const, roadmap };
+    } catch (error) {
+      this.logger.error(`Roadmap creation failed: ${(error as Error).stack ?? error}`);
+      await this.aiUsageService.refundRoadmapGeneration(tag);
+      return {
+        success: false as const,
+        message: 'Could not save the roadmap. Please try again.',
+      };
+    }
   }
 
   @Delete(':id')
@@ -58,6 +90,17 @@ export class RoadmapsController {
     const tag = this.requireUserTag(userTagId);
     await this.roadmapsService.requireUser(tag);
     return this.roadmapsService.deleteRoadmap(id, tag);
+  }
+
+  private messageFrom(error: unknown, fallback: string): string {
+    if (error instanceof HttpException) {
+      const response = error.getResponse();
+      if (typeof response === 'object' && response !== null && 'message' in response) {
+        return String((response as { message: unknown }).message);
+      }
+      return error.message;
+    }
+    return fallback;
   }
 
   private requireUserTag(userTagId?: string): string {
