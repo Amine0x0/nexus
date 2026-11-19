@@ -9,6 +9,7 @@ interface ScheduleTaskListProps {
   onEditItem?: (item: ScheduleItem) => void;
   onShowDetail?: (item: ScheduleItem) => void;
   onOpenNewTaskModal: () => void;
+  onBulkDelete?: (ids: Array<string | number>) => void;
 }
 
 export function ScheduleTaskList({
@@ -18,10 +19,17 @@ export function ScheduleTaskList({
   onEditItem,
   onShowDetail,
   onOpenNewTaskModal,
+  onBulkDelete,
 }: ScheduleTaskListProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState<Array<string | number>>([]);
+
+  const toggleSelected = (id: string | number) =>
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
+    );
 
   const completedCount = items.filter((i) => i.status === "finished").length;
   const inProgressCount = items.filter((i) => i.status === "now").length;
@@ -123,6 +131,35 @@ export function ScheduleTaskList({
         </div>
       </div>
 
+      {/* Bulk selection bar */}
+      {onBulkDelete && selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
+          <span className="font-label-md text-label-md text-text-main">
+            {selectedIds.length} {t("schedule.selected", "selected")}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer"
+            >
+              {t("common.cancel", "Cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onBulkDelete(selectedIds);
+                setSelectedIds([]);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-error px-3 py-1.5 text-xs font-semibold text-on-error border border-outline hover:bg-error/90 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">delete_sweep</span>
+              {t("schedule.deleteSelected", "Delete selected")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Task List */}
       <div className="space-y-3">
         {filteredItems.length === 0 ? (
@@ -144,6 +181,15 @@ export function ScheduleTaskList({
                   }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
+                  {onBulkDelete && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => toggleSelected(item.id)}
+                      aria-label={`${t("schedule.selectTask", "Select task")}: ${item.title}`}
+                      className="mt-1.5 h-4 w-4 shrink-0 accent-primary cursor-pointer"
+                    />
+                  )}
                   <button
                     onClick={() => onToggleStatus(item)}
                     className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 cursor-pointer ${isFinished

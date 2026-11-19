@@ -17,7 +17,6 @@ import (
 
 type authenticatedUser struct {
 	UserTagID string `json:"userTagId"`
-	Role      string `json:"role"`
 }
 
 type seederUser struct {
@@ -33,6 +32,10 @@ type seederUsersResponse struct {
 
 type seederUserResponse struct {
 	Data map[string]map[string]any `json:"data"`
+}
+
+type promoteUserRequest struct {
+	UserTagID string `json:"userTagId"`
 }
 
 type serviceCheck struct {
@@ -69,7 +72,6 @@ type server struct {
 	seederURL      string
 	seederKey      string
 	seederAdminKey string
-	adminUserTag   string
 }
 
 func jsonResponse(w http.ResponseWriter, status int, body any) {
@@ -80,11 +82,6 @@ func jsonResponse(w http.ResponseWriter, status int, body any) {
 }
 
 func (s *server) currentUser(w http.ResponseWriter, r *http.Request) (authenticatedUser, bool) {
-	adminTag := strings.TrimSpace(s.adminUserTag)
-	if adminTag == "" {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "STATUS_ADMIN_USER_TAG is not configured"})
-		return authenticatedUser{}, false
-	}
 	cookie, err := r.Cookie("session")
 	if err != nil || cookie.Value == "" {
 		jsonResponse(w, http.StatusUnauthorized, map[string]string{"message": "Authentication required"})
@@ -117,11 +114,70 @@ func (s *server) currentUser(w http.ResponseWriter, r *http.Request) (authentica
 		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "Authentication service returned an invalid profile"})
 		return authenticatedUser{}, false
 	}
-	if user.UserTagID != adminTag {
+	user.UserTagID = strings.TrimSpace(user.UserTagID)
+	if user.UserTagID == "" {
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "Authentication service returned an invalid profile"})
+		return authenticatedUser{}, false
+	}
+	role, status := s.userRole(r.Context(), user.UserTagID)
+	if status == http.StatusNotFound {
+		jsonResponse(w, http.StatusForbidden, map[string]string{"message": "Administrator access required"})
+		return authenticatedUser{}, false
+	}
+	if status != http.StatusOK {
+		jsonResponse(w, status, map[string]string{"message": "Could not verify administrator access"})
+		return authenticatedUser{}, false
+	}
+	if role != "ADMIN" {
 		jsonResponse(w, http.StatusForbidden, map[string]string{"message": "Administrator access required"})
 		return authenticatedUser{}, false
 	}
 	return user, true
+}
+
+func (s *server) userRole(ctx context.Context, userTagID string) (string, int) {
+	target, err := url.Parse(s.seederURL + "/user")
+	if err != nil {
+		return "", http.StatusInternalServerError
+	}
+	query := target.Query()
+	query.Set("userTagId", userTagID)
+	query.Set("fields", "role")
+	query.Set("schema", "auth")
+	query.Set("table", "users")
+	target.RawQuery = query.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+	if err != nil {
+		return "", http.StatusInternalServerError
+	}
+	req.Header.Set("X-Seeder-Key", s.seederKey)
+	req.Header.Set("X-Seeder-Caller", "admin-status")
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return "", http.StatusServiceUnavailable
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return "", http.StatusNotFound
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", http.StatusServiceUnavailable
+	}
+
+	var account seederUserResponse
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&account); err != nil {
+		return "", http.StatusServiceUnavailable
+	}
+	authUser, exists := account.Data["auth.users"]
+	if !exists {
+		return "", http.StatusServiceUnavailable
+	}
+	role, valid := authUser["role"].(string)
+	if !valid || (role != "USER" && role != "GUEST" && role != "ADMIN") {
+		return "", http.StatusServiceUnavailable
+	}
+	return role, http.StatusOK
 }
 
 func (s *server) statusHandler(w http.ResponseWriter, r *http.Request) {
@@ -200,51 +256,18 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "userTagId is required"})
 		return
 	}
-	if userTagID == admin.UserTagID || userTagID == strings.TrimSpace(s.adminUserTag) {
+	if userTagID == admin.UserTagID {
 		jsonResponse(w, http.StatusConflict, map[string]string{"message": "The administrator account cannot be deleted here"})
 		return
 	}
 
-	userURL, err := url.Parse(s.seederURL + "/user")
-	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Invalid user seeder URL"})
-		return
-	}
-	userQuery := userURL.Query()
-	userQuery.Set("userTagId", userTagID)
-	userQuery.Set("fields", "role")
-	userQuery.Set("schema", "auth")
-	userURL.RawQuery = userQuery.Encode()
-	userReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, userURL.String(), nil)
-	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare account check"})
-		return
-	}
-	userReq.Header.Set("X-Seeder-Key", s.seederKey)
-	userReq.Header.Set("X-Seeder-Caller", "admin-status")
-	userResp, err := s.client.Do(userReq)
-	if err != nil {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder is unavailable"})
-		return
-	}
-	defer userResp.Body.Close()
-	if userResp.StatusCode != http.StatusOK {
+	role, roleStatus := s.userRole(r.Context(), userTagID)
+	if roleStatus == http.StatusNotFound {
 		jsonResponse(w, http.StatusNotFound, map[string]string{"message": "User was not found"})
 		return
 	}
-	var account seederUserResponse
-	if err := json.NewDecoder(io.LimitReader(userResp.Body, 1<<20)).Decode(&account); err != nil {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder returned an invalid account record"})
-		return
-	}
-	authUser, exists := account.Data["auth.users"]
-	if !exists {
-		jsonResponse(w, http.StatusNotFound, map[string]string{"message": "User was not found"})
-		return
-	}
-	role, validRole := authUser["role"].(string)
-	if !validRole || (role != "USER" && role != "GUEST" && role != "ADMIN") {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder returned an invalid account role"})
+	if roleStatus != http.StatusOK {
+		jsonResponse(w, roleStatus, map[string]string{"message": "Could not verify the user's role"})
 		return
 	}
 	if role == "ADMIN" {
@@ -284,6 +307,76 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was deleted", userTagID)})
 }
 
+func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.currentUser(w, r); !ok {
+		return
+	}
+	var body promoteUserRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "Request body must be valid JSON"})
+		return
+	}
+	userTagID := strings.TrimSpace(body.UserTagID)
+	if userTagID == "" {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "userTagId is required"})
+		return
+	}
+	role, roleStatus := s.userRole(r.Context(), userTagID)
+	if roleStatus == http.StatusNotFound {
+		jsonResponse(w, http.StatusNotFound, map[string]string{"message": "User was not found"})
+		return
+	}
+	if roleStatus != http.StatusOK {
+		jsonResponse(w, roleStatus, map[string]string{"message": "Could not verify the user's role"})
+		return
+	}
+	if role != "USER" {
+		jsonResponse(w, http.StatusConflict, map[string]string{"message": "Only regular users can be promoted"})
+		return
+	}
+
+	target, err := url.Parse(s.seederURL + "/user")
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Invalid user seeder URL"})
+		return
+	}
+	query := target.Query()
+	query.Set("schema", "auth")
+	query.Set("table", "users")
+	target.RawQuery = query.Encode()
+	payload, err := json.Marshal(map[string]any{
+		"userTagId": userTagID,
+		"fields":    map[string]string{"role": "ADMIN"},
+	})
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare promotion request"})
+		return
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodPatch, target.String(), strings.NewReader(string(payload)))
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare promotion request"})
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Seeder-Key", s.seederKey)
+	req.Header.Set("X-Seeder-Caller", "admin-status")
+	resp, err := s.client.Do(req)
+	if err != nil {
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder is unavailable"})
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		jsonResponse(w, http.StatusNotFound, map[string]string{"message": "User was not found"})
+		return
+	}
+	if resp.StatusCode != http.StatusOK {
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder could not promote this user"})
+		return
+	}
+	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was promoted to administrator", userTagID)})
+}
+
 func main() {
 	s := &server{
 		client:         &http.Client{Timeout: 5 * time.Second},
@@ -291,7 +384,6 @@ func main() {
 		seederURL:      strings.TrimRight(env("SEEDER_URL", "http://user-seeder:6969"), "/"),
 		seederKey:      os.Getenv("SEEDER_KEY"),
 		seederAdminKey: os.Getenv("SEEDER_ADMIN_KEY"),
-		adminUserTag:   os.Getenv("STATUS_ADMIN_USER_TAG"),
 	}
 	if s.seederKey == "" {
 		log.Fatal("SEEDER_KEY must be configured")
@@ -307,6 +399,7 @@ func main() {
 	mux.HandleFunc("GET /status", s.statusHandler)
 	mux.HandleFunc("GET /users", s.usersHandler)
 	mux.HandleFunc("DELETE /users", s.deleteUserHandler)
+	mux.HandleFunc("PATCH /users", s.promoteUserHandler)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {

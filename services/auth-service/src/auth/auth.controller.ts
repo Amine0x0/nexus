@@ -47,7 +47,9 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  // Hardcoded limits, matched by the nginx zones in
+  // services/gateway/conf.d/upstreams.conf (login_zone 60r/m, burst 20).
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(@Body() signupDto: SignUpDto) {
@@ -55,7 +57,7 @@ export class AuthController {
     return { message: result.message };
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   async signin(
@@ -150,7 +152,7 @@ export class AuthController {
   }
 
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('email/change')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -164,6 +166,8 @@ export class AuthController {
         not_found: 'Account not found.',
         same_email: 'That is already your email address.',
         email_taken: 'That email address is already in use.',
+        blacklisted:
+          'That email address belongs to a deleted account and cannot be used again.',
       };
       throw new ConflictException(messages[result.reason] ?? 'Request failed.');
     }
@@ -175,7 +179,7 @@ export class AuthController {
 
   // --- GDPR (auth-only scope) ------------------------------------------------
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Get('gdpr/export')
   @Header('Cache-Control', 'no-store')
@@ -200,7 +204,7 @@ export class AuthController {
     return new StreamableFile(file.body);
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('gdpr/delete/request')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -288,6 +292,14 @@ export class AuthController {
           `OAuth ${provider} sign-in conflicts with an existing account`,
         );
         return fail('oauth_conflict');
+      }
+      // Deleted accounts are blacklisted and cannot come back through a
+      // provider; tell the frontend why instead of a generic failure.
+      if (error instanceof ForbiddenException) {
+        this.logger.warn(
+          `OAuth ${provider} sign-in blocked: the account was deleted`,
+        );
+        return fail('account_blocked');
       }
       this.logger.error(
         `OAuth ${provider} callback failed: ${

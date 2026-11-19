@@ -418,6 +418,7 @@
       "default": "Échec de l'authentification. Veuillez réessayer.",
       "oauth_failed": "La connexion OAuth a échoué. Réessayez.",
       "oauth_conflict": "Cette adresse e-mail est déjà associée à une autre méthode de connexion. Utilisez cette méthode.",
+      "account_blocked": "Ce compte a été supprimé et ne peut pas être recréé. Contactez un administrateur si vous pensez qu'il s'agit d'une erreur.",
       "signInFailed": "La connexion a échoué. Réessayez.",
       "networkError": "Une erreur réseau inattendue est survenue.",
       "regFailed": "L’inscription a échoué. Réessayez."

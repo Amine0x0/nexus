@@ -52,8 +52,7 @@ export function MySidebare({
     const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
     const { t } = useTranslation();
     const { user } = useAuth();
-    const statusAdminUserTag = import.meta.env.VITE_STATUS_ADMIN_USER_TAG?.trim();
-    const canViewAdminStatus = Boolean(statusAdminUserTag && user?.userTagId === statusAdminUserTag);
+    const canViewAdminStatus = user?.role === 'ADMIN';
 
     const handleToggle = () => {
         if (onToggleCollapse) {

@@ -272,10 +272,6 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PORT: "3333"
-      # Session lifetime in ms. The committed default is 5 min so the expiry
-      # dialog is easy to demo; raise it in .env for normal use (86400000 = 24h).
-      # The browser cookie maxAge follows the same value.
-      SESSION_TTL_MS: ${SESSION_TTL_MS:-300000}
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=auth&pgbouncer=true&connection_limit=10
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
@@ -304,6 +300,7 @@ services:
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       # Email verification confirmation mail. Points at the Mailpit dev
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -348,6 +345,11 @@ services:
       SEEDER_PORT: "6969"
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+    volumes:
+      # Chat attachments live here. The seeder unlinks the blobs of a deleted
+      # account after the DB transaction commits (best-effort: a failed unlink
+      # only logs, the rows are already gone).
+      - chat_uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -380,7 +382,6 @@ services:
       SEEDER_URL: http://user-seeder:6969
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
-      STATUS_ADMIN_USER_TAG: ${STATUS_ADMIN_USER_TAG:-}
     depends_on:
       auth-service:
         condition: service_healthy
@@ -406,7 +407,6 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-}
       - VITE_GATEWAY_URL=/gateway
-      - VITE_STATUS_ADMIN_USER_TAG=${STATUS_ADMIN_USER_TAG:-}
       # HMR websocket must be dialed on the gateway's TLS port, not :5173.
       - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
       - VITE_HMR_PROTOCOL=wss
@@ -438,6 +438,12 @@ services:
       GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
     ports:
       - "${GATEWAY_HTTPS_PORT:-8443}:443"
+    # worker_connections is 2048 and every proxied request holds two sockets, so
+    # the soft limit must be well above it or nginx warns at startup.
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192
     depends_on:
       auth-service:
         condition: service_healthy
@@ -452,6 +458,11 @@ services:
       frontend:
         condition: service_started
       mailpit:
+        condition: service_started
+      # nginx proxies /grafana/, so the name must resolve at startup. Without
+      # this the first requests race the DNS entry and log
+      # "grafana could not be resolved (3: Host not found)".
+      grafana:
         condition: service_started
     networks:
       - nexus-net
@@ -475,9 +486,8 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
-    depends_on:
-      nginx:
-        condition: service_healthy
+    # No depends_on nginx: Prometheus scrapes only itself and node-exporter, and
+    # the dependency closed a cycle now that nginx waits for grafana.
     networks:
       - nexus-net
 
@@ -508,9 +518,8 @@ services:
     volumes:
       - ./observability/loki.yml:/etc/loki/loki.yml:ro
       - loki_data:/loki
-    depends_on:
-      nginx:
-        condition: service_healthy
+    # Loki receives pushes from alloy, not from the gateway, so it does not need
+    # to wait for nginx (and that edge closed a cycle once nginx waited on grafana).
     networks:
       - nexus-net
 
@@ -540,7 +549,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
-      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3030/grafana/}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://localhost:8443/grafana/}
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:

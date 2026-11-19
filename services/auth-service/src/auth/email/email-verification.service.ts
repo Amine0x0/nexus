@@ -14,6 +14,7 @@ import { SeedEventsService } from '../../seeding/seed-events.service.js';
 import { isUniqueViolation } from '../../common/prisma-errors.js';
 import { RedisService } from '../../redis/redis.service.js';
 import { mxCacheKey, profileCacheKey } from '../../redis/cache-keys.js';
+import { AccountBlacklistService } from '../account-blacklist.service.js';
 
 // Minimum gap between two verification emails to the same account. Prevents a
 // user (or a script) from hammering the mail server through the resend button.
@@ -35,6 +36,7 @@ export class EmailVerificationService {
     private readonly tokens: AuthTokenService,
     private readonly seedEvents: SeedEventsService,
     private readonly redis: RedisService,
+    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   // Build the browser URL that carries the token. The token goes in the URL
@@ -148,6 +150,11 @@ export class EmailVerificationService {
       select: { userId: true },
     });
     if (taken) return { ok: false as const, reason: 'email_taken' };
+    // An email on the deleted-account blacklist can never be claimed again, so
+    // an existing account cannot move onto it either.
+    if (await this.blacklist.isBlocked(newEmail)) {
+      return { ok: false as const, reason: 'blacklisted' };
+    }
 
     await this.prisma.user.update({
       where: { userId },

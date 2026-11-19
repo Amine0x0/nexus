@@ -34,6 +34,8 @@ const errorMapping: Record<string, string> = {
   oauth_failed: 'Sign-in failed on our side. Please try again.',
   oauth_conflict:
     'This email is already linked to another sign-in method. Use that method instead.',
+  account_blocked:
+    'This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.',
   default: 'Authentication failed. Please try again.',
 };
 
@@ -69,6 +71,7 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         intra_cancelled: t('auth.errors.intraCancelled', errorMapping.intra_cancelled),
         oauth_failed: t('auth.errors.oauth_failed', errorMapping.oauth_failed),
         oauth_conflict: t('auth.errors.oauth_conflict', errorMapping.oauth_conflict),
+        account_blocked: t('auth.errors.account_blocked', errorMapping.account_blocked),
         default: t('auth.errors.default', errorMapping.default),
       };
       setError(translatedMap[errCode] || translatedMap.default);

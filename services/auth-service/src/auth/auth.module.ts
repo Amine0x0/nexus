@@ -14,9 +14,17 @@ import { TwoFactorController } from './two-factor/two-factor.controller.js';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { EmailModule } from './email/email.module.js';
 import { GdprModule } from './gdpr/gdpr.module.js';
+import { AccountBlacklistModule } from './account-blacklist.module.js';
 
 @Module({
-  imports: [PrismaModule, SeedingModule, PassportModule, EmailModule, GdprModule],
+  imports: [
+    PrismaModule,
+    SeedingModule,
+    PassportModule,
+    EmailModule,
+    GdprModule,
+    AccountBlacklistModule,
+  ],
   controllers: [AuthController, TwoFactorController],
   providers: [
     AuthService,
