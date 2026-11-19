@@ -2,6 +2,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,17 +21,15 @@ type UsageKind = keyof typeof AI_DAILY_LIMITS;
 
 @Injectable()
 export class AiUsageService {
+  private readonly logger = new Logger(AiUsageService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async getDailyUsage(userTagId: string) {
     await this.requireUser(userTagId);
     const usageDate = this.getUtcDate();
-    const rows = await this.prisma.$queryRaw<UsageRow[]>`
-      SELECT "chatMessages", "roadmapGenerations"
-      FROM "study"."AiDailyUsage"
-      WHERE "userId" = ${userTagId} AND "usageDate" = ${usageDate}::date
-    `;
-    return this.toUsageSummary(rows[0], usageDate);
+    const row = await this.readUsage(userTagId, usageDate);
+    return this.toUsageSummary(row, usageDate);
   }
 
   async consumeChatMessage(userTagId: string) {
@@ -39,6 +38,30 @@ export class AiUsageService {
 
   async consumeRoadmapGeneration(userTagId: string) {
     return this.consume(userTagId, 'roadmapGenerations');
+  }
+
+  async refundChatMessage(userTagId: string): Promise<void> {
+    try {
+      await this.prisma.$executeRaw`
+        UPDATE "study"."AiDailyUsage"
+        SET "chatMessages" = GREATEST("chatMessages" - 1, 0), "updatedAt" = NOW()
+        WHERE "userId" = ${userTagId} AND "usageDate" = ${this.getUtcDate()}::date
+      `;
+    } catch (error) {
+      this.logger.error(`Chat usage refund failed: ${(error as Error).message}`);
+    }
+  }
+
+  async refundRoadmapGeneration(userTagId: string): Promise<void> {
+    try {
+      await this.prisma.$executeRaw`
+        UPDATE "study"."AiDailyUsage"
+        SET "roadmapGenerations" = GREATEST("roadmapGenerations" - 1, 0), "updatedAt" = NOW()
+        WHERE "userId" = ${userTagId} AND "usageDate" = ${this.getUtcDate()}::date
+      `;
+    } catch (error) {
+      this.logger.error(`Roadmap usage refund failed: ${(error as Error).message}`);
+    }
   }
 
   private async consume(userTagId: string, usageKind: UsageKind) {

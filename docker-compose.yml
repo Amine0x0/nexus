@@ -257,6 +257,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      user-seeder:
+        condition: service_healthy
     networks:
       - nexus-net
 

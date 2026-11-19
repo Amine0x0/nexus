@@ -34,11 +34,11 @@ export class RoadmapsService {
       where: { id, userId: userTagId },
     });
     if (!roadmap) throw new NotFoundException('Roadmap not found');
-    return roadmap;
+    return this.withSteps(roadmap);
   }
 
   async createRoadmap(userTagId: string, goal: string, roadmap: StudyRoadmap) {
-    return this.prisma.roadmap.create({
+    const row = await this.prisma.roadmap.create({
       data: {
         userId: userTagId,
         goal,
@@ -48,6 +48,7 @@ export class RoadmapsService {
         steps: roadmap.steps as Prisma.InputJsonValue,
       },
     });
+    return this.withSteps(row);
   }
 
   async deleteRoadmap(id: string, userTagId: string) {
@@ -56,5 +57,9 @@ export class RoadmapsService {
     });
     if (!count) throw new NotFoundException('Roadmap not found');
     return { id };
+  }
+
+  private withSteps<T extends { steps: unknown }>(row: T) {
+    return { ...row, steps: Array.isArray(row.steps) ? row.steps : [] };
   }
 }
