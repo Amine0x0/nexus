@@ -14,7 +14,7 @@ import { ConfirmDeletionDto } from './dto/confirm-deletion.dto.js';
 export class GdprController {
   constructor(private readonly gdpr: GdprService) {}
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('delete/confirm')
   @HttpCode(HttpStatus.OK)
   async deleteConfirm(@Body() dto: ConfirmDeletionDto) {

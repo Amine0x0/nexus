@@ -25,7 +25,8 @@ export class EmailController {
   //  Throttled by IP (and by nginx at the edge) so the endpoint cannot be used
   //  to brute-force token values.
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // 20/min: nginx auth_zone is 20r/m (burst 10), so the two agree.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   async verify(@Body() dto: VerifyEmailDto) {
@@ -48,7 +49,7 @@ export class EmailController {
   }
 
   //  Confirm a pending email change from the emailed link. Public (token-bound).
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('change/confirm')
   @HttpCode(HttpStatus.OK)
   async changeConfirm(@Body() dto: VerifyEmailDto) {
