@@ -3,12 +3,13 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { SeedingModule } from '../../seeding/seeding.module.js';
 import { EmailModule } from '../email/email.module.js';
+import { AccountBlacklistModule } from '../account-blacklist.module.js';
 import { GdprController } from './gdpr.controller.js';
 import { GdprService } from './gdpr.service.js';
 
 
 @Module({
-  imports: [PrismaModule, SeedingModule, EmailModule],
+  imports: [PrismaModule, SeedingModule, EmailModule, AccountBlacklistModule],
   controllers: [GdprController],
   providers: [GdprService, PasswordHasher],
   exports: [GdprService],

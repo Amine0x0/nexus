@@ -166,6 +166,8 @@ export class AuthController {
         not_found: 'Account not found.',
         same_email: 'That is already your email address.',
         email_taken: 'That email address is already in use.',
+        blacklisted:
+          'That email address belongs to a deleted account and cannot be used again.',
       };
       throw new ConflictException(messages[result.reason] ?? 'Request failed.');
     }
@@ -290,6 +292,14 @@ export class AuthController {
           `OAuth ${provider} sign-in conflicts with an existing account`,
         );
         return fail('oauth_conflict');
+      }
+      // Deleted accounts are blacklisted and cannot come back through a
+      // provider; tell the frontend why instead of a generic failure.
+      if (error instanceof ForbiddenException) {
+        this.logger.warn(
+          `OAuth ${provider} sign-in blocked: the account was deleted`,
+        );
+        return fail('account_blocked');
       }
       this.logger.error(
         `OAuth ${provider} callback failed: ${
