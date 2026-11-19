@@ -23,6 +23,7 @@ import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { RedisService } from '../redis/redis.service.js';
+import { AccountBlacklistService } from './account-blacklist.service.js';
 import {
   profileCacheKey,
   sessionCacheKey,
@@ -34,13 +35,9 @@ import {
 
 const newTag = () => nanoid();
 
-// Session lifetime. Env-tunable so the demo can run a short session
-// (SESSION_TTL_MS=300000) without a code change; 24h is the default.
-const DEFAULT_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const sessionTtlMs = (): number => {
-  const raw = Number(process.env.SESSION_TTL_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_SESSION_TTL_MS;
-};
+// Session lifetime: 2 hours. The browser cookie maxAge follows the same value.
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const sessionTtlMs = (): number => SESSION_TTL_MS;
 const TWO_FACTOR_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const EXPIRED_CHALLENGE_SWEEP_MS = 60 * 60 * 1000;
 const OAUTH_USERNAME_ATTEMPTS = 4;
@@ -66,6 +63,11 @@ const EMAIL_DOMAIN_MESSAGE =
   'This email domain cannot receive mail. Please use a different address.';
 const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
+// Shown when the address (or username) belongs to an account that was deleted.
+// Deletion is permanent by policy, so this is an explicit refusal, not the
+// enumeration-safe generic message.
+const ACCOUNT_BLOCKED_MESSAGE =
+  'This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (
@@ -89,6 +91,7 @@ export class AuthService implements OnModuleInit {
     private readonly seedEvents: SeedEventsService,
     private readonly emailVerification: EmailVerificationService,
     private readonly redis: RedisService,
+    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   async onModuleInit() {
@@ -317,6 +320,14 @@ export class AuthService implements OnModuleInit {
   }
 
   async signup(dto: SignUpDto) {
+    // Permanent account blacklist: an account that was deleted (GDPR
+    // self-service) must never be recreated with the same address or username.
+    // Checked first because it is a cheap indexed lookup and no other work is
+    // useful once it matches.
+    if (await this.blacklist.isBlocked(dto.email, dto.username)) {
+      throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
+    }
+
     // Cheap domain filter. Rejects a domain that clearly cannot receive mail
     // (e.g. notvaliddomain.com) before we write anything. A DNS timeout is not a
     // rejection, so a flaky resolver never blocks a real user.
@@ -558,6 +569,12 @@ export class AuthService implements OnModuleInit {
       });
       if (emailOwner) {
         throw new ConflictException(OAUTH_EMAIL_CONFLICT_MESSAGE);
+      }
+
+      // A deleted account cannot come back through a provider either; the
+      // password signup path enforces the same rule.
+      if (await this.blacklist.isBlocked(email)) {
+        throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
       }
 
       user = await this.createOAuthUser({

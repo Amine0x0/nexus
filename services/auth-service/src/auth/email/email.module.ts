@@ -5,6 +5,7 @@ import { EmailController } from './email.controller.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { AuthTokenService } from './auth-token.service.js';
 import { AuthCleanupService } from './auth-cleanup.service.js';
+import { AccountBlacklistModule } from '../account-blacklist.module.js';
 
 //  Email verification + the shared emailed-token machinery. Exported so the auth
 //  module (signup/signin) and the future GDPR module can reuse it. MailModule is
@@ -12,7 +13,7 @@ import { AuthCleanupService } from './auth-cleanup.service.js';
 //  a confirmed email change has to fan the new address out to the other schemas.
 
 @Module({
-  imports: [PrismaModule, SeedingModule],
+  imports: [PrismaModule, SeedingModule, AccountBlacklistModule],
   controllers: [EmailController],
   providers: [EmailVerificationService, AuthTokenService, AuthCleanupService],
   exports: [EmailVerificationService, AuthTokenService],

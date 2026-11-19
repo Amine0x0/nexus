@@ -418,6 +418,7 @@
       "default": "Authentication failed. Please try again.",
       "oauth_failed": "OAuth sign-in failed. Please try again.",
       "oauth_conflict": "This email is already linked to another sign-in method. Use that method instead.",
+      "account_blocked": "This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.",
       "signInFailed": "Sign-in failed. Please try again.",
       "networkError": "An unexpected network error occurred.",
       "regFailed": "Registration failed. Please try again."

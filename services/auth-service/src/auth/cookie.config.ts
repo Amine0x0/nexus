@@ -2,10 +2,8 @@ import type { Request } from 'express';
 
 const isProd = process.env.NODE_ENV === 'production';
 
-const sessionTtlMs = (() => {
-  const raw = Number(process.env.SESSION_TTL_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : 24 * 60 * 60 * 1000;
-})();
+// Must match SESSION_TTL_MS in auth.service.ts: 2 hours.
+const sessionTtlMs = 2 * 60 * 60 * 1000;
 
 export const cookieOptions = {
   httpOnly: true,
