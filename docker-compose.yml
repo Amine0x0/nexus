@@ -272,10 +272,6 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PORT: "3333"
-      # Session lifetime in ms. The committed default is 5 min so the expiry
-      # dialog is easy to demo; raise it in .env for normal use (86400000 = 24h).
-      # The browser cookie maxAge follows the same value.
-      SESSION_TTL_MS: ${SESSION_TTL_MS:-300000}
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=auth&pgbouncer=true&connection_limit=10
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
@@ -442,6 +438,12 @@ services:
       GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
     ports:
       - "${GATEWAY_HTTPS_PORT:-8443}:443"
+    # worker_connections is 2048 and every proxied request holds two sockets, so
+    # the soft limit must be well above it or nginx warns at startup.
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192
     depends_on:
       auth-service:
         condition: service_healthy
@@ -456,6 +458,11 @@ services:
       frontend:
         condition: service_started
       mailpit:
+        condition: service_started
+      # nginx proxies /grafana/, so the name must resolve at startup. Without
+      # this the first requests race the DNS entry and log
+      # "grafana could not be resolved (3: Host not found)".
+      grafana:
         condition: service_started
     networks:
       - nexus-net
@@ -479,9 +486,8 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
-    depends_on:
-      nginx:
-        condition: service_healthy
+    # No depends_on nginx: Prometheus scrapes only itself and node-exporter, and
+    # the dependency closed a cycle now that nginx waits for grafana.
     networks:
       - nexus-net
 
@@ -512,9 +518,8 @@ services:
     volumes:
       - ./observability/loki.yml:/etc/loki/loki.yml:ro
       - loki_data:/loki
-    depends_on:
-      nginx:
-        condition: service_healthy
+    # Loki receives pushes from alloy, not from the gateway, so it does not need
+    # to wait for nginx (and that edge closed a cycle once nginx waited on grafana).
     networks:
       - nexus-net
 

@@ -35,13 +35,9 @@ import {
 
 const newTag = () => nanoid();
 
-// Session lifetime. Env-tunable so the demo can run a short session
-// (SESSION_TTL_MS=300000) without a code change; 24h is the default.
-const DEFAULT_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const sessionTtlMs = (): number => {
-  const raw = Number(process.env.SESSION_TTL_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_SESSION_TTL_MS;
-};
+// Session lifetime: 2 hours. The browser cookie maxAge follows the same value.
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const sessionTtlMs = (): number => SESSION_TTL_MS;
 const TWO_FACTOR_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const EXPIRED_CHALLENGE_SWEEP_MS = 60 * 60 * 1000;
 const OAUTH_USERNAME_ATTEMPTS = 4;
