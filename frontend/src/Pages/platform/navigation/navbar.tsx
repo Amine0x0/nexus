@@ -299,10 +299,11 @@ function NotificationDropdown() {
 
         try {
             const dashboard = await DashboardAPI.get(userTagId);
+            if (!dashboard) return;
             const data = {
                 schedules: Array.isArray(dashboard.schedules) ? dashboard.schedules : [],
                 notes: Array.isArray(dashboard.notes) ? dashboard.notes : [],
-                roomsCount: dashboard?.metrics?.roomsCount ?? 0,
+                roomsCount: dashboard.metrics?.roomsCount ?? 0,
             };
             rawDataRef.current = data;
             computeNotificationItems(data);

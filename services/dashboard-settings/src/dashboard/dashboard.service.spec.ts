@@ -99,4 +99,63 @@ describe('DashboardService', () => {
     expect(mockRedisService.del).toHaveBeenCalledWith('dashboard:student-tag');
     expect(redisStore.has('dashboard:student-tag')).toBe(false);
   });
+
+  it('handles UserSeeder errors and corrupt data gracefully without throwing 500', async () => {
+    // 1. Fetch failure / network crash -> returns safe empty dashboard
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Connection refused')));
+    const resultNetworkErr = await service.getDashboard('offline-user');
+    expect(resultNetworkErr).toBeDefined();
+    expect(resultNetworkErr.profile.username).toBe('');
+    expect(Array.isArray(resultNetworkErr.schedules)).toBe(true);
+    expect(Array.isArray(resultNetworkErr.peers)).toBe(true);
+    expect(resultNetworkErr.metrics.totalTasks).toBe(0);
+
+    // 2. HTTP 500 from UserSeeder -> returns safe empty dashboard
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Server Error', { status: 500 })));
+    const result500 = await service.getDashboard('error-user');
+    expect(result500).toBeDefined();
+    expect(result500.profile.status).toBe('online');
+
+    // 3. UserSeeder returns null/corrupted fields -> sanitized without crash
+    const malformed = {
+      profile: null,
+      schedules: null,
+      notes: null,
+      peers: null,
+      metrics: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(malformed), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    const resultMalformed = await service.getDashboard('malformed-user');
+    expect(resultMalformed).toBeDefined();
+    expect(resultMalformed.profile.username).toBe('');
+    expect(resultMalformed.peers).toEqual([]);
+    expect(resultMalformed.schedules).toEqual([]);
+    expect(resultMalformed.notes).toEqual([]);
+    expect(resultMalformed.metrics.totalTasks).toBe(0);
+
+    // 4. Emergency fallback to stale cache when Seeder crashes
+    redisStore.set(
+      'dashboard:stale-user',
+      JSON.stringify({
+        profile: { username: 'cached-user', email: '', avatarUrl: '', roleTitle: '', currentActivity: '', status: '' },
+        schedules: [],
+        notes: [],
+        peers: [],
+        metrics: { totalTasks: 5, completedTasks: 2, upcomingTasks: 3, totalNotes: 1, peersCount: 0, roomsCount: 0 },
+      }),
+    );
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Timeout')));
+    const resultStale = await service.getDashboard('stale-user', true); // skipCache=true but fetch failed
+    expect(resultStale.profile.username).toBe('cached-user');
+    expect(resultStale.metrics.totalTasks).toBe(5);
+    expect(resultStale.cached).toBe(true);
+  });
 });

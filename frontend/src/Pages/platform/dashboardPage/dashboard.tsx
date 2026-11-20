@@ -32,38 +32,30 @@ export function MyDashboard() {
   useEffect(() => {
     if (!userTagId) return;
 
-    // Load fresh data on mount (navigating to dashboard updates cache)
-    loadDashboard(false, true);
+    // Load cached dashboard data on mount
+    loadDashboard(false, false);
 
     // Real-time synchronization: poll every 15 seconds silently via Redis cache
     const interval = setInterval(() => {
       loadDashboard(true, false);
     }, 15000);
 
-    // Instant sync on schedule updates, notes, profile, activities, window focus or tab visibility
+    // Sync on window focus or tab visibility change
     const handleInstantSync = () => {
-      loadDashboard(true, true);
+      loadDashboard(true, false);
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        loadDashboard(true, true);
+        loadDashboard(true, false);
       }
     };
 
-    window.addEventListener('nexus:schedule-updated', handleInstantSync);
-    window.addEventListener('nexus:notes-updated', handleInstantSync);
-    window.addEventListener('nexus:profile-updated', handleInstantSync);
-    window.addEventListener('nexus:activity-updated', handleInstantSync);
     window.addEventListener('focus', handleInstantSync);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       clearInterval(interval);
-      window.removeEventListener('nexus:schedule-updated', handleInstantSync);
-      window.removeEventListener('nexus:notes-updated', handleInstantSync);
-      window.removeEventListener('nexus:profile-updated', handleInstantSync);
-      window.removeEventListener('nexus:activity-updated', handleInstantSync);
       window.removeEventListener('focus', handleInstantSync);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -91,8 +83,8 @@ export function MyDashboard() {
   // Construct welcome user object using real aggregated data
   const welcomeUser = {
     ...user,
-    username: dashboardData?.profile.username || user.username,
-    email: dashboardData?.profile.email || user.email,
+    username: dashboardData?.profile?.username || user.username,
+    email: dashboardData?.profile?.email || user.email,
     role: user.role,
   };
 

@@ -113,6 +113,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
         if (!userTagId) return;
         DashboardAPI.get(userTagId)
             .then((data) => {
+                if (!data) return;
                 const schedules = Array.isArray(data.schedules) ? data.schedules : [];
                 setScheduleList(schedules.map((item) => applyDynamicStatus(item)));
                 setError(null);
