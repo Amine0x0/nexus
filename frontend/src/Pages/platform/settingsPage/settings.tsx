@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../context/auth/AuthContext";
-import { SettingsAPI, type UserSettingsPayload } from "../../../api/platform/api";
+import { SettingsAPI, DashboardAPI, type UserSettingsPayload } from "../../../api/platform/api";
 import { SettingsHeader } from "./components/SettingsHeader";
 import { ProfileSection } from "./components/ProfileSection";
 import { EmailSection } from "./components/EmailSection";
@@ -181,6 +181,7 @@ export function MySettings() {
         },
         activeUserTag,
       );
+      await DashboardAPI.invalidate(activeUserTag);
       await refresh();
       // Instantly notify Navbar of the updated profile (avatar, username, email)
       window.dispatchEvent(

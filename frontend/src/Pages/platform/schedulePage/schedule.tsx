@@ -90,7 +90,7 @@ export function MySchedule() {
         setItems((prev) => [withDynamic, ...prev]);
       }
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
-      void DashboardAPI.invalidate(userTagId);
+      await DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error(err);
@@ -110,7 +110,7 @@ export function MySchedule() {
           .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
-      void DashboardAPI.invalidate(userTagId);
+      await DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error("Failed to update item", err);
@@ -141,7 +141,7 @@ export function MySchedule() {
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
-      void DashboardAPI.invalidate(userTagId);
+      await DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
       console.error(err);
@@ -157,7 +157,7 @@ export function MySchedule() {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast(t("schedule.toasts.eventRemoved"));
-        void DashboardAPI.invalidate(userTagId);
+        await DashboardAPI.invalidate(userTagId);
         window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
       } catch (err) {
         console.error(err);

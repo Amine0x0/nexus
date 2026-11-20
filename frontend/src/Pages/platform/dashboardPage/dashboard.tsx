@@ -40,9 +40,9 @@ export function MyDashboard() {
       loadDashboard(true, false);
     }, 15000);
 
-    // Instant sync on schedule updates, activities, window focus or tab visibility
+    // Instant sync on schedule updates, notes, profile, activities, window focus or tab visibility
     const handleInstantSync = () => {
-      loadDashboard(true, false);
+      loadDashboard(true, true);
     };
 
     const handleVisibilityChange = () => {
@@ -52,6 +52,8 @@ export function MyDashboard() {
     };
 
     window.addEventListener('nexus:schedule-updated', handleInstantSync);
+    window.addEventListener('nexus:notes-updated', handleInstantSync);
+    window.addEventListener('nexus:profile-updated', handleInstantSync);
     window.addEventListener('nexus:activity-updated', handleInstantSync);
     window.addEventListener('focus', handleInstantSync);
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -59,6 +61,8 @@ export function MyDashboard() {
     return () => {
       clearInterval(interval);
       window.removeEventListener('nexus:schedule-updated', handleInstantSync);
+      window.removeEventListener('nexus:notes-updated', handleInstantSync);
+      window.removeEventListener('nexus:profile-updated', handleInstantSync);
       window.removeEventListener('nexus:activity-updated', handleInstantSync);
       window.removeEventListener('focus', handleInstantSync);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
