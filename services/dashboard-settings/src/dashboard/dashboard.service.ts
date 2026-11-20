@@ -19,11 +19,36 @@ export interface DashboardPayload {
     currentActivity: string;
     status: string;
   };
-  schedules: any[];
-  notes: any[];
-  peers: any[];
+  schedules: unknown[];
+  notes: unknown[];
+  peers: unknown[];
   metrics: DashboardMetric;
   cached?: boolean;
+}
+
+function emptyDashboardPayload(): DashboardPayload {
+  return {
+    profile: {
+      username: '',
+      email: '',
+      avatarUrl: '',
+      roleTitle: '',
+      currentActivity: '',
+      status: '',
+    },
+    schedules: [],
+    notes: [],
+    peers: [],
+    metrics: {
+      totalTasks: 0,
+      completedTasks: 0,
+      upcomingTasks: 0,
+      totalNotes: 0,
+      peersCount: 0,
+      roomsCount: 0,
+    },
+    cached: false,
+  };
 }
 
 type SeederDashboardPayload = Omit<DashboardPayload, 'profile' | 'peers'> & {
@@ -83,18 +108,23 @@ export class DashboardService {
 
     // 2. Fetch fresh data from user seeder
     this.logger.log(`[Cache MISS] Fetching fresh dashboard data for "${cleanTag}"`);
-    const response = await fetch(
-      `${this.userSeederUrl}/dashboard?userTagId=${encodeURIComponent(cleanTag)}`,
-      {
+    const url = `${this.userSeederUrl}/dashboard?userTagId=${encodeURIComponent(cleanTag)}`;
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
         headers: {
           'X-Seeder-Key': this.userSeederKey,
           'X-Seeder-Caller': 'dashboard',
         },
         signal: AbortSignal.timeout(3000),
-      },
-    );
+      });
+    } catch {
+      return emptyDashboardPayload();
+    }
+
     if (!response.ok) {
-      throw new Error(`Dashboard data service error: ${response.status}`);
+      return emptyDashboardPayload();
     }
 
     const payload = withoutDashboardUserTags(
@@ -115,3 +145,4 @@ export class DashboardService {
     await this.redis.del(cacheKey);
   }
 }
+

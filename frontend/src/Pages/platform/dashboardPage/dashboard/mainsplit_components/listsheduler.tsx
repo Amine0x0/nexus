@@ -46,9 +46,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                         </span>
 
                         {(item.status === "now" || item.status === "active") && (
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+                            <span className="inline-flex h-2 w-2 rounded-full bg-secondary">
                             </span>
                         )}
                         {(item.status === "finished" || item.status === "completed") && (
@@ -70,7 +68,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
             {(item.status === "now" || item.status === "active") ? (
                 <div className="relative z-10 flex items-center gap-2 shrink-0">
                     <button
-                        className="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:brightness-110 transition-all font-semibold flex items-center gap-1 shadow-md"
+                        className="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:brightness-110 transition-all font-semibold flex items-center gap-1 border border-outline"
                         type="button"
                     >
                         <span className="material-symbols-outlined text-headline-sm">login</span>
@@ -193,7 +191,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
     const displayedList = sortedList.slice(0, 5);
 
     return (
-        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl flex flex-col gap-space-md">
+        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline flex flex-col gap-space-md">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-sm">
                     <div className="h-8 w-8 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
@@ -215,7 +213,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                         onClick={() => setViewMode('all')}
                         className={`px-3 py-1 rounded-md font-label-sm text-label-sm font-medium transition-colors cursor-pointer ${
                             viewMode === 'all'
-                                ? 'bg-surface-container text-text-main font-semibold shadow-sm'
+                                ? 'bg-surface-container text-text-main font-semibold border border-outline'
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">
@@ -225,7 +223,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                         onClick={() => setViewMode('day')}
                         className={`px-3 py-1 rounded-md font-label-sm text-label-sm font-medium transition-colors cursor-pointer ${
                             viewMode === 'day'
-                                ? 'bg-surface-container text-text-main font-semibold shadow-sm'
+                                ? 'bg-surface-container text-text-main font-semibold border border-outline'
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">
@@ -235,7 +233,7 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
                         onClick={() => setViewMode('week')}
                         className={`px-3 py-1 rounded-md font-label-sm text-label-sm font-medium transition-colors cursor-pointer ${
                             viewMode === 'week'
-                                ? 'bg-surface-container text-text-main font-semibold shadow-sm'
+                                ? 'bg-surface-container text-text-main font-semibold border border-outline'
                                 : 'text-text-muted hover:text-text-main'
                         }`}
                         type="button">

@@ -218,11 +218,11 @@
     },
     "appearance": {
       "title": "Appearance & Theme",
-      "subtitle": "Personalize UI theme, colors, and layout density",
+      "subtitle": "Choose a light or dark theme",
       "dark": "Dark Mode",
-      "darkDesc": "Deep contrast glassmorphism",
+      "darkDesc": "Soft charcoal surfaces and neutral contrast",
       "light": "Light Mode",
-      "lightDesc": "Clean bright solar interface"
+      "lightDesc": "A clear, warm white interface"
     },
     "languageRegion": "Language & Region",
     "languageDesc": "Select your preferred display language for the interface",
@@ -418,6 +418,7 @@
       "default": "Authentication failed. Please try again.",
       "oauth_failed": "OAuth sign-in failed. Please try again.",
       "oauth_conflict": "This email is already linked to another sign-in method. Use that method instead.",
+      "account_blocked": "This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.",
       "signInFailed": "Sign-in failed. Please try again.",
       "networkError": "An unexpected network error occurred.",
       "regFailed": "Registration failed. Please try again."

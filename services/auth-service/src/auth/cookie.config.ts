@@ -2,11 +2,14 @@ import type { Request } from 'express';
 
 const isProd = process.env.NODE_ENV === 'production';
 
+// Must match SESSION_TTL_MS in auth.service.ts: 2 hours.
+const sessionTtlMs = 2 * 60 * 60 * 1000;
+
 export const cookieOptions = {
   httpOnly: true,
   secure: isProd,
   sameSite: 'lax' as const,
-  maxAge: 24 * 60 * 60 * 1000,
+  maxAge: sessionTtlMs,
   path: '/',
 };
 // for 2fa endpoint only

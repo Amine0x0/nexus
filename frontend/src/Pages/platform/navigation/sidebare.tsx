@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../../context/auth/AuthContext";
 
 interface NavItemProps {
     icon: string;
@@ -47,9 +48,11 @@ export function MySidebare({
     isMobileOpen = false,
     onCloseMobile,
 }: MySidebareProps = {}) {
-    const [internalCollapsed, setInternalCollapsed] = useState(false);
+    const [internalCollapsed, setInternalCollapsed] = useState(true);
     const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
     const { t } = useTranslation();
+    const { user } = useAuth();
+    const canViewAdminStatus = user?.role === 'ADMIN';
 
     const handleToggle = () => {
         if (onToggleCollapse) {
@@ -61,8 +64,8 @@ export function MySidebare({
 
     return (
         <aside
-            className={`fixed start-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-e border-white/5
-                ${isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0"}
+            className={`fixed start-0 top-topbar-height bottom-0 bg-bg-surface/95 backdrop-blur-md z-40 flex flex-col justify-between py-space-md overflow-y-auto transition-all duration-300 ease-in-out border-e border-outline
+                ${isMobileOpen ? "translate-x-0 border border-outline" : "-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0"}
                 ${isCollapsed ? "lg:w-[72px] lg:px-2 w-sidebar-width px-space-sm" : "w-sidebar-width px-space-sm"}
             `}
         >
@@ -101,6 +104,9 @@ export function MySidebare({
                     <NavItem icon="edit_note" label={t("nav.notes", "Notes & AI Studio")} path="/notes" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="groups" label={t("nav.studyRooms", "Live Study Rooms")} path="/Live-Study-Rooms" isCollapsed={isCollapsed} onClick={onCloseMobile} />
                     <NavItem icon="calendar_today" label={t("nav.schedule", "Schedule")} path="/schedule" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    {canViewAdminStatus && (
+                        <NavItem icon="monitor_heart" label="Admin / Status" path="/admin/status" isCollapsed={isCollapsed} onClick={onCloseMobile} />
+                    )}
                 </nav>
             </div>
 

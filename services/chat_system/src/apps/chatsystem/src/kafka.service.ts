@@ -6,6 +6,10 @@ import { Kafka, logLevel, Partitioners } from 'kafkajs';
  * Gateways consume and fan out). If Kafka is down the app keeps serving
  * HTTP and degrades to no real-time pushes.
  */
+
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));  
+
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger(KafkaService.name);
@@ -20,15 +24,20 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private connected = false;
   private connecting?: Promise<void>;
 
-  async onModuleInit() {
-    try {
-      await this.ensureConnected();
-      this.log.log('producer connected');
-    } catch (e) {
-      this.log.warn(`Kafka unavailable: ${(e as Error).message}`);
-    }
-  }
-
+  
+  async onModuleInit() {  
+      for (let i = 1; ; i++) {  
+          try {  
+              await this.ensureConnected();  
+              this.log.log('producer connected');  
+              return;  
+          } catch (e) {  
+              if (i >= 20) throw e;   // crash -> docker restart  
+              this.log.warn(`Kafka connect retry ${i}/20: ${(e as Error).message}`);  
+              await sleep(2000);  
+          }  
+      }  
+  }  
   async publish(topic: string, key: string, value: unknown) {
     try {
       await this.ensureConnected();

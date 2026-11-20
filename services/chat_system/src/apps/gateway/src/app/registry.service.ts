@@ -76,6 +76,14 @@ export class RegistryService {
     return true;
     }
 
+    removeUser(userId: string): boolean {  
+      const m = this.sessions.get(userId);  
+      if (!m) return false;  
+      let last = false;  
+      for (const s of [...m.values()]) last = this.remove(s) || last;  
+      return last;  
+    }  
+
     send(s: Session, frame: string) {
     const ws = s.ws;
     if (ws.readyState !== WebSocket.OPEN) return;

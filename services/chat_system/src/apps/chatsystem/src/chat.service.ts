@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  ServiceUnavailableException,
   Injectable,
   NotFoundException,
   Logger
@@ -63,12 +64,13 @@ const shapeMessage = (m: any) => ({
     senderName: m.replyTo.author?.username ?? 'Unknown',
     message: m.replyTo.content,
   } : null,
-  reactions: Object.values((m.reactions ?? []).reduce((groups: Record<string, string[]>, r: any) => {
-    (groups[r.emoji] ??= []).push(s(r.userId)!);
-    return groups;
-  }, {})).map((userIds: any, index: number) => ({
-    emoji: [...new Set((m.reactions ?? []).map((r: any) => r.emoji))][index], userIds,
-  })),
+  reactions: [...(m.reactions ?? []).reduce((groups: Map<string, string[]>, r: any) => {  
+    const key = String(r.emoji);  
+    const list = groups.get(key) ?? [];  
+    list.push(s(r.userId)!);  
+    groups.set(key, list);  
+    return groups;  
+  }, new Map<string, string[]>()).entries()].map(([emoji, userIds]) => ({ emoji, userIds })),  
 });
 
 @Injectable()
@@ -100,7 +102,9 @@ export class ChatService {
 
   async getMe(userTagId: string) {
     const id = await this.uid(userTagId);
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { userId: id } });
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { userId: id }
+    });
     return {
       id: s(user.userId), username: user.username, avatarUrl: user.avatarUrl,
       roleTitle: user.roleTitle, currentActivity: user.currentActivity,
@@ -314,8 +318,14 @@ export class ChatService {
       this.prisma.member.delete({ where: { guildId_userId: { guildId: gid, userId: uid } } }),
       this.prisma.guild.update({ where: { guildId: gid }, data: { memberCount: { decrement: 1 } } }),
     ]);
-    const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });
-    await this.publishMembership([uid, ...members.map((m) => m.userId)]);
+    let memberIds: bigint[] = [];  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });  
+      memberIds = members.map((m) => m.userId);  
+    } catch (e) {  
+      console.error(`member lookup failed after leave for guild ${gid}:`, e);  
+    }  
+    await this.publishMembership([uid, ...memberIds]);
     return { ok: true };
   }
 
@@ -344,19 +354,22 @@ export class ChatService {
     if (!ok) throw new ForbiddenException('Not a member of this collective');
   }
 
-  private async publishMembership(userIds: bigint[]) {
-    const ids = [...new Set(userIds.map((id) => BigInt(id)))];
-    const users = await this.prisma.user.findMany({ where: { userId: { in: ids } }, select: { userId: true, userTagId: true } });
-    await Promise.all(users.map((user) => this.kafka.publish('membership', `user:${user.userId}`, {
-      user_id: String(user.userId), user_tag_id: user.userTagId,
-    })));
+  private async publishMembership(userIds: bigint[]) {  
+    const ids = [...new Set(userIds.map((id) => BigInt(id)))];  
+    const results = await Promise.all(ids.map((id) =>  
+      this.kafka.publish('membership', `user:${id}`, { user_id: String(id) })));  
+    if (results.includes(false))  
+      console.error(`membership event lost for ${results.filter(r => !r).length} user(s) — gateway sessions may be stale until revalidation`);  
   }
-
-  private async publishMembershipForGuild(guildId: bigint) {
-    const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });
-    await this.publishMembership(members.map((m) => m.userId));
-  }
-
+  
+  private async publishMembershipForGuild(guildId: bigint) {  
+    try {  
+      const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });  
+      await this.publishMembership(members.map((m) => m.userId));  
+    } catch (e) {  
+      console.error(`membership lookup failed for guild ${guildId} — sessions resync via revalidator:`, e);  
+    }  
+  }  
   // async joinRoom(roomId: string, userTagId: string) {
   //   const uid = await this.uid(userTagId);
   //   const cid = parseId(roomId, 'roomId');
@@ -499,13 +512,29 @@ async joinByInvite(token: string, userTagId: string) {
     const resolved = await this.resolveChannel(channelId);
     if (resolved.kind === 'guild') {
       await this.assertMember(resolved.channel.guildId, userId);
-    } else {
-      const isMember = await this.prisma.directChannelMember.findFirst({
-        where: { channelId, userId },
-        select: { channelId: true },
-      });
-      if (!isMember) throw new ForbiddenException('Not a member of this conversation');
-    }
+    } else {  
+    const members = await this.prisma.directChannelMember.findMany({  
+    where: { channelId },  
+    select: { userId: true },  
+    });  
+
+    const me = members.find(m => m.userId === userId);  
+    const other = members.find(m => m.userId !== userId);  
+    if (!me || !other)
+      throw new ForbiddenException('Not a member of this conversation');  
+    const [friendship, block] = await Promise.all([  
+    this.prisma.friendship.findFirst({  
+      where: { OR: [{ userId, friendId: other.userId }, { userId: other.userId, friendId: userId }] },  
+      select: { userId: true },  
+    }),  
+    this.prisma.block.findFirst({  
+      where: { OR: [{ blockerId: userId, blockedId: other.userId }, { blockerId: other.userId, blockedId: userId }] },  
+      select: { blockerId: true },  
+      }),  
+    ]);  
+    if (!friendship || block)
+      throw new ForbiddenException('Not a member of this conversation');  
+    }  
     return resolved;
   }
 
@@ -579,8 +608,9 @@ async joinByInvite(token: string, userTagId: string) {
     }
     await mkdir(this.uploadDir, { recursive: true });
     const stored = files.map((file) => this.validateUpload(file));
-    await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
     try {
+      await mkdir(this.uploadDir, { recursive: true });  
+      await Promise.all(stored.map((file, index) => writeFile(file.path, files[index].buffer)));
       const message = await this.prisma.message.create({
         data: {
           ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),
@@ -591,6 +621,7 @@ async joinByInvite(token: string, userTagId: string) {
         },
         include: this.messageInclude,
       });
+
       const payload = {
         channel_id: String(cid),
         ...(resolved.kind === 'guild' ? { guild_id: String(resolved.channel.guildId) } : {}),
@@ -599,38 +630,41 @@ async joinByInvite(token: string, userTagId: string) {
         message: shapeMessage(message),
       };
       void this.kafka.publish(TOPICS.messages, `channel:${cid}`, payload);
-  
       return shapeMessage(message);
     } catch (err) {  
-      await Promise.allSettled(stored.map((f) => unlink(f.path)));  
-      throw err;  
+        await Promise.allSettled(stored.map((f) => unlink(f.path)));  
+      if (err instanceof BadRequestException || err instanceof ForbiddenException || err instanceof NotFoundException) throw err;  
+      console.error('postMessage failed:', err);  
+      throw new ServiceUnavailableException('Message could not be sent');  
     }  
   }
 
-  async editMessage(messageId: string, userTagId: string, content: string) {
-    const uid = await this.uid(userTagId);
-    const mid = parseId(messageId, 'messageId');
-    const text = String(content ?? '').trim();
-    if (!text) throw new BadRequestException('Empty message');
-    if (text.length > 4000) throw new BadRequestException('Message too long');
-
-    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
-    if (!message) throw new NotFoundException('Message not found');
-    if (message.authorId !== uid) throw new ForbiddenException('You can only edit your own messages');
-
-    const updated = await this.prisma.message.update({
-      where: { messageId: mid },
-      data: { content: text, editedAt: new Date() },
-      include: this.messageInclude,
-    });
-    const messageChannelId = message.channelId ?? message.dmChannelId;
-    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
-      channel_id: String(messageChannelId),
-      message_id: String(mid),
-      type: 'MESSAGE_UPDATE', message: shapeMessage(updated),
-    });
-    return shapeMessage(updated);
-  }
+  async editMessage(messageId: string, userTagId: string, content: string) {  
+    const uid = await this.uid(userTagId);  
+    const mid = parseId(messageId, 'messageId');  
+    const text = String(content ?? '').trim();  
+    if (!text) throw new BadRequestException('Empty message');  
+    if (text.length > 4000) throw new BadRequestException('Message too long');  
+  
+    const message = await this.prisma.message.findUnique({ where: { messageId: mid } });  
+    if (!message) throw new NotFoundException('Message not found');  
+    if (message.authorId !== uid) throw new ForbiddenException('You can only edit your own messages');  
+  
+    const messageChannelId = message.channelId ?? message.dmChannelId;  
+    await this.assertCanReadChannel(messageChannelId!, uid);   // ← ADD THIS  
+  
+    const updated = await this.prisma.message.update({  
+      where: { messageId: mid },  
+      data: { content: text, editedAt: new Date() },  
+      include: this.messageInclude,  
+    });  
+    void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {  
+      channel_id: String(messageChannelId),  
+      message_id: String(mid),  
+      type: 'MESSAGE_UPDATE', message: shapeMessage(updated),  
+    });  
+    return shapeMessage(updated);  
+  }  
 
   async deleteMessage(messageId: string, userTagId: string) {  
     const uid = await this.uid(userTagId);  
@@ -665,9 +699,9 @@ async joinByInvite(token: string, userTagId: string) {
       xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     };
-    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
-    const type = allowed[extension];
-    if (!type) throw new BadRequestException(`${file.originalname}: this file type is not allowed`);
+    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';  
+    const type = Object.hasOwn(allowed, extension) ? allowed[extension] : undefined;  
+    if (typeof type !== 'string') throw new BadRequestException(`${file.originalname}: this file type is not allowed`);  
     if (file.size > 10 * 1024 * 1024) throw new BadRequestException(`${file.originalname}: file is too large`);
     const id = randomBytes(16).toString('hex');
     return { name: file.originalname, size: file.size, type, path: join(this.uploadDir, id) };
@@ -684,7 +718,9 @@ async joinByInvite(token: string, userTagId: string) {
 
   async toggleReaction(messageId: string, userTagId: string, emoji: string) {
     const uid = await this.uid(userTagId);
-    if (!emoji || emoji.length > 16) throw new BadRequestException('Emoji must be 1-16 characters');
+    if (!emoji || emoji.length > 16 || /^\d+$/.test(emoji)
+      || ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'].includes(emoji))  
+      throw new BadRequestException('Invalid reaction');  
     const mid = parseId(messageId, 'messageId');
     const message = await this.prisma.message.findUnique({ where: { messageId: mid } });
     if (!message) throw new NotFoundException('Message not found');

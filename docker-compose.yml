@@ -38,7 +38,6 @@ services:
       timeout: 3s
       retries: 10
 
-
   migrate:
     build:
       context: .
@@ -112,34 +111,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # mailpit:
-  #   image: axllent/mailpit:latest
-  #   container_name: nexus_mailpit
-  #   restart: unless-stopped
-  #   environment:
-  #     # Accept any SMTP credentials: the service is only reachable on the
-  #     # internal network, and this removes a config footgun in dev.
-  #     MP_SMTP_AUTH_ACCEPT_ANY: 1
-  #     MP_SMTP_AUTH_ALLOW_INSECURE: 1
-  #     MP_MAX_MESSAGES: 500
-  #     MP_MAX_MESSAGE_SIZE: 10
-  #     MP_WEBROOT: /mailpit
-  #     # MP_API_CORS: localhost:8443,127.0.0.1:8443,nexuscampus.local:8443,localhost:8025,127.0.0.1:8025
-  #     # MP_API_CORS: localhost:8443,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS,${MAILPIT_EXTRA_HOSTS}}
-  #     MP_API_CORS: "localhost:8025,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:-}"
-  #     # DNS-rebinding guard (Mailpit logs a warning without it). Requests arrive
-  #     # with Host = $host (port stripped) through the gateway, and as host:port
-  #     # when hitting the loopback publish directly, so list both forms.
-  #     # MP_ALLOWED_HOSTS: localhost,127.0.0.1,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:8443,${MAILPIT_EXTRA_HOSTS:8443}}
-  #     MP_ALLOWED_HOSTS: "localhost,127.0.0.1,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:-}"
-  #     # MP_ALLOWED_HOSTS: localhost,127.0.0.1,nexuscampus.local,localhost:8443,127.0.0.1:8025,nexuscampus.local:8443
-  #   ports:
-  #     # Web UI on the loopback only (dev convenience); the graded path is the
-  #     # gateway at https://localhost:8443/mailpit/. SMTP stays internal.
-  #     - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
-  #   networks:
-  #     - nexus-net
-  #     - dev-host
   mailpit:
     image: axllent/mailpit:latest
     container_name: nexus_mailpit
@@ -151,9 +122,15 @@ services:
       MP_MAX_MESSAGE_SIZE: 10
       MP_WEBROOT: /mailpit
       # Include localhost and any extra hosts in CORS and Allowed Hosts
-      MP_API_CORS: "localhost:8025,127.0.0.1:8443,127.0.0.1:8025,localhost${MAILPIT_EXTRA_HOSTS:-}"
-      MP_ALLOWED_HOSTS: "localhost,127.0.0.1,127.0.0.1:8025,localhost${MAILPIT_EXTRA_HOSTS:-}"
-    # NO ports block needed here because Nginx handles external access via the gateway!
+      # Through the gateway the UI is https://localhost:8443/mailpit/; the
+      # loopback publish (http://localhost:8025/mailpit/) is the dev shortcut.
+      # Keep both origins and both port forms listed for the WebSocket origin.
+      MP_API_CORS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
+      MP_ALLOWED_HOSTS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
+    ports:
+      # Loopback only. Use http://localhost:8025/mailpit/ on the host, or the
+      # gateway path https://localhost:8443/mailpit/ for remote/LAN access.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - nexus-net
       - dev-host
@@ -209,7 +186,7 @@ services:
       GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-wss://localhost:8443/gateway}
       UPLOAD_DIR: /data/uploads
     volumes:
-      - chat_uploads:/data/uploads 
+      - chat_uploads:/data/uploads
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -217,9 +194,9 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    # ports:
-    #   - "3010:3000"
-    #   - "3011:3001"
+    ports:
+      - "3010:3000"
+      - "3011:3001"
     networks:
       - nexus-net
 
@@ -287,6 +264,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      user-seeder:
+        condition: service_healthy
     networks:
       - nexus-net
 
@@ -306,9 +285,10 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
       ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
+      REDIS_URL: redis://redis:6379
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-placeholder}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-placeholder}
       GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://localhost:8443/api/auth/github/callback}
@@ -329,15 +309,22 @@ services:
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       # Email verification confirmation mail. Points at the Mailpit dev
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
-      MAIL_FROM: ${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      MAIL_FROM: "${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}"
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
       pgbouncer:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     # ports:
     #   - "3333:3333"
@@ -354,7 +341,6 @@ services:
       retries: 18
       start_period: 90s
 
-
   user-seeder:
     build:
       context: .
@@ -367,7 +353,12 @@ services:
       SEEDER_BOOTSTRAP_AUDIT: "false"
       SEEDER_PORT: "6969"
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      SEEDER_ADMIN_KEY: dev-admin
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+    volumes:
+      # Chat attachments live here. The seeder unlinks the blobs of a deleted
+      # account after the DB transaction commits (best-effort: a failed unlink
+      # only logs, the rows are already gone).
+      - chat_uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -388,6 +379,32 @@ services:
       timeout: 3s
       retries: 10
       start_period: 20s
+
+  admin-status:
+    build:
+      context: .
+      dockerfile: services/status-service/Dockerfile
+    container_name: nexus_admin_status
+    restart: unless-stopped
+    environment:
+      AUTH_VERIFY_URL: http://auth-service:3333/api/auth/verify
+      SEEDER_URL: http://user-seeder:6969
+      SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      user-seeder:
+        condition: service_started
+    networks:
+      - nexus-net
+      - db-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   frontend:
     build:
@@ -413,6 +430,8 @@ services:
         condition: service_started
       dashboard-settings:
         condition: service_started
+      admin-status:
+        condition: service_healthy
     networks:
       - nexus-net
 
@@ -428,6 +447,12 @@ services:
       GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
     ports:
       - "${GATEWAY_HTTPS_PORT:-8443}:443"
+    # worker_connections is 2048 and every proxied request holds two sockets, so
+    # the soft limit must be well above it or nginx warns at startup.
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192
     depends_on:
       auth-service:
         condition: service_healthy
@@ -443,6 +468,11 @@ services:
         condition: service_started
       mailpit:
         condition: service_started
+      # nginx proxies /grafana/, so the name must resolve at startup. Without
+      # this the first requests race the DNS entry and log
+      # "grafana could not be resolved (3: Host not found)".
+      grafana:
+        condition: service_started
     networks:
       - nexus-net
     healthcheck:
@@ -452,16 +482,112 @@ services:
       retries: 10
       start_period: 10s
 
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    # No depends_on nginx: Prometheus scrapes only itself and node-exporter, and
+    # the dependency closed a cycle now that nginx waits for grafana.
+    networks:
+      - nexus-net
 
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: node-exporter
+    restart: unless-stopped
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      - nexus-net
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: nexus_loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    # Loki receives pushes from alloy, not from the gateway, so it does not need
+    # to wait for nginx (and that edge closed a cycle once nginx waited on grafana).
+    networks:
+      - nexus-net
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    container_name: nexus_alloy
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./observability/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - ${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      loki:
+        condition: service_started
+    networks:
+      - nexus-net
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: nexus_grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://localhost:8443/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3030:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./observability/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./observability/NexusDashboard-1794955380546.json:/etc/grafana/provisioning/dashboards/NexusDashboard.json:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+    networks:
+      - nexus-net
 
 volumes:
   shared_pgdata:
   chat_uploads:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  alloy_data:
 
 networks:
   db-net:
     internal: true
   nexus-net:
     driver: bridge
-  dev-host:            # dev only: lets the loopback port publish. remove with the ports line
+  dev-host:
     driver: bridge

@@ -145,14 +145,14 @@ export function NoteBrowser({
               <div key={node.id} className="flex flex-col">
                 <div 
                   onClick={() => toggleFolder(node.id)}
-                  className="flex items-center justify-between group px-2 py-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer text-slate-300 text-sm select-none"
+                  className="flex items-center justify-between group px-2 py-1.5 rounded-lg hover:bg-surface-container-high cursor-pointer text-on-surface-variant text-sm select-none"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <ChevronRight size={14} className={`text-slate-500 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    <ChevronRight size={14} className={`text-text-muted shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                     {isOpen ? (
-                      <FolderOpen size={16} className="text-blue-400 shrink-0" />
+                      <FolderOpen size={16} className="text-primary shrink-0" />
                     ) : (
-                      <Folder size={16} className="text-blue-400 shrink-0" />
+                      <Folder size={16} className="text-primary shrink-0" />
                     )}
                     <span className="truncate">{node.name}</span>
                   </div>
@@ -161,21 +161,21 @@ export function NoteBrowser({
                     <button 
                       title={t('notes.browser.newSubFolder', 'New Sub-folder')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'folder'); }}
-                      className="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-white"
+                      className="p-1 hover:bg-surface-container-high rounded text-text-muted hover:text-text-main"
                     >
                       <FolderPlus size={14} />
                     </button>
                     <button 
                       title={t('notes.browser.newNote', 'New Note')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'note'); }}
-                      className="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-white"
+                      className="p-1 hover:bg-surface-container-high rounded text-text-muted hover:text-text-main"
                     >
                       <Plus size={14} />
                     </button>
                     <button
                       title={t('notes.browser.deleteFolder', 'Delete Folder')}
                       onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
-                      className="p-1 hover:bg-red-900/50 rounded text-slate-400 hover:text-red-300"
+                      className="p-1 hover:bg-error-container/50 rounded text-text-muted hover:text-error"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -183,7 +183,7 @@ export function NoteBrowser({
                 </div>
 
                 {isOpen && (
-                  <div className="pl-4 border-l border-slate-800/80 ml-3 mt-0.5 flex flex-col gap-0.5">
+                  <div className="pl-4 border-l border-outline ml-3 mt-0.5 flex flex-col gap-0.5">
                     {renderTree(node.id)}
                   </div>
                 )}
@@ -196,15 +196,15 @@ export function NoteBrowser({
               key={node.id}
               onClick={() => onSelectNote(node.id)}
               className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm transition-colors select-none ${
-                isActive ? 'bg-blue-600/20 text-white font-medium border border-blue-500/30' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
+                isActive ? 'bg-primary/15 text-text-main font-medium border border-primary/30' : 'text-text-muted hover:bg-surface-container-high/60 hover:text-on-surface'
               }`}
             >
-              <FileText size={16} className={`shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-500'}`} />
+              <FileText size={16} className={`shrink-0 ${isActive ? 'text-primary' : 'text-text-muted'}`} />
               <span className="truncate">{node.name}</span>
               <button
                 title={t('notes.browser.deleteNote', 'Delete Note')}
                 onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
-                className="ml-auto hidden group-hover:block p-1 hover:bg-red-900/50 rounded text-slate-500 hover:text-red-300"
+                className="ml-auto hidden group-hover:block p-1 hover:bg-error-container/50 rounded text-text-muted hover:text-error"
               >
                 <Trash2 size={13} />
               </button>
@@ -213,11 +213,11 @@ export function NoteBrowser({
         })}
 
         {isCreatingHere && (
-          <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-[#0b0f19] border border-blue-500/50 text-sm mt-0.5">
+          <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-bg-main border border-primary/50 text-sm mt-0.5">
             {creatingState.type === 'folder' ? (
-              <Folder size={16} className="text-blue-400 shrink-0" />
+              <Folder size={16} className="text-primary shrink-0" />
             ) : (
-              <FileText size={16} className="text-slate-400 shrink-0" />
+              <FileText size={16} className="text-text-muted shrink-0" />
             )}
             <input 
               ref={inputRef}
@@ -227,7 +227,7 @@ export function NoteBrowser({
               onChange={(e) => setTempName(e.target.value)}
               onKeyDown={handleKeyDown}
               onBlur={handleSaveNewItem}
-              className="w-full bg-transparent text-slate-100 text-xs focus:outline-none"
+              className="w-full bg-transparent text-on-surface text-xs focus:outline-none"
             />
           </div>
         )}
@@ -236,23 +236,23 @@ export function NoteBrowser({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#111625] border border-slate-800/80 rounded-xl p-3 text-slate-200">
+    <div className="flex flex-col h-full bg-bg-surface border border-outline rounded-xl p-3 text-on-surface">
       <div className="flex flex-col gap-2 mb-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-mono tracking-wider text-slate-400 uppercase">
+          <span className="text-xs font-mono tracking-wider text-text-muted uppercase">
             {t('notes.explorer', 'Explorer')}
           </span>
           <div className="flex items-center gap-1">
             <button 
               onClick={() => startCreating(null, 'folder')}
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center cursor-pointer"
+              className="p-1.5 hover:bg-surface-container-high rounded-lg text-text-muted hover:text-text-main flex items-center cursor-pointer"
               title={t('notes.newFolder', 'New Root Folder')}
             >
               <FolderPlus size={15} />
             </button>
             <button 
               onClick={() => startCreating(null, 'note')}
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white flex items-center cursor-pointer"
+              className="p-1.5 hover:bg-surface-container-high rounded-lg text-text-muted hover:text-text-main flex items-center cursor-pointer"
               title={t('notes.newNote', 'New Root Note')}
             >
               <Plus size={15} />
@@ -261,13 +261,13 @@ export function NoteBrowser({
         </div>
 
         <div className="relative flex items-center">
-          <Search size={14} className="absolute left-2.5 text-slate-500" />
+          <Search size={14} className="absolute left-2.5 text-text-muted" />
           <input 
             type="text"
             placeholder={t('notes.search', 'Search workspace...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0b0f19] border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-slate-700"
+            className="w-full bg-bg-main border border-outline rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-outline"
           />
         </div>
       </div>

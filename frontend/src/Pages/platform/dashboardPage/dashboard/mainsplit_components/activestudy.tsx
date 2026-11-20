@@ -33,7 +33,7 @@ export function Active_study({
     const activeNote = notes.find((n) => n.type === "note") || notes[0];
 
     return (
-        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg shadow-xl">
+        <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline">
             <div className="flex items-center justify-between pb-space-md">
                 <div className="flex items-center gap-space-sm">
                     <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">

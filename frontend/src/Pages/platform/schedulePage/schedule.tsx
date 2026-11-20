@@ -9,7 +9,7 @@ import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
-import { ScheduleAPI, DashboardAPI, type ScheduleItem } from "../../../api/platform/api";
+import { ScheduleAPI, DashboardAPI, type ScheduleItem, type ScheduleImportResult } from "../../../api/platform/api";
 import { applyDynamicStatus } from "./schedule/scheduleUtils";
 
 export function MySchedule() {
@@ -26,6 +26,12 @@ export function MySchedule() {
   const [showItem, setShowItem] = useState<ScheduleItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [importReport, setImportReport] = useState<ScheduleImportResult | null>(null);
+  const [pendingImport, setPendingImport] = useState<{
+    format: 'json' | 'csv';
+    data: unknown;
+  } | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
   const loadRequestId = useRef(0);
 
   const loadItems = async (tag: string) => {
@@ -166,6 +172,85 @@ export function MySchedule() {
     }
   };
 
+  // --- export / import / bulk -------------------------------------------------
+
+  const handleExport = async (format: 'json' | 'csv') => {
+    if (!userTagId) return;
+    try {
+      await ScheduleAPI.exportSchedules(format, userTagId);
+      showToast(t("schedule.toasts.exported", "Export downloaded"));
+    } catch (err) {
+      console.error(err);
+      showToast(t("schedule.toasts.exportFailed", "Export failed"));
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    if (!userTagId) return;
+    setImportBusy(true);
+    try {
+      const isCsv = file.name.toLowerCase().endsWith('.csv');
+      const text = await file.text();
+      const data = isCsv ? text : JSON.parse(text);
+      const format = isCsv ? 'csv' : 'json';
+      // Validate first: nothing is written before the user confirms the report.
+      const report = await ScheduleAPI.importSchedules(
+        { format, data, dryRun: true },
+        userTagId,
+      );
+      setImportReport(report);
+      setPendingImport({ format, data });
+    } catch (err) {
+      console.error(err);
+      setImportReport(null);
+      setPendingImport(null);
+      showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const confirmImport = async () => {
+    if (!pendingImport || !userTagId) return;
+    setImportBusy(true);
+    try {
+      const result = await ScheduleAPI.importSchedules(
+        { ...pendingImport, dryRun: false },
+        userTagId,
+      );
+      setImportReport(result);
+      setPendingImport(null);
+      await loadItems(activeTag);
+      void DashboardAPI.invalidate(userTagId);
+      showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
+    } catch (err) {
+      console.error(err);
+      showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const cancelImport = () => {
+    setImportReport(null);
+    setPendingImport(null);
+  };
+
+  const handleBulkDelete = async (ids: Array<string | number>) => {
+    if (!userTagId) return;
+    if (!confirm(t("schedule.toasts.confirmDeleteSelected", { count: ids.length }))) return;
+    try {
+      const result = await ScheduleAPI.bulkDelete(ids, userTagId);
+      setItems((prev) => prev.filter((item) => !ids.includes(item.id)));
+      showToast(t("schedule.toasts.bulkDeleted", { count: result.deleted }));
+      void DashboardAPI.invalidate(userTagId);
+      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+    } catch (err) {
+      console.error(err);
+      showToast(t("schedule.toasts.failedRemove"));
+    }
+  };
+
   // const handleShowDetail = async (id: string | number) => {
   //   try {
   //     const data = await ScheduleAPI.getAll();
@@ -267,7 +352,7 @@ export function MySchedule() {
     <div className="space-y-space-lg animate-fadeIn pb-12">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 shadow-2xl text-on-surface">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 text-on-surface">
           <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
           <span className="font-label-md text-label-md">{toastMessage}</span>
         </div>
@@ -285,6 +370,105 @@ export function MySchedule() {
         onOpenNewTaskModal={() => setIsModalOpen(true)}
       />
       {loadError && <p role="alert" className="rounded-lg bg-error/10 p-3 text-error">{loadError}</p>}
+
+      {/* Bulk data: export, validated import, bulk delete */}
+      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-space-lg backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
+              {t("schedule.dataTitle", "Import / export")}
+            </h2>
+            <p className="font-body-sm text-body-sm text-text-muted">
+              {t("schedule.dataSubtitle", "Move your schedule as JSON or CSV. Imports are validated before anything is written.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleExport('csv')}
+              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">download</span>
+              {t("schedule.exportCsv", "Export CSV")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExport('json')}
+              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">download</span>
+              {t("schedule.exportJson", "Export JSON")}
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90">
+              <span className="material-symbols-outlined text-sm">upload</span>
+              {importBusy ? t("schedule.importing", "Checking…") : t("schedule.import", "Import file")}
+              <input
+                type="file"
+                accept=".csv,.json,text/csv,application/json"
+                className="hidden"
+                disabled={importBusy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void handleImportFile(file);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        {importReport && (
+          <div className="space-y-3 rounded-lg border border-outline bg-surface-container-high/40 p-3">
+            <div className="flex flex-wrap gap-4 text-xs text-text-muted">
+              <span>{t("schedule.rows", "Rows")}: <strong className="text-text-main">{importReport.total}</strong></span>
+              <span>{t("schedule.valid", "Valid")}: <strong className="text-text-main">{importReport.valid ?? importReport.created ?? 0}</strong></span>
+              <span>{t("schedule.duplicates", "Duplicates skipped")}: <strong className="text-text-main">{importReport.duplicates}</strong></span>
+              <span>{t("schedule.errors", "Errors")}: <strong className={importReport.errors.length ? 'text-error' : 'text-text-main'}>{importReport.errors.length}</strong></span>
+            </div>
+
+            {importReport.errors.length > 0 && (
+              <ul className="max-h-40 space-y-1 overflow-auto text-xs text-error">
+                {importReport.errors.map((error, index) => (
+                  <li key={`${error.row}-${error.field}-${index}`}>
+                    {t("schedule.row", "Row")} {error.row} · {error.field}: {error.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {importReport.preview && importReport.preview.length > 0 && (
+              <ul className="space-y-1 text-xs text-text-muted">
+                {importReport.preview.map((row, index) => (
+                  <li key={`${row.name}-${index}`}>
+                    {row.date} {row.startTime} · {row.name} ({row.duration} min)
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {pendingImport && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void confirmImport()}
+                  disabled={importBusy}
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm">check</span>
+                  {t("schedule.confirmImport", "Import valid rows")}
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelImport}
+                  className="rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer"
+                >
+                  {t("common.cancel", "Cancel")}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Calendar View Mode */}
       {viewMode === "week" && (
@@ -319,6 +503,7 @@ export function MySchedule() {
         onEditItem={(item) => setEditingItem(item)}
         onShowDetail={(item) => setShowItem(item)}
         onOpenNewTaskModal={() => setIsModalOpen(true)}
+        onBulkDelete={(ids) => void handleBulkDelete(ids)}
       />
 
       {/* New Event Modal */}

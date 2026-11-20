@@ -33,16 +33,28 @@ export class MailService implements OnModuleInit {
       return;
     }
 
+    const user = this.config.get<string>('SMTP_USER')?.trim();
+    const pass = this.config.get<string>('SMTP_PASS') ?? '';
+    const secure = this.config.get<string>('SMTP_SECURE') === 'true';
+    const requireTls =
+      !secure && this.config.get<string>('SMTP_REQUIRE_TLS') === 'true';
+
     this.transporter = createTransport({
       host,
       port,
-      // for now its not proxying over nginx mailpit accept mail without auth and TLS 
-      secure: false,
+      // 465 uses implicit TLS; 587/1025 start in plaintext and optionally
+      // upgrade with STARTTLS. Mailpit accepts both without credentials, while
+      // a remote relay (Gmail, Brevo, etc.) needs the credentials below.
+      secure,
+      requireTLS: requireTls,
+      ...(user ? { auth: { user, pass } } : {}),
       connectionTimeout: 5_000,
       greetingTimeout: 5_000,
       socketTimeout: 10_000,
     });
-    this.logger.log(`mail transport ready (smtp://${host}:${port})`);
+    this.logger.log(
+      `mail transport ready (smtp://${host}:${port}, secure=${secure}, auth=${Boolean(user)})`,
+    );
   }
 
   get enabled(): boolean {

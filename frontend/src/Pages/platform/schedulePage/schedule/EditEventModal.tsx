@@ -169,8 +169,8 @@ export function EditEventModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-2xl bg-surface-container-high border border-white/10 p-6 shadow-2xl">
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+      <div className="relative w-full max-w-lg rounded-2xl bg-surface-container-high border border-outline p-6">
+        <div className="flex items-center justify-between pb-4 border-b border-outline">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-secondary text-2xl">edit_note</span>
             <h2 className="font-headline-md text-headline-md text-text-main">{t("schedule.editEventModal.title")}</h2>
@@ -195,7 +195,7 @@ export function EditEventModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t("schedule.newEventModal.eventTitlePlaceholder")}
-              className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
+              className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
             />
           </div>
 
@@ -208,7 +208,7 @@ export function EditEventModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t("schedule.newEventModal.descPlaceholder")}
-              className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
+              className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-md text-body-md"
             />
           </div>
 
@@ -237,7 +237,7 @@ export function EditEventModal({
                 className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
                   dateError
                     ? "border-error/60 focus:border-error focus:ring-error/30"
-                    : "border-white/10 focus:border-primary"
+                    : "border-outline focus:border-primary"
                 }`}
               />
               {dateError && (
@@ -272,7 +272,7 @@ export function EditEventModal({
                 className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
                   timeError || conflict
                     ? "border-error/60 focus:border-error focus:ring-error/30"
-                    : "border-white/10 focus:border-primary"
+                    : "border-outline focus:border-primary"
                 }`}
               />
               {timeError && (
@@ -290,7 +290,7 @@ export function EditEventModal({
                 value={duration}
                 onChange={(e) => { setDuration(e.target.value); setConflict(null); }}
                 placeholder={t("schedule.newEventModal.durationPlaceholder")}
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary outline-none font-code-sm text-code-sm"
               />
             </div>
           </div>
@@ -309,7 +309,7 @@ export function EditEventModal({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 border border-white/10">
+              <div className="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 border border-outline">
                 <span className="font-code-sm text-code-sm text-text-muted">
                   {t("schedule.newEventModal.nextAvailable")}&nbsp;
                   <span className="text-secondary font-bold">{conflict.nextAvailableTime}</span>
@@ -334,7 +334,7 @@ export function EditEventModal({
               <select
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-body-md text-body-md"
+                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary outline-none font-body-md text-body-md"
               >
                 <option value="rust">#rust</option>
                 <option value="distributed-systems">#distributed-systems</option>
@@ -350,7 +350,7 @@ export function EditEventModal({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-body-md text-body-md"
+                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary outline-none font-body-md text-body-md"
               >
                 <option value="upcoming">{t("schedule.upcoming")}</option>
                 <option value="now">{t("schedule.inProgress")}</option>
@@ -359,7 +359,7 @@ export function EditEventModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline">
             <button
               type="button"
               onClick={onClose}
@@ -370,7 +370,7 @@ export function EditEventModal({
             <button
               disabled={isSubmitting || !!conflict || !!timeError || !!dateError}
               type="submit"
-              className={`flex items-center gap-2 px-5 py-2 rounded-lg font-semibold transition-all shadow-md active:scale-95 disabled:opacity-50 ${
+              className={`flex items-center gap-2 px-5 py-2 rounded-lg font-semibold transition-all border border-outline active:scale-95 disabled:opacity-50 ${
                 conflict || timeError || dateError
                   ? "bg-surface-container text-text-muted cursor-not-allowed"
                   : "bg-secondary text-on-secondary hover:bg-secondary/90 cursor-pointer"

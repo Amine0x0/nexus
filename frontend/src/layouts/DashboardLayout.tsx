@@ -6,19 +6,27 @@ import { MySidebare } from '../Pages/platform/navigation/sidebare';
 import { AiCopilot } from '../Pages/study/notesPage/components/AiCopilot';
 import type { FileNode } from '../Pages/study/notesPage/components/NoteBrowser';
 import { getNotes } from '../api/study/NotesApi';
+import { SettingsAPI } from '../api/platform/api';
 import { useAuth } from '../context/auth/AuthContext';
+import { useSessionExpiry } from '../components/session/useSessionExpiry';
+import { SessionExpiryModal } from '../components/session/SessionExpiryModal';
+import { applyTheme, getStoredTheme } from '../theme';
 
 export function DashboardLayout() {
   const { t } = useTranslation();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const { user } = useAuth();
+  // Shared by every protected page: counts down to the session deadline and
+  // warns before it lapses. One instance here covers all child routes.
+  const { isWarning, secondsLeft, staySignedIn } = useSessionExpiry();
   const [userNotes, setUserNotes] = useState<FileNode[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
   const pathname = useLocation().pathname;
   const isNotesPage = pathname === '/notes';
+  const isLiveRoomsPage = ['/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
   const [isNotesCopilotOpen, setIsNotesCopilotOpen] = useState(true);
   const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
 
@@ -26,6 +34,23 @@ export function DashboardLayout() {
   useEffect(() => {
     setIsMobileSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!isLiveRoomsPage || getStoredTheme()) return;
+
+    let active = true;
+    void SettingsAPI.get(user?.userTagId)
+      .then(({ settings }) => {
+        if (active && settings?.theme) applyTheme(settings.theme);
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load theme settings:', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isLiveRoomsPage, user?.userTagId]);
 
   useEffect(() => {
     if (!user?.userTagId) {
@@ -108,6 +133,7 @@ export function DashboardLayout() {
           >
             <Outlet context={{
               isNotesCopilotOpen,
+              onToggleNotesCopilot: () => setIsNotesCopilotOpen((prev) => !prev),
               onCloseNotesCopilot: () => setIsNotesCopilotOpen(false),
             }} />
           </div>
@@ -116,11 +142,12 @@ export function DashboardLayout() {
       {!isNotesPage && isCopilotOpen && (
         <section
           aria-label={t('notes.copilot.chatAria', 'Copilot chat')}
-          className="fixed bottom-4 right-4 rtl:right-auto rtl:left-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden shadow-2xl"
+          className="fixed bottom-4 right-4 rtl:right-auto rtl:left-4 z-50 h-[min(500px,calc(100dvh-6rem))] w-[min(360px,calc(100vw-2rem))] overflow-hidden border border-outline"
           id="floating-copilot"
           role="dialog"
         >
           <AiCopilot
+            userTagId={user?.userTagId}
             activeNoteId="Global"
             notes={userNotes.filter((note) => note.type === 'note')}
             notesLoading={notesLoading}
@@ -132,6 +159,12 @@ export function DashboardLayout() {
           />
         </section>
       )}
+
+      <SessionExpiryModal
+        isOpen={isWarning}
+        secondsLeft={secondsLeft}
+        onStaySignedIn={staySignedIn}
+      />
     </>
   );
 }

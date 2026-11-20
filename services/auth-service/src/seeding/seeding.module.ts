@@ -10,6 +10,6 @@ import { SeedWorker } from './seed-worker.service.js';
  */
 @Module({
   providers: [SeedClient, SeedEventsService, SeedWorker],
-  exports: [SeedEventsService],
+  exports: [SeedEventsService, SeedClient],
 })
 export class SeedingModule {}

@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { randomUUID } from 'crypto';
 import { Kafka, logLevel, Partitioners } from 'kafkajs';
 import { TOPICS } from './config';
+import { promises } from 'dns';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,18 +35,24 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private readonly consumer = this.kafka.consumer({
     groupId: `gateway-${randomUUID()}`,
   });
-  private readonly handlers = new Map<string, (value: any) => void>();
+  private readonly handlers = new Map<string, (value: any) => void | Promise<void>>();
 
-  on(topic: string, fn: (value: any) => void) {
+  on(topic: string, fn: (value: any) => void | Promise<void>) {
     this.handlers.set(topic, fn);
   }
 
-  async publish(topic: string, key: string, value: unknown) {
-    await this.producer.send({
-      topic,
-      messages: [{ key, value: JSON.stringify(value) }],
-    });
-  }
+  async publish(topic: string, key: string, value: unknown) {  
+      try {  
+          await this.producer.send({  
+              topic,  
+              messages: [{ key, value: JSON.stringify(value) }],  
+          });  
+          return true;  
+      } catch (e) {  
+          this.log.warn(`publish ${topic} failed: ${(e as Error).message}`);  
+          return false;  
+      }  
+  }  
 
   async onModuleInit() {
     const topics = Object.values(TOPICS);
@@ -57,9 +64,10 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
     );
     await this.consumer.run({
       eachMessage: async ({ topic, message }) => {
-        if (!message.value) return;
+        if (!message.value)
+          return;
         try {
-          this.handlers.get(topic)?.(JSON.parse(message.value.toString()));
+          await this.handlers.get(topic)?.(JSON.parse(message.value.toString()));
         } catch (e) {
           this.log.error(`${topic}: ${(e as Error).message}`);
         }

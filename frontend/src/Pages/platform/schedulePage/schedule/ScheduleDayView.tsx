@@ -43,8 +43,8 @@ export function ScheduleDayView({
   const activeCount = dayItems.filter((i) => i.status === "now").length;
 
   return (
-    <div className="rounded-xl bg-surface-container-low border border-white/5 p-6 shadow-xl space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-white/10">
+    <div className="rounded-xl bg-surface-container-low border border-outline p-6 space-y-6">
+      <div className="flex items-center justify-between pb-4 border-b border-outline">
         <div>
           <h3 className="font-headline-md text-headline-md text-text-main capitalize">
             {t("schedule.dailyAgenda")} • {formattedDay}
@@ -99,7 +99,7 @@ export function ScheduleDayView({
                           ? "bg-primary-container/15 border-primary/40 ring-1 ring-primary/30"
                           : matchedItem.status === "finished"
                           ? "bg-surface-container border-secondary/20 opacity-80"
-                          : "bg-surface-container/70 border-white/10"
+                          : "bg-surface-container/70 border-outline"
                       }`}
                     >
                       <div>
@@ -165,7 +165,7 @@ export function ScheduleDayView({
                     </div>
                   ))
                 ) : (
-                  <div className="h-9 border-b border-dashed border-white/5 flex items-center">
+                  <div className="h-9 border-b border-dashed border-outline flex items-center">
                     <span className="text-text-muted/20 text-xs font-code-sm">{t("schedule.availableBlock")}</span>
                   </div>
                 )}

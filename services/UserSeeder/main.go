@@ -33,6 +33,13 @@ type UserPayload struct {
 	AvatarURL *string `json:"avatarUrl"`
 }
 
+type AdminUser struct {
+	UserTagID string `json:"userTagId"`
+	Username  string `json:"username"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+}
+
 type patchBody struct {
 	UserTagID string         `json:"userTagId"`
 	Fields    map[string]any `json:"fields"`
@@ -752,7 +759,24 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 		var results []fiber.Map
 		var total int64
 
+		var removedFiles []string
+
 		err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			// Content rows that carry no user_tag_id (study) or that other users
+			// still reference through a RESTRICT foreign key (chat) must go first.
+			if !dryRun {
+				// Only schemas in the caller's scope are cleaned, exactly like the
+				// generic per-table deletes below.
+				wanted := make(map[string]bool, len(tables))
+				for _, t := range tables {
+					wanted[t.schema] = true
+				}
+				var cleanupErr error
+				removedFiles, cleanupErr = cleanupUserContent(ctx, tx, id, wanted)
+				if cleanupErr != nil {
+					return cleanupErr
+				}
+			}
 			for _, t := range tables {
 				var n int64
 				if dryRun {
@@ -780,13 +804,126 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 		if err != nil {
 			return respondError(c, err)
 		}
+
+		// The rows are committed; the blobs are removed best-effort so a missing or
+		// read-only upload volume cannot make the deletion fail.
+		for _, path := range removedFiles {
+			if path == "" {
+				continue
+			}
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				log.Printf("cleanup: could not remove %s: %v", path, err)
+			}
+		}
+
 		return c.JSON(fiber.Map{
-			"status": "success",
-			"code":   action,
-			"dryRun": dryRun,
-			"total":  total,
-			"tables": results,
+			"status":       "success",
+			"code":         action,
+			"dryRun":       dryRun,
+			"total":        total,
+			"removedFiles": len(removedFiles),
+			"tables":       results,
 		})
+	}
+}
+
+// cleanupUserContent removes the rows a user owns that cannot be reached by the
+// generic `DELETE ... WHERE user_tag_id` loop: chat rows are linked to the user
+// by author_id/owner_id/created_by_id (RESTRICT foreign keys) and study rows
+// store the raw tag in "userId" with no foreign key at all.
+//
+// It runs inside the deleteHandler transaction, before the user rows are
+// removed, and returns the stored attachment paths so the caller can unlink the
+// blobs after the commit. Calling it twice is safe: every statement is a plain
+// DELETE that simply matches nothing the second time.
+func cleanupUserContent(ctx context.Context, tx pgx.Tx, userTagID string, schemas map[string]bool) ([]string, error) {
+	var paths []string
+
+	if schemas["chat"] {
+		// Collect the blobs first; the rows are gone after the deletes below.
+		rows, err := tx.Query(ctx, `
+			SELECT f.path FROM chat.file f
+			JOIN chat.message m ON m.message_id = f.message_id
+			WHERE m.author_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`, userTagID)
+		if err != nil {
+			return nil, fmt.Errorf("cleanup chat files: %w", err)
+		}
+		for rows.Next() {
+			var path string
+			if err := rows.Scan(&path); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("cleanup chat files: %w", err)
+			}
+			paths = append(paths, path)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("cleanup chat files: %w", err)
+		}
+
+		// Order matters: reactions, attachments and memberships reference the
+		// message/user rows; owned collectives cascade their channels and roles.
+		statements := []string{
+			`DELETE FROM chat.reaction WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.file WHERE message_id IN (SELECT message_id FROM chat.message WHERE author_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)))`,
+			`DELETE FROM chat.message WHERE author_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.direct_channel_member WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.member WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.friend_request WHERE from_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)) OR to_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.friendship WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)) OR friend_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.block WHERE blocker_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)) OR blocked_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.guild_ban WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)) OR banned_by_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.invite WHERE created_by_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+			`DELETE FROM chat.guild WHERE owner_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
+		}
+		for _, q := range statements {
+			if _, err := tx.Exec(ctx, q, userTagID); err != nil {
+				return nil, fmt.Errorf("cleanup chat: %w", err)
+			}
+		}
+	}
+
+	if schemas["study"] {
+		statements := []string{
+			`DELETE FROM study."NoteLink" WHERE "sourceNoteId" IN (SELECT id FROM study."Note" WHERE "userId" IN ($1, '@' || $1)) OR "targetNoteId" IN (SELECT id FROM study."Note" WHERE "userId" IN ($1, '@' || $1))`,
+			`DELETE FROM study."Note" WHERE "userId" IN ($1, '@' || $1)`,
+			`DELETE FROM study."Folder" WHERE "userId" IN ($1, '@' || $1)`,
+			`DELETE FROM study."Roadmap" WHERE "userId" IN ($1, '@' || $1)`,
+		}
+		for _, q := range statements {
+			if _, err := tx.Exec(ctx, q, userTagID); err != nil {
+				return nil, fmt.Errorf("cleanup study: %w", err)
+			}
+		}
+	}
+
+	return paths, nil
+}
+
+func listUsersHandler(pool *pgxpool.Pool) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		rows, err := pool.Query(c.UserContext(), `
+			SELECT user_tag_id, username, email, role::text
+			FROM auth.users
+			ORDER BY username
+		`)
+		if err != nil {
+			return respondError(c, err)
+		}
+		defer rows.Close()
+
+		users := make([]AdminUser, 0)
+		for rows.Next() {
+			var user AdminUser
+			if err := rows.Scan(&user.UserTagID, &user.Username, &user.Email, &user.Role); err != nil {
+				return respondError(c, err)
+			}
+			users = append(users, user)
+		}
+		if err := rows.Err(); err != nil {
+			return respondError(c, err)
+		}
+		return c.JSON(fiber.Map{"status": "success", "users": users})
 	}
 }
 
@@ -894,7 +1031,7 @@ SELECT jsonb_build_object(
           'name', n.name,
           'type', 'note',
           'parentId', n."parentId",
-          'content', left(n.content, 120),
+          'content', CASE WHEN $2::boolean THEN n.content ELSE left(n.content, 120) END,
           'createdAt', n."createdAt",
           'updatedAt', n."updatedAt"
         ) AS node
@@ -1016,7 +1153,7 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 		defer cancel()
 
 		var raw []byte
-		if err := pool.QueryRow(ctx, dashboardQuery, userTagID).Scan(&raw); err != nil {
+		if err := pool.QueryRow(ctx, dashboardQuery, userTagID, false).Scan(&raw); err != nil {
 			return respondError(c, fmt.Errorf("load dashboard: %w", err))
 		}
 		var snapshot dashboardSnapshot
@@ -1073,6 +1210,121 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 				"roomsCount":     snapshot.RoomsCount,
 			},
 			Cached: false,
+		})
+	}
+}
+
+// ---------- export ----------
+
+// exportHandler returns the full, untruncated workspace of one user so the
+// auth-service can merge it into the GDPR export. It shares dashboardQuery with
+// the dashboard, switching its note field from a 120-character preview to the
+// complete content with the boolean bind parameter.
+func exportHandler(pool *pgxpool.Pool) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		userTagID := strings.TrimSpace(c.Query("userTagId"))
+		if userTagID == "" {
+			return respondError(c, apiErr(fiber.StatusBadRequest, "invalid_request", "userTagId is required"))
+		}
+
+		ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+		defer cancel()
+
+		var raw []byte
+		if err := pool.QueryRow(ctx, dashboardQuery, userTagID, true).Scan(&raw); err != nil {
+			return respondError(c, fmt.Errorf("load export: %w", err))
+		}
+		var snapshot dashboardSnapshot
+		if err := json.Unmarshal(raw, &snapshot); err != nil {
+			return respondError(c, fmt.Errorf("decode export: %w", err))
+		}
+		if snapshot.Profile == nil {
+			snapshot.Profile = map[string]any{}
+		}
+		if snapshot.Schedules == nil {
+			snapshot.Schedules = []map[string]any{}
+		}
+		if snapshot.Notes == nil {
+			snapshot.Notes = []map[string]any{}
+		}
+		if snapshot.Peers == nil {
+			snapshot.Peers = []map[string]any{}
+		}
+
+		var roadmaps []any
+		var messageRows []byte
+		var settingsRow []byte
+
+		if err := pool.QueryRow(ctx, `
+			SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY r."createdAt"), '[]'::jsonb)
+			FROM study."Roadmap" r
+			WHERE r."userId" IN ($1, '@' || $1)`, userTagID).Scan(&raw); err != nil {
+			return respondError(c, fmt.Errorf("export roadmaps: %w", err))
+		}
+		if err := json.Unmarshal(raw, &roadmaps); err != nil {
+			return respondError(c, fmt.Errorf("decode roadmaps: %w", err))
+		}
+		if roadmaps == nil {
+			roadmaps = []any{}
+		}
+
+		if err := pool.QueryRow(ctx, `
+			SELECT COALESCE(jsonb_agg(jsonb_build_object(
+				'id', m.message_id,
+				'channelId', COALESCE(m.channel_id, m.dm_channel_id),
+				'content', m.content,
+				'createdAt', m.created_at,
+				'editedAt', m.edited_at
+			) ORDER BY m.created_at), '[]'::jsonb)
+			FROM (
+				SELECT msg.* FROM chat.message msg
+				JOIN chat."user" u ON u.user_id = msg.author_id
+				WHERE u.user_tag_id IN ($1, '@' || $1)
+				ORDER BY msg.created_at
+				LIMIT 2000
+			) m`, userTagID).Scan(&messageRows); err != nil {
+			return respondError(c, fmt.Errorf("export messages: %w", err))
+		}
+		var messages []any
+		if err := json.Unmarshal(messageRows, &messages); err != nil {
+			return respondError(c, fmt.Errorf("decode messages: %w", err))
+		}
+		if messages == nil {
+			messages = []any{}
+		}
+
+		if err := pool.QueryRow(ctx, `
+			SELECT COALESCE((
+				SELECT to_jsonb(s) FROM settings.settings s
+				JOIN settings.users u ON u.id = s.user_id
+				WHERE u.user_tag_id IN ($1, '@' || $1)
+			), '{}'::jsonb)`, userTagID).Scan(&settingsRow); err != nil {
+			return respondError(c, fmt.Errorf("export settings: %w", err))
+		}
+		var settings map[string]any
+		if err := json.Unmarshal(settingsRow, &settings); err != nil {
+			return respondError(c, fmt.Errorf("decode settings: %w", err))
+		}
+		if settings == nil {
+			settings = map[string]any{}
+		}
+
+		return c.JSON(fiber.Map{
+			"generatedAt": time.Now().UTC(),
+			"profile":     snapshot.Profile,
+			"schedules":   snapshot.Schedules,
+			"notes":       snapshot.Notes,
+			"roadmaps":    roadmaps,
+			"peers":       snapshot.Peers,
+			"messages":    messages,
+			"settings":    settings,
+			"metrics": fiber.Map{
+				"totalSchedules": len(snapshot.Schedules),
+				"totalNotes":     len(snapshot.Notes),
+				"totalRoadmaps":  len(roadmaps),
+				"totalMessages":  len(messages),
+				"messagesCapped": len(messages) >= 2000,
+			},
 		})
 	}
 }
@@ -1136,7 +1388,9 @@ func main() {
 	app.Post("/seed", user, seedHandler(dbPool))
 	app.Get("/user", user, readHandler(dbPool))
 	app.Get("/dashboard", user, dashboardHandler(dbPool))
+	app.Get("/export", user, exportHandler(dbPool))
 	app.Patch("/user", user, patchHandler(dbPool))
+	app.Get("/users", admin, listUsersHandler(dbPool))
 	app.Delete("/user", admin, deleteHandler(dbPool))
 
 	port := strings.TrimSpace(os.Getenv("SEEDER_PORT"))

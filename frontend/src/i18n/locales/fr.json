@@ -218,11 +218,11 @@
     },
     "appearance": {
       "title": "Apparence & Thème",
-      "subtitle": "Personnalisez le thème de l'interface, les couleurs et la densité d'affichage",
+      "subtitle": "Choisissez un thème clair ou sombre",
       "dark": "Mode sombre",
-      "darkDesc": "Glassmorphisme à contraste élevé",
+      "darkDesc": "Surfaces charbon douces et contraste neutre",
       "light": "Mode clair",
-      "lightDesc": "Interface lumineuse et épurée"
+      "lightDesc": "Une interface blanche et claire"
     },
     "languageRegion": "Langue & Région",
     "languageDesc": "Sélectionnez votre langue d'affichage préférée pour l'interface",
@@ -418,6 +418,7 @@
       "default": "Échec de l'authentification. Veuillez réessayer.",
       "oauth_failed": "La connexion OAuth a échoué. Réessayez.",
       "oauth_conflict": "Cette adresse e-mail est déjà associée à une autre méthode de connexion. Utilisez cette méthode.",
+      "account_blocked": "Ce compte a été supprimé et ne peut pas être recréé. Contactez un administrateur si vous pensez qu'il s'agit d'une erreur.",
       "signInFailed": "La connexion a échoué. Réessayez.",
       "networkError": "Une erreur réseau inattendue est survenue.",
       "regFailed": "L’inscription a échoué. Réessayez."

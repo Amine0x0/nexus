@@ -22,6 +22,12 @@ import { ConfigService } from '@nestjs/config';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
+import { RedisService } from '../redis/redis.service.js';
+import { AccountBlacklistService } from './account-blacklist.service.js';
+import {
+  profileCacheKey,
+  sessionCacheKey,
+} from '../redis/cache-keys.js';
 import {
   isUniqueViolation,
   uniqueViolationFields,
@@ -29,10 +35,18 @@ import {
 
 const newTag = () => nanoid();
 
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+// Session lifetime: 2 hours. The browser cookie maxAge follows the same value.
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const sessionTtlMs = (): number => SESSION_TTL_MS;
 const TWO_FACTOR_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const EXPIRED_CHALLENGE_SWEEP_MS = 60 * 60 * 1000;
 const OAUTH_USERNAME_ATTEMPTS = 4;
+
+// Cache lifetimes. Sessions are short-lived (5 min) so a revoked session stops
+// working quickly even if an invalidation is missed; profiles are shorter still
+// because the frontend polls /verify and any user-row write clears them.
+const SESSION_CACHE_TTL_S = 300;
+const PROFILE_CACHE_TTL_S = 30;
 
 const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -49,6 +63,11 @@ const EMAIL_DOMAIN_MESSAGE =
   'This email domain cannot receive mail. Please use a different address.';
 const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
+// Shown when the address (or username) belongs to an account that was deleted.
+// Deletion is permanent by policy, so this is an explicit refusal, not the
+// enumeration-safe generic message.
+const ACCOUNT_BLOCKED_MESSAGE =
+  'This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (
@@ -71,6 +90,8 @@ export class AuthService implements OnModuleInit {
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly redis: RedisService,
+    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   async onModuleInit() {
@@ -140,8 +161,8 @@ export class AuthService implements OnModuleInit {
     email: string;
     role: string;
     avatarUrl: string | null;
-    emailVerifiedAt?: Date | null;
     passwordHash?: string | null;
+    emailVerifiedAt?: Date | null;
     twoFactor?: { isEnabled: boolean } | null;
   }) {
     return {
@@ -150,6 +171,9 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       role: user.role,
       avatarUrl: user.avatarUrl,
+      // The GDPR/2FA dialogs use this to decide whether to ask for a password.
+      // Without it the UI assumes every account has one and an OAuth-only
+      // account can never submit the deletion/setup form.
       hasPassword: Boolean(user.passwordHash),
       // Exposed so the frontend can render a real "verified" state instead of
       // assuming it (the settings page used to hardcode a fake badge).
@@ -166,16 +190,17 @@ export class AuthService implements OnModuleInit {
     db: Prisma.TransactionClient = this.prisma,
   ) {
     const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + sessionTtlMs());
     await db.session.create({
       data: {
         userId,
         tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt,
         ipAddress: meta.ip ?? null,
         userAgent: meta.userAgent ?? null,
       },
     });
-    return token;
+    return { token, expiresAt };
   }
 
   private async createTwoFactorChallenge(userId: number) {
@@ -219,6 +244,22 @@ export class AuthService implements OnModuleInit {
   }
 
   async validateSession(token: string) {
+    const cacheKey = sessionCacheKey(token);
+
+    // Fast path: a hit means we skip the session join entirely. Keyed by the
+    // token hash so the raw cookie value never lands in Redis.
+    const cached = await this.redis.getJson<{
+      sub: number;
+      email: string;
+      role: string;
+      sessionId: number;
+      userTag: string;
+      expiresAt: number;
+    }>(cacheKey);
+    // Entries written before `userTag`/`expiresAt` were added lack them. Fall
+    // back to the DB once, then replace them with the complete identity.
+    if (cached?.userTag && cached.expiresAt) return cached;
+
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
       include: { user: true },
@@ -233,22 +274,60 @@ export class AuthService implements OnModuleInit {
     }
 
     const { user } = session;
-    return {
+    const result = {
       sub: user.userId,
       email: user.email,
       role: user.role,
       sessionId: session.id,
+      userTag: user.userTagId,
+      // Absolute deadline of the DB session. The frontend counts down to this
+      // and warns the user before it lapses, so it must travel with the session.
+      expiresAt: session.expiresAt.getTime(),
     };
+
+    // Never let the cached copy outlive the DB session: cap the TTL to the time
+    // the session has left, so a session expiring in 10s is cached for 10s, not
+    // the full 5 minutes.
+    const remainingS = Math.ceil(
+      (session.expiresAt.getTime() - Date.now()) / 1000,
+    );
+    const ttl = Math.max(1, Math.min(SESSION_CACHE_TTL_S, remainingS));
+    await this.redis.setJson(cacheKey, result, ttl);
+    return result;
   }
 
   async signout(token?: string) {
     if (!token) return;
+    await this.redis.del(sessionCacheKey(token));
     await this.prisma.session.deleteMany({
       where: { tokenHash: hashToken(token) },
     });
   }
 
+  // Extend a still-valid session by rotating its token: the old row + cache entry
+  // are dropped and a fresh one is minted with a full TTL. Rotation (vs bumping
+  // `expiresAt` in place) keeps the token's lifetime bounded and reuses the exact
+  // create path, so no new invalidation surface is introduced. Returns null if the
+  // presented token is already invalid/expired, so the caller can answer 401.
+  async rotateSession(token: string, meta: SessionMeta = {}) {
+    const current = await this.validateSession(token);
+    if (!current) return null;
+
+    await this.signout(token);
+
+    const session = await this.createSession(current.sub, meta);
+    return { token: session.token, expiresAt: session.expiresAt, user: current };
+  }
+
   async signup(dto: SignUpDto) {
+    // Permanent account blacklist: an account that was deleted (GDPR
+    // self-service) must never be recreated with the same address or username.
+    // Checked first because it is a cheap indexed lookup and no other work is
+    // useful once it matches.
+    if (await this.blacklist.isBlocked(dto.email, dto.username)) {
+      throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
+    }
+
     // Cheap domain filter. Rejects a domain that clearly cannot receive mail
     // (e.g. notvaliddomain.com) before we write anything. A DNS timeout is not a
     // rejection, so a flaky resolver never blocks a real user.
@@ -383,9 +462,12 @@ export class AuthService implements OnModuleInit {
       };
     }
 
+    const session = await this.createSession(user.userId, meta);
+
     return {
       message: 'User logged in successfully',
-      session_token: await this.createSession(user.userId, meta),
+      session_token: session.token,
+      session_expires_at: session.expiresAt,
       user: this.publicUser(user),
     };
   }
@@ -426,14 +508,24 @@ export class AuthService implements OnModuleInit {
     });
     if (!user) throw expired();
 
+    const session = await this.createSession(user.userId, meta);
+
     return {
       message: '2FA verification successful. Logged in!',
-      session_token: await this.createSession(user.userId, meta),
+      session_token: session.token,
+      session_expires_at: session.expiresAt,
       user: this.publicUser(user),
     };
   }
 
   async getDataProfile(userId: number) {
+    const cacheKey = profileCacheKey(userId);
+
+    const cached = await this.redis.getJson<{
+      user: ReturnType<AuthService['publicUser']>;
+    }>(cacheKey);
+    if (cached) return cached;
+
     const user = await this.prisma.user.findUnique({
       where: { userId },
       include: { twoFactor: true },
@@ -441,7 +533,9 @@ export class AuthService implements OnModuleInit {
     if (!user) {
       throw new UnauthorizedException('Invalid user');
     }
-    return { user: this.publicUser(user) };
+    const result = { user: this.publicUser(user) };
+    await this.redis.setJson(cacheKey, result, PROFILE_CACHE_TTL_S);
+    return result;
   }
 
   async requestEmailChange(userId: number, newEmail: string) {
@@ -477,6 +571,12 @@ export class AuthService implements OnModuleInit {
         throw new ConflictException(OAUTH_EMAIL_CONFLICT_MESSAGE);
       }
 
+      // A deleted account cannot come back through a provider either; the
+      // password signup path enforces the same rule.
+      if (await this.blacklist.isBlocked(email)) {
+        throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
+      }
+
       user = await this.createOAuthUser({
         ...profile,
         email,
@@ -491,6 +591,7 @@ export class AuthService implements OnModuleInit {
         email: existing.email,
         role: existing.role,
         avatarUrl: existing.avatarUrl,
+        emailVerifiedAt: existing.emailVerifiedAt,
       };
       user = await this.prisma.$transaction(async (tx) => {
         const updated = await tx.user.update({
@@ -517,6 +618,17 @@ export class AuthService implements OnModuleInit {
         });
         return updated;
       });
+
+      // The cached profile payload carries `avatarUrl` and `emailVerified`, so a
+      // provider-side avatar change (or an unverified account promoted by a
+      // verified provider email) must drop the stale copy, or `/verify` would
+      // serve the old values for up to PROFILE_CACHE_TTL_S.
+      if (
+        user.avatarUrl !== previous.avatarUrl ||
+        (Boolean(user.emailVerifiedAt) && !previous.emailVerifiedAt)
+      ) {
+        await this.redis.del(profileCacheKey(user.userId));
+      }
     }
 
     if (user.twoFactor?.isEnabled) {
@@ -527,10 +639,13 @@ export class AuthService implements OnModuleInit {
       };
     }
 
+    const session = await this.createSession(user.userId, meta);
+
     return {
       isTwoFactorRequired: false as const,
       message: 'User logged in successfully',
-      session_token: await this.createSession(user.userId, meta),
+      session_token: session.token,
+      session_expires_at: session.expiresAt,
     };
   }
 

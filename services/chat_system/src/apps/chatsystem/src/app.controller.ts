@@ -17,6 +17,23 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ChatService } from './chat.service';
 import { UserTag } from './user-tag.decorator';
+import {
+  CodeParam,
+  CreateCollectiveDto,
+  CreateMessageDto,
+  CreateRoomDto,
+  EditMessageDto,
+  FriendRequestDto,
+  IdParam,
+  MemberParams,
+  MessagesQueryDto,
+  PartnerParam,
+  PresenceDto,
+  ReactionDto,
+  UpdateCollectiveDto,
+  UpdateUserDto,
+  UserIdParam,
+} from './dto/collectives.dto';
 
 @Controller('api')
 export class AppController {
@@ -24,6 +41,7 @@ export class AppController {
 
   @Get('me')
   me(@UserTag() tag: string) { return this.chat.getMe(tag); }
+
   // ---- users ----
   @Get('users')
   users(@UserTag() tag: string) {
@@ -31,18 +49,18 @@ export class AppController {
   }
 
   @Get('users/:id')
-  user(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.getUser(id, tag);
+  user(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.getUser(p.id, tag);
   }
 
   @Patch('users/:id')
-  updateUser(@Param('id') id: string, @UserTag() tag: string, @Body() body: any) {
-    return this.chat.updateUser(id, tag, body);
+  updateUser(@Param() p: IdParam, @UserTag() tag: string, @Body() body: UpdateUserDto) {
+    return this.chat.updateUser(p.id, tag, body);
   }
 
   // ---- presence ----
   @Patch('users/me/presence')
-  presence(@UserTag() tag: string, @Body() body: { status: string }) {
+  presence(@UserTag() tag: string, @Body() body: PresenceDto) {
     return this.chat.setPresence(tag, body.status);
   }
 
@@ -53,216 +71,215 @@ export class AppController {
   }
 
   @Post('collectives')
-  createCollective(@UserTag() tag: string, @Body() body: { name: string }) {
+  createCollective(@UserTag() tag: string, @Body() body: CreateCollectiveDto) {
     return this.chat.createCollective(tag, body.name);
   }
 
   @Delete('collectives/:id')
-  deleteCollective(@Param('id') id: string, @UserTag() tag: string) { return this.chat.deleteCollective(id, tag); }
+  deleteCollective(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.deleteCollective(p.id, tag);
+  }
 
   @Post('collectives/:id/leave')
-  leaveCollective(@Param('id') id: string, @UserTag() tag: string) { return this.chat.leaveCollective(id, tag); }
+  leaveCollective(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.leaveCollective(p.id, tag);
+  }
 
   @Get('collectives/:id/rooms')
-  rooms(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.getCollectiveRooms(id, tag);
+  rooms(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.getCollectiveRooms(p.id, tag);
   }
 
   @Post('collectives/:id/rooms')
-  createRoom(@Param('id') id: string, @UserTag() tag: string, @Body() body: any) {
-    return this.chat.createCollectiveRoom(id, tag, body);
+  createRoom(@Param() p: IdParam, @UserTag() tag: string, @Body() body: CreateRoomDto) {
+    return this.chat.createCollectiveRoom(p.id, tag, body);
   }
 
   @Delete('rooms/:id')
-  deleteRoom(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.deleteRoom(id, tag);
+  deleteRoom(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.deleteRoom(p.id, tag);
   }
 
   @Post('collectives/:id/invites')
-  invite(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.createInvite(id, tag);
-  }
-  
-  // @Delete('collectives/:id/members/:userId')  
-  // DirectremoveMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-  //   return this.chat.Direct_removeMember(id, userId, tag);  
-  // }
-  
-  @Post('invites/:code/join')
-  joinInvite(@Param('code') code: string, @UserTag() tag: string) {
-    return this.chat.joinByInvite(code, tag);
+  invite(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.createInvite(p.id, tag);
   }
 
+  @Post('invites/:code/join')
+  joinInvite(@Param() p: CodeParam, @UserTag() tag: string) {
+    return this.chat.joinByInvite(p.code, tag);
+  }
 
   // ---- channels / rooms ----
-  // @Post('rooms/:id/join')
-  // joinRoom(@Param('id') id: string, @UserTag() tag: string) {
-  //   return this.chat.joinRoom(id, tag);
-  // }
-
   @Get('rooms/:id/members')
-  members(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.getRoomMembers(id, tag);
+  members(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.getRoomMembers(p.id, tag);
   }
 
   @Get('rooms/:id/messages')
   messages(
-    @Param('id') id: string,
+    @Param() p: IdParam,
     @UserTag() tag: string,
-    @Query('limit') limit?: string,
-    @Query('before') before?: string,
+    @Query() q: MessagesQueryDto,
   ) {
-    return this.chat.getRoomMessages(id, tag, Number(limit) || 50, before);
+    return this.chat.getRoomMessages(p.id, tag, q.limit ?? 50, q.before);
   }
 
   @Get('channels/:id/messages')
   channelMessages(
-    @Param('id') id: string,
+    @Param() p: IdParam,
     @UserTag() tag: string,
-    @Query('limit') limit?: string,
-    @Query('before') before?: string,
+    @Query() q: MessagesQueryDto,
   ) {
-    return this.chat.getRoomMessages(id, tag, Number(limit) || 50, before);
+    return this.chat.getRoomMessages(p.id, tag, q.limit ?? 50, q.before);
   }
 
   @Post('rooms/:id/messages')
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }]))
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {  
+    limits: { fileSize: 10 * 1024 * 1024, files: 5 },  
+  }))  
   sendMessage(
-    @Param('id') id: string,
+    @Param() p: IdParam,
     @UserTag() tag: string,
-    @Body() body: { content?: string; replyToId?: string },
+    @Body() body: CreateMessageDto,
     @UploadedFiles() files: { files?: Express.Multer.File[] },
   ) {
-    return this.chat.createRoomMessage(id, tag, body.content ?? '', body.replyToId, files?.files ?? []);
+    return this.chat.createRoomMessage(p.id, tag, body.content ?? '', body.replyToId, files?.files ?? []);
   }
 
   @Patch('messages/:id')
-  editMessage(
-    @Param('id') messageId: string,
-    @UserTag() tag: string,
-    @Body() body: { content: string },
-  ) {
-    return this.chat.editMessage(messageId, tag, body.content);
+  editMessage(@Param() p: IdParam, @UserTag() tag: string, @Body() body: EditMessageDto) {
+    return this.chat.editMessage(p.id, tag, body.content);
   }
 
   @Delete('messages/:id')
-  deleteMessage(
-    @Param('id') messageId: string,
-    @UserTag() tag: string,
-  ) {
-    return this.chat.deleteMessage(messageId, tag);
+  deleteMessage(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.deleteMessage(p.id, tag);
   }
 
   @Post('messages/:id/reactions')
-  reaction(@Param('id') id: string, @UserTag() tag: string, @Body() body: { emoji: string }) {
-    return this.chat.toggleReaction(id, tag, body.emoji);
+  reaction(@Param() p: IdParam, @UserTag() tag: string, @Body() body: ReactionDto) {
+    return this.chat.toggleReaction(p.id, tag, body.emoji);
   }
 
   @Get('files/:id')
-  async file(@Param('id') id: string, @UserTag() tag: string, @Res() response: Response) {
-    const result = await this.chat.getFile(id, tag);
+  async file(@Param() p: IdParam, @UserTag() tag: string, @Res() response: Response) {
+    const result = await this.chat.getFile(p.id, tag);
+
+    const safe = (result.name ?? 'file').replace(/[\r\n"]/g, '_');  
+    const ascii = safe.replace(/[^\x20-\x7E]/g, '_'); 
     response.setHeader('Content-Type', result.type);
-    response.setHeader('Content-Disposition', `inline; filename="${result.name.replace(/"/g, '')}"`);
-    return response.sendFile(result.path, (err) => {  
-      if (err && !response.headersSent) {  
-          response.status(404).json({ message: 'file not found on disk' });  
-      }  
-    });  
-}  
+    response.setHeader('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`);  
+    return response.sendFile(result.path, (err) => {
+      if (err && !response.headersSent) {
+        response.status(404).json({ message: 'file not found on disk' });
+      }
+    });
+  }
 
   // ---- voice ----
   @Post('channels/:id/join-voice')
-  joinVoice(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.joinVoice(id, tag);
+  joinVoice(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.joinVoice(p.id, tag);
   }
 
   @Post('channels/:id/leave-voice')
-  leaveVoice(@Param('id') id: string, @UserTag() tag: string) {
-    return this.chat.leaveVoice(id, tag);
+  leaveVoice(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.chat.leaveVoice(p.id, tag);
   }
 
-  // ---- DMs (caller = header, :partnerId = public numeric id) ----
+  // ---- DMs ----
   @Get('dms')
   dms(@UserTag() tag: string) {
     return this.chat.getDirectMessages(tag);
   }
 
   @Get('dms/:partnerId')
-  dmHistory(@UserTag() tag: string, @Param('partnerId') partnerId: string) {
-    return this.chat.getDirectMessageHistory(tag, partnerId);
+  dmHistory(@UserTag() tag: string, @Param() p: PartnerParam) {
+    return this.chat.getDirectMessageHistory(tag, p.partnerId);
   }
 
   @Patch('dms/:partnerId/read')
-  readDm(@UserTag() tag: string, @Param('partnerId') partnerId: string) {
-    return this.chat.markDmRead(tag, partnerId);
+  readDm(@UserTag() tag: string, @Param() p: PartnerParam) {
+    return this.chat.markDmRead(tag, p.partnerId);
   }
 
-  // @Post('friends/:userId')
-  // addFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.addFriend(tag, userId); }
-
-  // @Delete('friends/:userId')
-  // removeFriend(@UserTag() tag: string, @Param('userId') userId: string) { return this.chat.removeFriend(tag, userId); }
-
+  // ---- friend requests ----
   @Get('friends/requests')
-  friendRequests(@UserTag() tag: string) { return this.social.getFriendRequests(tag); }
- 
-  // optional: @Throttle({ default: { limit: 20, ttl: 60_000 } })   (@nestjs/throttler)
+  friendRequests(@UserTag() tag: string) {
+    return this.social.getFriendRequests(tag);
+  }
+
   @Post('friends/requests')
-  sendFriendRequest(@UserTag() tag: string, @Body() body: { userId: string }) {
+  sendFriendRequest(@UserTag() tag: string, @Body() body: FriendRequestDto) {
     return this.social.sendFriendRequest(tag, body.userId);
   }
- 
+
   @Delete('friends/requests/:id')
-  cancelFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.cancelFriendRequest(tag, id); }
- 
+  cancelFriendRequest(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.social.cancelFriendRequest(tag, p.id);
+  }
+
   @Post('friends/requests/:id/accept')
-  acceptFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.acceptFriendRequest(tag, id); }
- 
+  acceptFriendRequest(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.social.acceptFriendRequest(tag, p.id);
+  }
+
   @Post('friends/requests/:id/decline')
-  declineFriendRequest(@Param('id') id: string, @UserTag() tag: string) { return this.social.declineFriendRequest(tag, id); }
- 
+  declineFriendRequest(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.social.declineFriendRequest(tag, p.id);
+  }
+
   // ---- friends ----
-  // the old direct `POST friends/:userId` is gone: friendship now only starts from an accepted request
   @Delete('friends/:userId')
-  removeFriend(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.removeFriend(tag, userId); }
- 
+  removeFriend(@Param() p: UserIdParam, @UserTag() tag: string) {
+    return this.social.removeFriend(tag, p.userId);
+  }
+
   // ---- blocks ----
   @Get('blocks')
-  blocked(@UserTag() tag: string) { return this.social.getBlocked(tag); }
- 
+  blocked(@UserTag() tag: string) {
+    return this.social.getBlocked(tag);
+  }
+
   @Put('blocks/:userId')
-  block(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.blockUser(tag, userId); }
- 
+  block(@Param() p: UserIdParam, @UserTag() tag: string) {
+    return this.social.blockUser(tag, p.userId);
+  }
+
   @Delete('blocks/:userId')
-  unblock(@Param('userId') userId: string, @UserTag() tag: string) { return this.social.unblockUser(tag, userId); }
- 
+  unblock(@Param() p: UserIdParam, @UserTag() tag: string) {
+    return this.social.unblockUser(tag, p.userId);
+  }
+
   // ---- collective: update + member management ----
   @Patch('collectives/:id')
-  updateCollective(@Param('id') id: string, @UserTag() tag: string, @Body() body: { name: string }) {
-    return this.social.updateCollective(tag, id, body.name);
+  updateCollective(@Param() p: IdParam, @UserTag() tag: string, @Body() body: UpdateCollectiveDto) {
+    return this.social.updateCollective(tag, p.id, body.name);
   }
 
   @Delete('collectives/:id/members/:userId')
-  removeMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {
-    return this.social.removeCollectiveMember(tag, id, userId);
-  }
-  @Delete('collectives/:id/bans/:userId')  
-  unbanMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-      return this.social.unbanCollectiveMember(tag, id, userId);  
+  removeMember(@Param() p: MemberParams, @UserTag() tag: string) {
+    return this.social.removeCollectiveMember(tag, p.id, p.userId);
   }
 
-  @Get('collectives/:id/bans')  
-  getBans(@Param('id') id: string, @UserTag() tag: string) {  
-      return this.social.getCollectiveBans(tag, id);  
-  }  
+  @Delete('collectives/:id/bans/:userId')
+  unbanMember(@Param() p: MemberParams, @UserTag() tag: string) {
+    return this.social.unbanCollectiveMember(tag, p.id, p.userId);
+  }
 
-  @Put('collectives/:id/mutes/:userId')  
-  muteMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-      return this.social.setCollectiveMute(tag, id, userId, true);  
-  }  
-    
-  @Delete('collectives/:id/mutes/:userId')  
-  unmuteMember(@Param('id') id: string, @Param('userId') userId: string, @UserTag() tag: string) {  
-      return this.social.setCollectiveMute(tag, id, userId, false);  
-  }  
+  @Get('collectives/:id/bans')
+  getBans(@Param() p: IdParam, @UserTag() tag: string) {
+    return this.social.getCollectiveBans(tag, p.id);
+  }
+
+  @Put('collectives/:id/mutes/:userId')
+  muteMember(@Param() p: MemberParams, @UserTag() tag: string) {
+    return this.social.setCollectiveMute(tag, p.id, p.userId, true);
+  }
+
+  @Delete('collectives/:id/mutes/:userId')
+  unmuteMember(@Param() p: MemberParams, @UserTag() tag: string) {
+    return this.social.setCollectiveMute(tag, p.id, p.userId, false);
+  }
 }

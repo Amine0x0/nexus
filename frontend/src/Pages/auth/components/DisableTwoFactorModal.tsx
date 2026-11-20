@@ -53,8 +53,8 @@ export const DisableTwoFactorModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-bg-surface p-6 shadow-2xl text-on-surface">
-        <div className="flex items-center justify-between border-b border-white/5 pb-4">
+      <div className="relative w-full max-w-md rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
+        <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
             <ShieldOff className="text-red-400" size={22} />
             <h3 className="text-lg font-bold text-white">{t('auth.disable2fa.title', 'Disable Two-Factor Authentication')}</h3>
