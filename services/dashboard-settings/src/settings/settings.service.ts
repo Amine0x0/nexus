@@ -1,12 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RedisService } from '../redis/redis.service.js';
 import { UpdateSettingDto } from './dto/update-setting.dto.js';
 
 @Injectable()
 export class SettingsService {
   private readonly logger = new Logger(SettingsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
 
   private get userSeederUrl(): string {
     return process.env.USER_SEEDER_URL || 'http://localhost:6969';
@@ -87,6 +91,24 @@ export class SettingsService {
 
   // 1. Get user settings and profile
   async getSettings(userTag: string) {
+    const cleanTag = (userTag || '').trim().replace(/^@/, '');
+    const cacheKey = `settings:${cleanTag}`;
+
+    if (cleanTag) {
+      try {
+        const cached = await this.redis.get(cacheKey);
+        if (cached) {
+          try {
+            return JSON.parse(cached);
+          } catch {
+            await this.redis.del(cacheKey).catch(() => {});
+          }
+        }
+      } catch (err) {
+        this.logger.warn(`Redis GET failed for key "${cacheKey}": ${(err as Error).message}`);
+      }
+    }
+
     try {
       const user = await this.requireUser(userTag);
 
@@ -94,10 +116,9 @@ export class SettingsService {
         where: { userId: user.id },
       });
 
-      return {
+      const result = {
         profile: {
           username: user.username,
-          userTag: user.userTagId.startsWith('@') ? user.userTagId : `@${user.userTagId}`,
           roleTitle: userSettings?.roleTitle || '',
           email: user.email || '',
           status: userSettings?.status || 'online',
@@ -110,13 +131,22 @@ export class SettingsService {
           appNotifications: userSettings?.appNotifications ?? true,
         },
       };
+
+      if (cleanTag) {
+        try {
+          await this.redis.set(cacheKey, JSON.stringify(result), 60);
+        } catch (err) {
+          this.logger.warn(`Redis SET failed for key "${cacheKey}": ${(err as Error).message}`);
+        }
+      }
+
+      return result;
     } catch (error) {
       this.logger.warn(`Failed to get settings: ${(error as Error).message}`);
 
       return {
         profile: {
-          username: userTag.replace(/^@/, ''),
-          userTag: userTag,
+          username: 'undefined',
           roleTitle: '',
           email: '',
           status: 'online',
@@ -187,13 +217,19 @@ export class SettingsService {
 
       const freshUser = (await this.prisma.user.findUnique({ where: { id: user.id } })) || user;
 
+      // Invalidate both settings and dashboard caches in Redis so updates reflect immediately
+      const cleanTag = user.userTagId.replace(/^@/, '');
+      await Promise.allSettled([
+        this.redis.del(`settings:${cleanTag}`),
+        this.redis.del(`dashboard:${cleanTag}`),
+      ]);
+
       return {
         success: true,
         message: 'Settings saved successfully',
         data: {
           profile: {
             username: freshUser.username,
-            userTag: freshUser.userTagId.startsWith('@') ? freshUser.userTagId : `@${freshUser.userTagId}`,
             roleTitle: savedSettings.roleTitle || '',
             email: freshUser.email || '',
             status: savedSettings.status,
@@ -215,8 +251,7 @@ export class SettingsService {
         message: 'Settings saved locally',
         data: {
           profile: {
-            username: body.username || userTag.replace(/^@/, ''),
-            userTag: userTag,
+            username: body.username,
             roleTitle: body.roleTitle || '',
             email: body.email || '',
             status: body.status || 'online',
