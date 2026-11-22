@@ -4,7 +4,6 @@ import type { Request } from 'express';
 export const OAUTH_STATE_COOKIE = 'oauth_state';
 const STATE_TTL_MS = 10 * 60 * 1000;
 
-
 export class CookieStateStore {
   store(
     req: Request,
@@ -22,7 +21,10 @@ export class CookieStateStore {
     ) => void;
 
     const res = (req as Request & { res?: any }).res;
-    if (!res) return callback(new Error('OAuth state store requires the response object'));
+    if (!res)
+      return callback(
+        new Error('OAuth state store requires the response object'),
+      );
 
     const state = randomBytes(24).toString('base64url');
     res.cookie(OAUTH_STATE_COOKIE, state, {
@@ -71,7 +73,9 @@ export class CookieStateStore {
       timingSafeEqual(Buffer.from(cookieState), Buffer.from(providedState));
 
     if (!valid) {
-      return callback(null, false, { message: 'Invalid authorization request state.' });
+      return callback(null, false, {
+        message: 'Invalid authorization request state.',
+      });
     }
     return callback(null, true);
   }

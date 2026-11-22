@@ -36,7 +36,6 @@ const parseBody = (text: string): SeedResponseBody | undefined => {
   }
 };
 
-
 // The seeder's `GET /dashboard` cross-service snapshot. Only the keys we merge
 // into an export are typed; the rest is passed through untouched.
 export type WorkspaceSnapshot = {
@@ -49,8 +48,7 @@ export type WorkspaceSnapshot = {
 };
 
 export type DashboardResult =
-  | { ok: true; data: WorkspaceSnapshot }
-  | { ok: false; error: string };
+  { ok: true; data: WorkspaceSnapshot } | { ok: false; error: string };
 
 @Injectable()
 export class SeedClient {
@@ -59,10 +57,15 @@ export class SeedClient {
   private readonly secret?: string;
 
   constructor(private readonly config: ConfigService) {
-    const base = this.config.get<string>('SEEDER_URL')?.trim().replace(/\/+$/, '');
+    const base = this.config
+      .get<string>('SEEDER_URL')
+      ?.trim()
+      .replace(/\/+$/, '');
     this.base = base || undefined;
 
-    const schemas = (this.config.get<string>('SEEDER_SCHEMAS') ?? DEFAULT_SCHEMAS)
+    const schemas = (
+      this.config.get<string>('SEEDER_SCHEMAS') ?? DEFAULT_SCHEMAS
+    )
       .split(',')
       .map((schema) => schema.trim())
       .filter(Boolean);
@@ -102,9 +105,10 @@ export class SeedClient {
         const body = parseBody(text);
         return {
           ok: false,
-          error: `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
-            .trim()
-            .slice(0, 500),
+          error:
+            `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
+              .trim()
+              .slice(0, 500),
         };
       }
       const data = parseBody(text);
@@ -140,9 +144,10 @@ export class SeedClient {
         const body = parseBody(text);
         return {
           ok: false,
-          error: `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
-            .trim()
-            .slice(0, 500),
+          error:
+            `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
+              .trim()
+              .slice(0, 500),
         };
       }
       const data = parseBody(text);
@@ -178,7 +183,10 @@ export class SeedClient {
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        return { ok: false, error: `${res.status} ${text.slice(0, 300)}`.trim() };
+        return {
+          ok: false,
+          error: `${res.status} ${text.slice(0, 300)}`.trim(),
+        };
       }
       return { ok: true };
     } catch (err) {

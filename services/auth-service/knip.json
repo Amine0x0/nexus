@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.ts",
+    "test/**/*.e2e-spec.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "test/**/*.ts"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "src/auth/roles.ts": [
+      "exports"
+    ]
+  },
+  "ignoreDependencies": [
+    "@prisma/client",
+    "prisma",
+    "@nestjs/mau"
+  ],
+  "vitest": {
+    "entry": [
+      "src/**/*.spec.ts"
+    ]
+  }
+}

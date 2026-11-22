@@ -421,7 +421,8 @@
       "account_blocked": "This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.",
       "signInFailed": "Sign-in failed. Please try again.",
       "networkError": "An unexpected network error occurred.",
-      "regFailed": "Registration failed. Please try again."
+      "regFailed": "Registration failed. Please try again.",
+      "serviceUnavailable": "The service is temporarily unavailable. Please try again in a moment."
     },
     "twoFactorModal": {
       "title": "Two-Factor Authentication",
@@ -602,7 +603,9 @@
     "backToSignIn": "Back to sign in",
     "lastUpdated": "Last updated: 9 November 2026",
     "privacyTitle": "Privacy Policy",
-    "termsTitle": "Terms of Service"
+    "termsTitle": "Terms of Service",
+    "footerNav": "Legal",
+    "backToDashboard": "Back to dashboard"
   },
   "unassigned": {
     "pageNotFound": "404 - Page Not Found",
@@ -842,5 +845,19 @@
       "Study": "Study",
       "Fun": "Fun"
     }
+  },
+  "dbUnavailable": {
+    "title": "Database is recovering",
+    "body": "We can't reach the database right now. This page will continue on its own as soon as it is back.",
+    "retrying": "Waiting for the database…",
+    "checking": "Checking again…",
+    "retry": "Try again"
+  },
+  "identityPending": {
+    "title": "Your workspace is being prepared",
+    "body": "We're setting up your account in the other services. This page will continue on its own — you do not need to sign in again.",
+    "retrying": "Preparing your workspace…",
+    "checking": "Checking again…",
+    "retry": "Try again"
   }
 }

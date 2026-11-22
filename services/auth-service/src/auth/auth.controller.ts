@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { Throttle, SkipThrottle  } from '@nestjs/throttler';
+import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { GdprService } from './gdpr/gdpr.service.js';
 import { isExportFormat } from './gdpr/gdpr-export.util.js';
@@ -27,6 +27,7 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import { isDependencyUnavailable } from '../common/prisma-errors.js';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
@@ -92,7 +93,12 @@ export class AuthController {
       // expiresAt is the absolute deadline (ms) of the DB session. The frontend
       // uses it to warn the user before the session lapses.
       return { ...profile, expiresAt: current.expiresAt };
-    } catch {
+    } catch (error) {
+      // getDataProfile only throws UnauthorizedException, and only when the row
+      // is gone. A dependency error is not that: rethrow it so the filter
+      // answers 503 and the user keeps a session that is still valid. Swallowing
+      // it here signs the user out silently, which is worse than the outage.
+      if (isDependencyUnavailable(error)) throw error;
       // Session points at a user that no longer exists: treat as anonymous.
       return { user: null };
     }
@@ -123,24 +129,24 @@ export class AuthController {
     };
   }
 
-  /**  
- * hadchi lik a fahd like recheck it and tell me cause this is a solution for a 500 inside my code
- * verify must never be throttled.  
- *  
- * Nginx calls this endpoint via `auth_request` for EVERY protected API  
- * request (see services/gateway/conf.d/api-locations.conf). A throttle  
- * rejection here (429) is not a 401/403, so nginx converts it into a  
- * 500 for the client — meaning a burst of parallel requests from one  
- * user (page load, reconnect, multiple tabs) could turn into 500s even  
- * though the session is valid.  
- *  
- * Rate limiting still applies at the edge: nginx's `api_zone` limit_req  
- * bounds how fast any client can reach protected endpoints, so skipping  
- * the throttle here does not open a brute-force path — it only removes  
- * the throttle-to-500 conversion on the internal verify subrequest.  
- */  
-  @SkipThrottle()  
-  @UseGuards(SessionAuthGuard)  
+  /**
+   * hadchi lik a fahd like recheck it and tell me cause this is a solution for a 500 inside my code
+   * verify must never be throttled.  
+   *
+   * Nginx calls this endpoint via `auth_request` for EVERY protected API  
+   * request (see services/gateway/conf.d/api-locations.conf). A throttle  
+   * rejection here (429) is not a 401/403, so nginx converts it into a  
+   * 500 for the client — meaning a burst of parallel requests from one  
+   * user (page load, reconnect, multiple tabs) could turn into 500s even  
+   * though the session is valid.  
+   *
+   * Rate limiting still applies at the edge: nginx's `api_zone` limit_req  
+   * bounds how fast any client can reach protected endpoints, so skipping  
+   * the throttle here does not open a brute-force path — it only removes  
+   * the throttle-to-500 conversion on the internal verify subrequest.  
+   */
+  @SkipThrottle()
+  @UseGuards(SessionAuthGuard)
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     // The guard already validated the session and cached the immutable tag with
@@ -150,7 +156,6 @@ export class AuthController {
     res.setHeader('Cache-Control', 'no-store');
     return { userTagId: req.user.userTag };
   }
-
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
@@ -254,7 +259,6 @@ export class AuthController {
   getProfile(@Req() req: any) {
     return this.authService.getDataProfile(req.user.sub);
   }
-  
 
   private async finishOAuth(
     provider: 'github' | 'google' | 'intra42',

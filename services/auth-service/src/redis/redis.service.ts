@@ -28,6 +28,12 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         // Fail commands fast while Redis is down instead of queueing them; the
         // caller treats a rejection as a cache miss.
         maxRetriesPerRequest: 1,
+        // A refused connection fails immediately, but a Redis that accepted the
+        // socket and then stopped answering (paused, swapping, a hung proxy)
+        // would leave the GET pending forever, and session validation would
+        // hang with it instead of falling back to the database.
+        commandTimeout: 1000,
+        connectTimeout: 2000,
         // Keep trying forever with a capped backoff. A cache must reconnect on
         // its own once Redis comes back; returning null here would make the
         // client give up for good after a brief outage.
@@ -58,6 +64,12 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         `Failed to initialize Redis client: ${(err as Error).message}`,
       );
     }
+  }
+
+  /** Whether the cache is currently connected. Read-only view for the
+   *  readiness probe; callers still treat a miss as "no cache", never an error. */
+  get available(): boolean {
+    return this.isAvailable;
   }
 
   async get(key: string): Promise<string | null> {

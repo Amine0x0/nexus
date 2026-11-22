@@ -8,38 +8,39 @@ import { CookieStateStore } from './oauth-state.store.js';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-    constructor(config: ConfigService) {
-        super({
-            clientID: config.getOrThrow<string>('GOOGLE_CLIENT_ID'),
-            clientSecret: config.getOrThrow<string>('GOOGLE_CLIENT_SECRET'),
-            callbackURL: config.getOrThrow<string>('GOOGLE_CALLBACK_URL'),
-            scope: ['email', 'profile'],
-            store: new CookieStateStore(),
-        });
+  constructor(config: ConfigService) {
+    super({
+      clientID: config.getOrThrow<string>('GOOGLE_CLIENT_ID'),
+      clientSecret: config.getOrThrow<string>('GOOGLE_CLIENT_SECRET'),
+      callbackURL: config.getOrThrow<string>('GOOGLE_CALLBACK_URL'),
+      scope: ['email', 'profile'],
+      store: new CookieStateStore(),
+    });
+  }
+
+  validate(
+    _accessToken: string,
+    _refreshToken: string,
+    profile: Profile,
+    _done: VerifyCallback,
+  ): OAuthProfile {
+    const emails = profile.emails ?? [];
+    const email = emails[0]?.value;
+
+    if (!email) {
+      throw new Error('Google account must have an email address');
     }
 
-    validate(
-        _accessToken: string,
-        _refreshToken: string,
-        profile: Profile,
-        _done: VerifyCallback,
-    ): OAuthProfile {
-        const emails = profile.emails ?? [];
-        const email = emails[0]?.value;
+    const username =
+      profile.displayName || profile.name?.givenName || `google_${profile.id}`;
 
-        if (!email) {
-            throw new Error('Google account must have an email address');
-        }
-
-        const username = profile.displayName || profile.name?.givenName || `google_${profile.id}`;
-
-        return {
-            provider: 'google',
-            providerId: String(profile.id),
-            username,
-            email: email.toLowerCase(),
-            avatarUrl: profile.photos?.[0]?.value ?? null,
-            emailVerified: emails[0]?.verified === true,
-        };
-    }
+    return {
+      provider: 'google',
+      providerId: String(profile.id),
+      username,
+      email: email.toLowerCase(),
+      avatarUrl: profile.photos?.[0]?.value ?? null,
+      emailVerified: emails[0]?.verified === true,
+    };
+  }
 }

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MailService } from '../../mail/mail.service.js';
@@ -27,8 +27,6 @@ const MX_CACHE_TTL_S = 60 * 60;
 
 @Injectable()
 export class EmailVerificationService {
-  private readonly logger = new Logger(EmailVerificationService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,

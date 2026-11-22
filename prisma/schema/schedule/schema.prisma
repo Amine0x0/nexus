@@ -13,7 +13,7 @@ enum ScheduleStatus {
 
 generator client {
     provider            = "prisma-client"
-    output              = "../../../services/hassan-service/src/generated/prisma"
+    output              = "../../../services/schedule-service/src/generated/prisma"
     moduleFormat        = "cjs"
     importFileExtension = "js"
 }

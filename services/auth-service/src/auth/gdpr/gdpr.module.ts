@@ -7,7 +7,6 @@ import { AccountBlacklistModule } from '../account-blacklist.module.js';
 import { GdprController } from './gdpr.controller.js';
 import { GdprService } from './gdpr.service.js';
 
-
 @Module({
   imports: [PrismaModule, SeedingModule, EmailModule, AccountBlacklistModule],
   controllers: [GdprController],

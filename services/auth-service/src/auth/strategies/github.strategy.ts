@@ -9,7 +9,6 @@ import { CookieStateStore } from './oauth-state.store.js';
 // passport-github2 is CommonJS; with nodenext a default import is the safest way in.
 const { Strategy } = githubPkg;
 
-
 @Injectable()
 export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
   constructor(config: ConfigService) {
@@ -22,10 +21,13 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
     });
   }
 
-  async validate(accessToken: string, _refreshToken: string, profile: Profile): Promise<OAuthProfile> {
+  async validate(
+    accessToken: string,
+    _refreshToken: string,
+    profile: Profile,
+  ): Promise<OAuthProfile> {
     const login = profile.username ?? `github_${profile.id}`;
 
-    
     const res = await fetch('https://api.github.com/user/emails', {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -34,7 +36,7 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       },
     });
 
-    const emails = await res.json() as Array<{
+    const emails = (await res.json()) as Array<{
       email: string;
       primary: boolean;
       verified: boolean;
@@ -42,9 +44,13 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
 
     // console.log('Real emails from GitHub API:', emails);
 
-    const primaryVerified = emails.find(e => e.primary && e.verified);
-    const anyVerified = emails.find(e => e.verified);
-    const email = (primaryVerified?.email ?? anyVerified?.email ?? `${profile.id}+${login}@users.noreply.github.com`).toLowerCase();
+    const primaryVerified = emails.find((e) => e.primary && e.verified);
+    const anyVerified = emails.find((e) => e.verified);
+    const email = (
+      primaryVerified?.email ??
+      anyVerified?.email ??
+      `${profile.id}+${login}@users.noreply.github.com`
+    ).toLowerCase();
 
     return {
       provider: 'github',
@@ -52,9 +58,9 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       username: login,
       email,
       avatarUrl: profile.photos?.[0]?.value ?? null,
-      emailVerified: Boolean(primaryVerified || anyVerified) || email.endsWith('@users.noreply.github.com'),
+      emailVerified:
+        Boolean(primaryVerified || anyVerified) ||
+        email.endsWith('@users.noreply.github.com'),
     };
   }
 }
-
-

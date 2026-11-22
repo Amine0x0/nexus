@@ -20,7 +20,6 @@ const RESEND_MESSAGE =
 export class EmailController {
   constructor(private readonly email: EmailVerificationService) {}
 
-
   //  Confirm an address from the emailed link. Public: the token is the proof.
   //  Throttled by IP (and by nginx at the edge) so the endpoint cannot be used
   //  to brute-force token values.

@@ -31,4 +31,8 @@ re: clean build up
 verify:
 	bash tools/verify_db.sh
 
+heal:
+	bash tools/heal.sh
+
+
 .PHONY: all build db migrate migrate-force up down logs ps clean re verify

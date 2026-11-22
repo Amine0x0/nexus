@@ -57,7 +57,7 @@ var checks = []serviceCheck{
 	{Name: "Mailpit", Target: "mailpit:1025", Protocol: "tcp"},
 	{Name: "Chat service", Target: "chat-system:3000", Protocol: "tcp"},
 	{Name: "Study service", Target: "study-service:3000", Protocol: "tcp"},
-	{Name: "Schedule service", Target: "hassan-service:3002", Protocol: "tcp"},
+	{Name: "Schedule service", Target: "schedule-service:3002", Protocol: "tcp"},
 	{Name: "Dashboard settings", Target: "dashboard-settings:3005", Protocol: "tcp"},
 	{Name: "Auth service", Target: "auth-service:3333", Protocol: "tcp"},
 	{Name: "User seeder", Target: "user-seeder:6969", Protocol: "tcp"},

@@ -24,11 +24,9 @@ import { SeedEventsService } from '../seeding/seed-events.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { AccountBlacklistService } from './account-blacklist.service.js';
+import { profileCacheKey, sessionCacheKey } from '../redis/cache-keys.js';
 import {
-  profileCacheKey,
-  sessionCacheKey,
-} from '../redis/cache-keys.js';
-import {
+  isDependencyUnavailable,
   isUniqueViolation,
   uniqueViolationFields,
 } from '../common/prisma-errors.js';
@@ -63,6 +61,13 @@ const EMAIL_DOMAIN_MESSAGE =
   'This email domain cannot receive mail. Please use a different address.';
 const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
+// The account is valid but the seeder has not created its workspace rows yet.
+// Distinct from every error: the user did nothing wrong and the sign-in will
+// succeed by itself, so the frontend shows a waiting screen instead of a
+// failure, and asks again after `IDENTITY_PENDING_RETRY_S`.
+const IDENTITY_PENDING_MESSAGE =
+  'Your workspace is being prepared. This page will continue on its own.';
+const IDENTITY_PENDING_RETRY_S = 60;
 // Shown when the address (or username) belongs to an account that was deleted.
 // Deletion is permanent by policy, so this is an explicit refusal, not the
 // enumeration-safe generic message.
@@ -95,6 +100,41 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    try {
+      await this.bootstrapAdmin();
+    } catch (error) {
+      if (!isDependencyUnavailable(error)) throw error;
+      // A database that is down at boot must not abort startup: the container
+      // would exit and, with `restart: unless-stopped`, crash-loop for as long
+      // as the outage lasts. Retry in the background instead so the service
+      // comes up degraded (503 on the routes that need the DB) and provisions
+      // the admin by itself once Postgres returns.
+      this.logger.warn(
+        `Admin bootstrap deferred, database unavailable: ${(error as Error).message}`,
+      );
+      this.scheduleAdminRetry();
+    }
+  }
+
+  private scheduleAdminRetry(attempt = 1) {
+    const delayMs = Math.min(5_000 * 2 ** (attempt - 1), 60_000);
+    const timer = setTimeout(() => {
+      void this.bootstrapAdmin()
+        .then(() => this.logger.log('Admin bootstrap completed after retry'))
+        .catch((error: unknown) => {
+          if (!isDependencyUnavailable(error)) {
+            this.logger.error(
+              `Admin bootstrap failed: ${(error as Error).message}`,
+            );
+            return;
+          }
+          this.scheduleAdminRetry(attempt + 1);
+        });
+    }, delayMs);
+    timer.unref?.();
+  }
+
+  private async bootstrapAdmin() {
     const email = this.config.get<string>('ADMIN_EMAIL')?.trim().toLowerCase();
     const username = this.config.get<string>('ADMIN_USERNAME')?.trim();
     const password = this.config.get<string>('ADMIN_PASSWORD');
@@ -298,10 +338,15 @@ export class AuthService implements OnModuleInit {
 
   async signout(token?: string) {
     if (!token) return;
-    await this.redis.del(sessionCacheKey(token));
+    // Delete the row first: it is the source of truth, and `redis.del` below is
+    // best-effort. The other order evicts the cache and then throws, leaving the
+    // session alive but every request on the slow path. This way a database
+    // outage fails the whole call, so the cookie and the row both survive and the
+    // caller gets an honest 503 it can retry.
     await this.prisma.session.deleteMany({
       where: { tokenHash: hashToken(token) },
     });
+    await this.redis.del(sessionCacheKey(token));
   }
 
   // Extend a still-valid session by rotating its token: the old row + cache entry
@@ -316,7 +361,11 @@ export class AuthService implements OnModuleInit {
     await this.signout(token);
 
     const session = await this.createSession(current.sub, meta);
-    return { token: session.token, expiresAt: session.expiresAt, user: current };
+    return {
+      token: session.token,
+      expiresAt: session.expiresAt,
+      user: current,
+    };
   }
 
   async signup(dto: SignUpDto) {
@@ -451,6 +500,24 @@ export class AuthService implements OnModuleInit {
         statusCode: 403,
         code: 'EMAIL_NOT_VERIFIED',
         message: EMAIL_NOT_VERIFIED_MESSAGE,
+      });
+    }
+
+    // Projection gate. Password sign-in is the only place that knows both
+    // identities: auth owns the row, and the seeder's acknowledgement is what
+    // makes the userTagId resolvable in chat, study, schedule and settings
+    // (they query their own projection tables, so an unknown tag is honestly a
+    // 404). A correct password is therefore not enough while the outbox row is
+    // still pending: the user would land in a workspace that knows nobody.
+    //
+    // The answer reuses the edge outage envelope so the SPA needs one shape for
+    // "not yet, wait": { ok: false, error, retryAfter }.
+    if (!(await this.seedEvents.isProjected(user.userId))) {
+      throw new ForbiddenException({
+        ok: false,
+        error: 'IDENTITY_PENDING',
+        retryAfter: IDENTITY_PENDING_RETRY_S,
+        message: IDENTITY_PENDING_MESSAGE,
       });
     }
 
