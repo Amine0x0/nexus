@@ -58,18 +58,18 @@ export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  
   private async clearStalePendingEmails() {
     const stale = await this.prisma.user.findMany({
       where: { pendingEmail: { not: null } },
-      select: { userId: true, authTokens: { where: { purpose: 'EMAIL_CHANGE' } } },
+      select: {
+        userId: true,
+        authTokens: { where: { purpose: 'EMAIL_CHANGE' } },
+      },
     });
 
     const now = Date.now();
     const ids = stale
-      .filter((u) =>
-        u.authTokens.every((t) => t.expiresAt.getTime() < now),
-      )
+      .filter((u) => u.authTokens.every((t) => t.expiresAt.getTime() < now))
       .map((u) => u.userId);
 
     if (ids.length === 0) return;

@@ -112,7 +112,10 @@ export function signupAttemptEmail(
   };
 }
 
-export function deletionConfirmEmail(url: string, username: string): EmailContent {
+export function deletionConfirmEmail(
+  url: string,
+  username: string,
+): EmailContent {
   const name = escapeHtml(username);
   return {
     subject: 'Confirm your NexusCampus account deletion',

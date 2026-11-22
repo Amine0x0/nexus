@@ -4,13 +4,21 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { HealthController } from './health.controller.js';
+import { LoggingModule } from './logging/logging.module.js';
 
 @Module({
   imports: [
+    // LoggingModule first: it registers the global request interceptor and the
+    // AppLogger, which main.ts installs before anything else can log.
+    LoggingModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    // HealthController injects both; importing them here keeps that dependency
+    // explicit instead of relying on AuthModule having pulled PrismaModule in.
+    PrismaModule,
     RedisModule,
     MailModule,
     AuthModule,

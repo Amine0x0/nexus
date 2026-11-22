@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../context/auth/AuthContext';
 
 function LegalLayout({
   title,
@@ -10,6 +11,10 @@ function LegalLayout({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  // These pages are reachable signed in as well as signed out (the legal
+  // footer sits in the authenticated layout). Sending a signed-in reader to
+  // the sign-in screen is a dead end, so point them back where they came from.
+  const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-app text-on-surface">
@@ -19,8 +24,10 @@ function LegalLayout({
             <img alt="NexusCampus" className="h-8 w-auto" src="/logoNexus.png" />
             <span className="font-headline-sm text-headline-sm font-semibold">NexusCampus</span>
           </Link>
-          <Link className="text-primary hover:text-primary-fixed text-label-md" to="/auth">
-            {t('legal.backToSignIn', 'Back to sign in')}
+          <Link className="text-primary hover:text-primary-fixed text-label-md" to={user ? '/' : '/auth'}>
+            {user
+              ? t('legal.backToDashboard', 'Back to dashboard')
+              : t('legal.backToSignIn', 'Back to sign in')}
           </Link>
         </div>
       </header>

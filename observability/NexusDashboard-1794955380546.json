@@ -539,7 +539,7 @@
             "uid": "P8E80F9AEF21F6940"
           },
           "editorMode": "builder",
-          "expr": "{container=\"nexus_hassan_service\"} |= ``",
+          "expr": "{container=\"nexus_schedule_service\"} |= ``",
           "queryType": "range",
           "refId": "A"
         }

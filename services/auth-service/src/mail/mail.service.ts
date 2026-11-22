@@ -25,8 +25,7 @@ export class MailService implements OnModuleInit {
   onModuleInit() {
     const host = this.config.get<string>('SMTP_HOST')?.trim();
     const port = Number(this.config.get<string>('SMTP_PORT') ?? 1025);
-    this.from =
-      this.config.get<string>('MAIL_FROM')?.trim() || this.from;
+    this.from = this.config.get<string>('MAIL_FROM')?.trim() || this.from;
 
     if (!host) {
       this.logger.warn('SMTP_HOST not set: outgoing mail is disabled');

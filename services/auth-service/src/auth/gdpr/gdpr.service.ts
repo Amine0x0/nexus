@@ -15,7 +15,10 @@ import {
 } from '../../mail/email-templates.js';
 import { toCsv, toPdf, type ExportFormat } from './gdpr-export.util.js';
 import { RedisService } from '../../redis/redis.service.js';
-import { SeedClient, type WorkspaceSnapshot } from '../../seeding/seed-client.service.js';
+import {
+  SeedClient,
+  type WorkspaceSnapshot,
+} from '../../seeding/seed-client.service.js';
 import { AccountBlacklistService } from '../account-blacklist.service.js';
 import {
   profileCacheKey,
@@ -26,12 +29,12 @@ import {
  * GDPR self-service for the identity data auth-service owns: "export my data"
  * and "delete my account".
  *
-    * Scope: identity rows (`auth.*`: profile, linked providers, session metadata,
-   * 2FA state) plus the content the other services own. The cross-service half
-   * is delegated to the UserSeeder: `GET /export` for the download and
-   * `DELETE /user` for the deletion, which runs the ordered cleanup of chat,
-   * study, schedule and settings rows in one transaction.
-   */
+ * Scope: identity rows (`auth.*`: profile, linked providers, session metadata,
+ * 2FA state) plus the content the other services own. The cross-service half
+ * is delegated to the UserSeeder: `GET /export` for the download and
+ * `DELETE /user` for the deletion, which runs the ordered cleanup of chat,
+ * study, schedule and settings rows in one transaction.
+ */
 @Injectable()
 export class GdprService {
   private readonly logger = new Logger(GdprService.name);
@@ -133,7 +136,9 @@ export class GdprService {
    * A missing/unreachable seeder degrades to `{ included: false }` so the
    * identity export still downloads; the caller surfaces the reason in `meta`.
    */
-  private async collectWorkspace(userTagId: string): Promise<
+  private async collectWorkspace(
+    userTagId: string,
+  ): Promise<
     | { included: true; source: string; data: WorkspaceSnapshot }
     | { included: false; source: string; error: string }
   > {
@@ -149,7 +154,11 @@ export class GdprService {
       this.logger.warn(
         `workspace snapshot unavailable for ${userTagId}: ${result.error}`,
       );
-      return { included: false, source: 'user-seeder /export', error: result.error };
+      return {
+        included: false,
+        source: 'user-seeder /export',
+        error: result.error,
+      };
     }
     return { included: true, source: 'user-seeder /export', data: result.data };
   }
@@ -218,14 +227,21 @@ export class GdprService {
     password?: string,
   ): Promise<
     | { ok: true }
-    | { ok: false; reason: 'not_found' | 'last_admin' | 'password_required' | 'invalid_password' }
+    | {
+        ok: false;
+        reason:
+          'not_found' | 'last_admin' | 'password_required' | 'invalid_password';
+      }
   > {
     const user = await this.prisma.user.findUnique({ where: { userId } });
     if (!user) return { ok: false, reason: 'not_found' };
 
     if (user.passwordHash) {
       if (!password) return { ok: false, reason: 'password_required' };
-      const valid = await this.passwordHasher.verify(password, user.passwordHash);
+      const valid = await this.passwordHasher.verify(
+        password,
+        user.passwordHash,
+      );
       if (!valid) return { ok: false, reason: 'invalid_password' };
     }
 
@@ -311,7 +327,9 @@ export class GdprService {
     // entries. A prefix-wide delete would evict every other user's profile.
     await Promise.all([
       this.redis.del(profileCacheKey(user.userId)),
-      ...sessions.map((s) => this.redis.del(sessionCacheKeyFromHash(s.tokenHash))),
+      ...sessions.map((s) =>
+        this.redis.del(sessionCacheKeyFromHash(s.tokenHash)),
+      ),
     ]);
 
     // Best-effort and after the data is gone: only the address survives, inside

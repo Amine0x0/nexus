@@ -34,7 +34,7 @@ import { AccountBlacklistModule } from './account-blacklist.module.js';
     GithubStrategy,
     GoogleStrategy,
     IntraStrategy,
-    TwoFactorService
+    TwoFactorService,
   ],
   exports: [AuthService, SessionAuthGuard, RolesGuard, TwoFactorService],
 })

@@ -6,17 +6,38 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SeedClient } from './seed-client.service.js';
+import { isDependencyUnavailable } from '../common/prisma-errors.js';
 
 const TICK_MS = 2_000;
 const BATCH = 20;
-const MAX_ATTEMPTS = 8;
-
+// A retryable failure (seeder unreachable, 5xx, 429, timeout) never becomes
+// terminal: the row stays pending with this capped backoff, so a projection
+// that missed its window heals by itself once the seeder is back. Only a real
+// contract error (a non-retryable 4xx) is marked `failed`, and that is worth an
+// alarm rather than a silent ghost user.
+const SEED_BACKOFF_MAX_MS = 5 * 60_000;
+// Prefix written to `lastError` for the terminal rows. It is also what the
+// startup sweep keys off: everything *without* it was a transient failure and
+// gets re-armed.
+const PERMANENT_PREFIX = '[permanent]';
+// While the database is unreachable the drain cannot even read the outbox, so a
+// fixed 2s tick only produces 30 identical errors a minute (measured: one line
+// every 2.0s for as long as the outage lasts) and buries every other error in
+// the log. Back off to at most one retry a minute instead.
+const DB_BACKOFF_MAX_MS = 60_000;
 
 @Injectable()
 export class SeedWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SeedWorker.name);
   private timer?: NodeJS.Timeout;
   private running = false;
+  private dbBackoffMs = 0;
+  private dbFailureLogged = false;
+  private lastDbFailureAt?: number;
+  // The re-arm sweep runs once, on the first drain that reaches the database.
+  // Doing it there (instead of in onModuleInit) means a database that is down
+  // at boot cannot leave the stale rows behind: the sweep just runs later.
+  private rearmed = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -31,7 +52,11 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
     }
     this.timer = setInterval(() => void this.tick(), TICK_MS);
     this.timer.unref?.();
-    this.logger.log(`seed worker started (tick ${TICK_MS}ms)`);
+    this.logger.log(
+      `seed worker started (tick ${TICK_MS}ms, retry backoff capped at ${Math.round(
+        SEED_BACKOFF_MAX_MS / 1000,
+      )}s, no attempt ceiling)`,
+    );
   }
 
   onModuleDestroy() {
@@ -42,15 +67,63 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
     if (this.running) return; // a slow drain must not stack up
     this.running = true;
     try {
-      await this.drain();
+      const drained = await this.drain();
+      // A tick skipped by the backoff window says nothing about the database,
+      // so it must not clear the outage state and start the cycle over.
+      if (drained) this.onDatabaseHealthy();
     } catch (err) {
-      this.logger.error(`drain failed: ${(err as Error).message}`);
+      if (isDependencyUnavailable(err)) this.onDatabaseUnavailable(err);
+      else this.logger.error(`drain failed: ${(err as Error).message}`);
     } finally {
       this.running = false;
     }
   }
 
-  private async drain() {
+  /**
+   * Log once per outage, not once per attempt, and stretch the interval. The
+   * outbox is durable, so skipping ticks loses nothing: the rows are still
+   * pending and drain as soon as the database answers again.
+   */
+  private onDatabaseUnavailable(err: unknown) {
+    this.lastDbFailureAt = Date.now();
+    this.dbBackoffMs = Math.min(
+      Math.max(this.dbBackoffMs * 2, TICK_MS * 2),
+      DB_BACKOFF_MAX_MS,
+    );
+    if (this.dbFailureLogged) return;
+    this.dbFailureLogged = true;
+    this.logger.warn(
+      `seed drain paused, database unavailable (retrying with backoff up to ${Math.round(
+        DB_BACKOFF_MAX_MS / 1000,
+      )}s): ${(err as Error).message}`,
+    );
+  }
+
+  private onDatabaseHealthy() {
+    if (this.dbFailureLogged) {
+      this.logger.log('seed drain resumed, database reachable again');
+    }
+    this.dbFailureLogged = false;
+    this.dbBackoffMs = 0;
+    this.lastDbFailureAt = undefined;
+  }
+
+  private async drain(): Promise<boolean> {
+    // A previous tick may have left a backoff window open; respect it instead of
+    // hammering a database that is known to be down. Returns false so the caller
+    // keeps the outage state instead of treating the skip as a healthy tick.
+    if (
+      this.lastDbFailureAt !== undefined &&
+      Date.now() - this.lastDbFailureAt < this.dbBackoffMs
+    ) {
+      return false;
+    }
+
+    if (!this.rearmed) {
+      await this.rearmFailedRows();
+      this.rearmed = true;
+    }
+
     const pending = await this.prisma.seedOutbox.findMany({
       where: { status: 'pending', nextRetryAt: { lte: new Date() } },
       orderBy: { createdAt: 'asc' },
@@ -64,7 +137,10 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
       if (!user) {
         await this.prisma.seedOutbox.update({
           where: { id: row.id },
-          data: { status: 'failed', lastError: 'user no longer exists' },
+          data: {
+            status: 'failed',
+            lastError: `${PERMANENT_PREFIX} user no longer exists`,
+          },
         });
         continue;
       }
@@ -92,35 +168,75 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
         continue;
       }
 
-      // A 4xx (e.g. 409) is terminal; so is exhausting the attempt budget.
+      // A non-retryable 4xx (e.g. 409, or a body naming another userTagId) is a
+      // contract error and is terminal. Everything else stays pending: an
+      // attempt ceiling would turn a two-minute outage into a permanently
+      // invisible user, because nothing in this process can tell that the
+      // seeder has come back.
       const attempts = row.attempts + 1;
-      const terminal = !result.retryable || attempts >= MAX_ATTEMPTS;
       await this.prisma.seedOutbox.update({
         where: { id: row.id },
         data: {
           attempts,
-          lastError: result.error,
-          status: terminal ? 'failed' : 'pending',
+          lastError: result.retryable
+            ? result.error
+            : `${PERMANENT_PREFIX} ${result.error}`,
+          status: result.retryable ? 'pending' : 'failed',
           nextRetryAt: new Date(Date.now() + backoffMs(attempts)),
         },
       });
-      if (terminal) {
-        this.logger.error(
-          `seed permanently failed for ${user.userTagId}: ${result.error}`,
-        );
-      } else {
+      if (result.retryable) {
         // Visible on every attempt: a misconfigured seeder (wrong DSN, auth
         // schema without grants, projection tables missing) has to be
         // diagnosable from `docker compose logs auth-service` alone.
         this.logger.warn(
-          `seed attempt ${attempts}/${MAX_ATTEMPTS} failed for ${user.userTagId} (retrying): ${result.error}`,
+          `seed attempt ${attempts} failed for ${user.userTagId} (still pending): ${result.error}`,
+        );
+      } else {
+        this.logger.error(
+          `seed permanently failed for ${user.userTagId}: ${result.error}`,
         );
       }
     }
+
+    return true;
+  }
+
+  /**
+   * Re-arm rows that were marked `failed` while the seeder was unreachable.
+   *
+   * Older builds gave up after a fixed number of attempts, so an outage of a
+   * few minutes left rows (and therefore users) permanently unprojected with no
+   * way back except an admin running SQL. Those rows carry no PERMANENT_PREFIX,
+   * so the sweep puts them back in the queue: once the seeder answers, every
+   * ghost heals by itself. Contract errors keep their prefix and stay failed.
+   */
+  private async rearmFailedRows() {
+    const stale = await this.prisma.seedOutbox.findMany({
+      where: {
+        status: 'failed',
+        OR: [
+          { lastError: null },
+          // NOT on a nullable column would drop the NULL rows in SQL, so the
+          // explicit `lastError: null` branch above is required.
+          { NOT: { lastError: { startsWith: PERMANENT_PREFIX } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (stale.length === 0) return;
+
+    await this.prisma.seedOutbox.updateMany({
+      where: { id: { in: stale.map((row) => row.id) } },
+      data: { status: 'pending', attempts: 0, nextRetryAt: new Date() },
+    });
+    this.logger.log(
+      `re-armed ${stale.length} seed row(s) that were marked failed during an outage`,
+    );
   }
 }
 
-// 1s, 2s, 4s, ... capped at 60s.
+// 1s, 2s, 4s, ... capped at 5 minutes.
 function backoffMs(attempts: number): number {
-  return Math.min(1_000 * 2 ** (attempts - 1), 60_000);
+  return Math.min(1_000 * 2 ** (attempts - 1), SEED_BACKOFF_MAX_MS);
 }

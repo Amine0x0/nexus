@@ -1,11 +1,10 @@
 import AuthBranding from './components/AuthBranding';
 import AuthCard from './components/AuthCard';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ThemeToggle } from '../../theme/ThemeToggle';
+import LegalFooter from '../../components/legal/LegalFooter';
 
 export default function AuthPage() {
-  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
 
   return (
@@ -21,15 +20,7 @@ export default function AuthPage() {
           </div>
         </div>
       </main>
-      <footer className="text-center font-label-sm text-label-sm text-text-muted py-space-md">
-        <a href="/privacy" className="hover:text-text-main transition-colors">
-          {t('auth.footer.privacy', 'Privacy Policy')}
-        </a>
-        <span className="mx-space-xs text-outline-variant">·</span>
-        <a href="/terms" className="hover:text-text-main transition-colors">
-          {t('auth.footer.terms', 'Terms of Service')}
-        </a>
-      </footer>
+      <LegalFooter />
     </div>
   );
 }

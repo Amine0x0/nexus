@@ -421,7 +421,8 @@
       "account_blocked": "Ce compte a été supprimé et ne peut pas être recréé. Contactez un administrateur si vous pensez qu'il s'agit d'une erreur.",
       "signInFailed": "La connexion a échoué. Réessayez.",
       "networkError": "Une erreur réseau inattendue est survenue.",
-      "regFailed": "L’inscription a échoué. Réessayez."
+      "regFailed": "L’inscription a échoué. Réessayez.",
+      "serviceUnavailable": "Le service est momentanément indisponible. Réessayez dans un instant."
     },
     "twoFactorModal": {
       "title": "Authentification à deux facteurs",
@@ -602,7 +603,9 @@
     "backToSignIn": "Retour à la connexion",
     "lastUpdated": "Dernière mise à jour : 9 novembre 2026",
     "privacyTitle": "Politique de confidentialité",
-    "termsTitle": "Conditions d'utilisation"
+    "termsTitle": "Conditions d'utilisation",
+    "footerNav": "Mentions légales",
+    "backToDashboard": "Retour au tableau de bord"
   },
   "unassigned": {
     "pageNotFound": "404 - Page non trouvée",
@@ -842,5 +845,19 @@
       "Study": "Études",
       "Fun": "Loisirs"
     }
+  },
+  "dbUnavailable": {
+    "title": "La base de données se rétablit",
+    "body": "La base de données est momentanément inaccessible. Cette page reprendra automatiquement dès qu’elle sera de retour.",
+    "retrying": "En attente de la base de données…",
+    "checking": "Nouvelle tentative…",
+    "retry": "Réessayer"
+  },
+  "identityPending": {
+    "title": "Votre espace de travail est en préparation",
+    "body": "Nous préparons votre compte dans les autres services. Cette page continuera toute seule — inutile de vous reconnecter.",
+    "retrying": "Préparation de votre espace…",
+    "checking": "Nouvelle vérification…",
+    "retry": "Réessayer"
   }
 }

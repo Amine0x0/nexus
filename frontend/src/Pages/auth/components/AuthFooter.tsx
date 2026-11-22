@@ -1,18 +1,7 @@
-import { useTranslation } from 'react-i18next';
+import LegalFooter from '../../../components/legal/LegalFooter';
 
+// Kept as the auth-card entry point; the links themselves live in LegalFooter
+// so the login flow and the signed-in layout cannot drift apart.
 export default function AuthFooter() {
-  const { t } = useTranslation();
-
-  return (
-    <p className="text-center font-label-sm text-label-sm text-text-muted pt-space-xs">
-      {t('auth.footer.notice', 'By continuing you accept the')}{' '}
-      <a href="/terms" className="text-primary hover:text-primary-fixed transition-colors">
-        {t('auth.footer.terms', 'Terms of Service')}
-      </a>
-      {' '}{t('auth.footer.and', 'and')}{' '}
-      <a href="/privacy" className="text-primary hover:text-primary-fixed transition-colors">
-        {t('auth.footer.privacy', 'Privacy Policy')}
-      </a>
-    </p>
-  );
+  return <LegalFooter variant="inline" />;
 }

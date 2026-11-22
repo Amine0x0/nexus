@@ -1,12 +1,14 @@
 import PDFDocument from 'pdfkit';
 
-
 export type ExportFormat = 'json' | 'csv' | 'pdf';
 
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['json', 'csv', 'pdf'];
 
 export function isExportFormat(value: unknown): value is ExportFormat {
-  return typeof value === 'string' && (EXPORT_FORMATS as readonly string[]).includes(value);
+  return (
+    typeof value === 'string' &&
+    (EXPORT_FORMATS as readonly string[]).includes(value)
+  );
 }
 
 type Row = { section: string; field: string; value: string };
@@ -25,11 +27,15 @@ function flatten(data: Record<string, unknown>): Row[] {
 
   const walk = (section: string, node: unknown, prefix = ''): void => {
     if (Array.isArray(node)) {
-      node.forEach((item, index) => walk(section, item, `${prefix}[${index + 1}]`));
+      node.forEach((item, index) =>
+        walk(section, item, `${prefix}[${index + 1}]`),
+      );
       return;
     }
     if (node && typeof node === 'object') {
-      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      for (const [key, value] of Object.entries(
+        node as Record<string, unknown>,
+      )) {
         walk(section, value, prefix ? `${prefix}.${key}` : key);
       }
       return;
@@ -51,7 +57,9 @@ function csvCell(value: string): string {
 export function toCsv(data: Record<string, unknown>): string {
   const lines = ['Section,Field,Value'];
   for (const row of flatten(data)) {
-    lines.push([csvCell(row.section), csvCell(row.field), csvCell(row.value)].join(','));
+    lines.push(
+      [csvCell(row.section), csvCell(row.field), csvCell(row.value)].join(','),
+    );
   }
   return `${lines.join('\r\n')}\r\n`;
 }
@@ -65,13 +73,27 @@ const SECTION_TITLES: Record<string, string> = {
 };
 
 export async function toPdf(data: Record<string, unknown>): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 54, info: { Title: 'NexusCampus data export' } });
+  const doc = new PDFDocument({
+    size: 'A4',
+    margin: 54,
+    info: { Title: 'NexusCampus data export' },
+  });
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-  const finished = new Promise<void>((resolve) => doc.on('end', () => resolve()));
+  const finished = new Promise<void>((resolve) =>
+    doc.on('end', () => resolve()),
+  );
 
-  doc.font('Helvetica-Bold').fontSize(20).fillColor('#1a1a2e').text('NexusCampus');
-  doc.font('Helvetica').fontSize(11).fillColor('#555555').text('Personal data export');
+  doc
+    .font('Helvetica-Bold')
+    .fontSize(20)
+    .fillColor('#1a1a2e')
+    .text('NexusCampus');
+  doc
+    .font('Helvetica')
+    .fontSize(11)
+    .fillColor('#555555')
+    .text('Personal data export');
   doc.moveDown(1.2);
 
   const rows = flatten(data);
@@ -87,8 +109,15 @@ export async function toPdf(data: Record<string, unknown>): Promise<Buffer> {
         .text(SECTION_TITLES[currentSection] ?? currentSection);
       doc.moveDown(0.2);
     }
-    doc.font('Helvetica-Bold').fontSize(10).fillColor('#333333').text(`${row.field}: `, { continued: true });
-    doc.font('Helvetica').fillColor('#111111').text(row.value || '—');
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(10)
+      .fillColor('#333333')
+      .text(`${row.field}: `, { continued: true });
+    doc
+      .font('Helvetica')
+      .fillColor('#111111')
+      .text(row.value || '—');
   }
 
   doc.end();

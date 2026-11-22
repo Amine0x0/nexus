@@ -11,6 +11,7 @@ import { useAuth } from '../context/auth/AuthContext';
 import { useSessionExpiry } from '../components/session/useSessionExpiry';
 import { SessionExpiryModal } from '../components/session/SessionExpiryModal';
 import { applyTheme, getStoredTheme } from '../theme';
+import LegalFooter from '../components/legal/LegalFooter';
 
 export function DashboardLayout() {
   const { t } = useTranslation();
@@ -136,6 +137,9 @@ export function DashboardLayout() {
               onToggleNotesCopilot: () => setIsNotesCopilotOpen((prev) => !prev),
               onCloseNotesCopilot: () => setIsNotesCopilotOpen(false),
             }} />
+            {/* Legal links are reachable while signed in. Skipped on the
+                fixed-canvas pages, which own the full viewport height. */}
+            {!isFixedCanvas && <LegalFooter />}
           </div>
         </div>
       </main>

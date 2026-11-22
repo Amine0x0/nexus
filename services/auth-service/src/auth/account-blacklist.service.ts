@@ -78,6 +78,8 @@ export class AccountBlacklistService {
 
     // Deliberately no email/username here: logs must not become a copy of the
     // personal data the deletion was meant to remove.
-    this.logger.log(`a deleted account was added to the blacklist (${entry.reason})`);
+    this.logger.log(
+      `a deleted account was added to the blacklist (${entry.reason})`,
+    );
   }
 }

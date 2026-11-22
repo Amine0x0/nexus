@@ -11,5 +11,3 @@ export class GithubAuthGuard extends AuthGuard('github') {
     return (user || null) as TUser;
   }
 }
-
-

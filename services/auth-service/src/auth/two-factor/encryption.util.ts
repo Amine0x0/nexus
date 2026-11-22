@@ -1,4 +1,9 @@
-import { createCipheriv, createDecipheriv, randomBytes, createHmac } from 'crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  createHmac,
+} from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 
@@ -15,7 +20,10 @@ export function encryptSecret(plaintext: string, secretKeyHex: string): string {
   return `${iv.toString('hex')}:${authTag}:${encrypted}`;
 }
 
-export function decryptSecret(ciphertext: string, secretKeyHex: string): string {
+export function decryptSecret(
+  ciphertext: string,
+  secretKeyHex: string,
+): string {
   const key = Buffer.from(secretKeyHex, 'hex');
   const [ivHex, authTagHex, encryptedHex] = ciphertext.split(':');
 
@@ -30,5 +38,7 @@ export function decryptSecret(ciphertext: string, secretKeyHex: string): string 
 }
 
 export function hashBackupCode(code: string, pepper: string): string {
-  return createHmac('sha256', pepper).update(code.trim().toUpperCase()).digest('hex');
+  return createHmac('sha256', pepper)
+    .update(code.trim().toUpperCase())
+    .digest('hex');
 }

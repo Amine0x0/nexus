@@ -20,7 +20,7 @@ that nobody knows the port:
 | study-service | 3000 | `http://localhost:3000` |
 | chat_system HTTP | 3010 | `http://localhost:3010` |
 | chat_system gateway (ws) | 3011 | `ws://localhost:3011/gateway` |
-| hassan-service (schedule) | 3002 | `http://localhost:3002` |
+| schedule-service (schedule) | 3002 | `http://localhost:3002` |
 | user-seeder | 6969 | `http://localhost:6969` ← unauthenticated (report §2) |
 | redis / kafka | 6380 / 9092 | infrastructure, also on the host |
 
@@ -54,7 +54,7 @@ graph LR
   F -->|/api/auth/*, /api/health| A[auth-service :3333]
   F -->|/api/study/*| S[study-service :3000]
   F -->|/api/*| C[chat_system :3000]
-  F -.->|"/api/schedule/* (unused path)"| H[hassan-service :3002]
+  F -.->|"/api/schedule/* (unused path)"| H[schedule-service :3002]
 
   B -->|direct, cross-origin| A
   B -->|direct :3000| S
@@ -93,7 +93,7 @@ graph TB
 
   G -->|/api/auth/*, /api/health| A[auth-service :3333]
   G -->|/api/study/*| S[study-service :3000]
-  G -->|/api/schedule/* → /schedule/*| H[hassan-service :3002]
+  G -->|/api/schedule/* → /schedule/*| H[schedule-service :3002]
   G -->|/api/*| C[chat_system :3000]
   G -->|/gateway upgrade| W[chat_system gateway :3001]
   G -->|/ static build| ST[(dist/ assets)]
@@ -123,7 +123,7 @@ keep the long prefixes above `/api/`.
 | `/api/auth/…` | `auth-service:3333` | none | auth has `setGlobalPrefix('api')` (`services/auth-service/src/main.ts:35`) |
 | `/api/health` | `auth-service:3333` | none | keeps the compose probe semantics |
 | `/api/study/…` | `study-service:3000` | none | `setGlobalPrefix('api/study')` (`services/study-service/src/main.ts:17`) |
-| `/api/schedule/…` | `hassan-service:3002` | **`/api/schedule` → `/schedule`** | the controller is `@Controller('schedule')` with no global prefix (`services/hassan-service/src/schedule/schedule.controller.ts:17`) |
+| `/api/schedule/…` | `schedule-service:3002` | **`/api/schedule` → `/schedule`** | the controller is `@Controller('schedule')` with no global prefix (`services/schedule-service/src/schedule/schedule.controller.ts:17`) |
 | `/api/…` | `chat_system:3000` | none | `@Controller('api')` (`services/chat_system/src/apps/chatsystem/src/app.controller.ts:19`) |
 | `/gateway` (WebSocket) | `chat_system:3001` | none | `Upgrade`/`Connection` headers + long `proxy_read_timeout` |
 | `/healthz` | gateway itself | — | returns `200 ok` when nginx is up |
@@ -153,10 +153,10 @@ owned by teammates and are covered in phase 6 with their agreement.
 ### 5.2 `docker-compose.yml`
 
 - add `gateway` service: `ports: ["8080:80", "8443:443"]`, `networks:
-  [nexus-net]`, `depends_on` auth/study/chat/hassan `service_started`, own
+  [nexus-net]`, `depends_on` auth/study/chat/schedule `service_started`, own
   healthcheck on `/healthz`.
 - remove `ports:` from `auth-service`, `study-service`, `chat-system`,
-  `hassan-service`, `user-seeder`, `frontend`, `redis`, `kafka`. Keep them in a
+  `schedule-service`, `user-seeder`, `frontend`, `redis`, `kafka`. Keep them in a
   `docker-compose.dev.yml` override (`docker compose -f docker-compose.yml -f
   docker-compose.dev.yml up`) so host-side scripts (`seed-smoke.sh`, `grr.sh`,
   Studio on 5432) still work for whoever needs them.
@@ -182,12 +182,13 @@ upstream auth_upstream    { server auth-service:3333;  keepalive 16; }
 upstream study_upstream   { server study-service:3000; keepalive 16; }
 upstream chat_upstream    { server chat-system:3000;   keepalive 16; }
 upstream chat_ws_upstream { server chat-system:3001;   keepalive 8;  }
-upstream schedule_upstream{ server hassan-service:3002;keepalive 8;  }
+upstream schedule_upstream{ server schedule-service:3002;keepalive 8;  }
 
 map $http_upgrade $connection_upgrade { default upgrade; '' close; }
 
-limit_req_zone $binary_remote_addr zone=auth_zone:10m rate=5r/m;   # mirrors the throttler
-limit_req_zone $binary_remote_addr zone=api_zone:10m  rate=20r/s;
+limit_req_zone $binary_remote_addr zone=login_zone:10m rate=60r/m;  # mirrors the throttler
+limit_req_zone $binary_remote_addr zone=auth_zone:10m  rate=20r/m;  # mirrors the throttler
+limit_req_zone $binary_remote_addr zone=api_zone:10m   rate=20r/s;
 
 server {
   listen 443 ssl;
@@ -200,7 +201,11 @@ server {
   client_max_body_size 10m;
 
   location = /api/health         { proxy_pass http://auth_upstream; }
-  location /api/auth/            { limit_req zone=auth_zone burst=5 nodelay;
+  location /api/auth/signup      { limit_req zone=login_zone burst=20 nodelay;
+                                   proxy_pass http://auth_upstream; }
+  location /api/auth/signin      { limit_req zone=login_zone burst=20 nodelay;
+                                   proxy_pass http://auth_upstream; }
+  location /api/auth/            { limit_req zone=auth_zone burst=10 nodelay;
                                    proxy_pass http://auth_upstream; }
   location /api/study/           { proxy_pass http://study_upstream; }
   location /api/schedule/        { rewrite ^/api/schedule/(.*)$ /schedule/$1 break;
