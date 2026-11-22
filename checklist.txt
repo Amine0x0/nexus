@@ -1,0 +1,14 @@
+- shutting down pgbouncer or the db throws 500 in most endpoints and services.
+- shutting down user-seeder causes severe undefined behavior, the user is able to authenticate regardless of the seeder being down and you get access to the dashboard with 404 errors everywhere.
+- given the subject says no warning or errors on the console. the dashboard sometimes logs using console.error, same with auth on unauthorized access and 404's . might be discussable.
+- settings always returns success even on failure, dashboard always returns a valid object even on failure , the valid object is a zeroed out interface, which is the same as a fresh user.
+- get to know what to do with the search bar
+- add more features to the notification system (friend requets)
+- finish help & documentation page
+- in the subject , terms and services should be easily accessible, they only exist in the login page, perhaps add them to the help & doc section.
+- file upload have no progress indicators (minor module)
+- alerting system for prometheus / grafana (major)
+- automated backups / recovery procedures (minor module)
+- remove the #rust #algorithms thing from the scheduler
+- in-app notifications and activity status  / role / academic title literally do nothing in the settings, theyre just there existing.
+- settings backend does't sanitize the username length, it only checks in the frontend.

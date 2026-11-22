@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@types/k6": "^2.3.1",
     "dotenv": "^18.0.9",
     "prisma": "^7.10.1"
   },
@@ -23,6 +24,7 @@
   },
   "homepage": "https://github.com/HJB-2000/my_nexusCampusV-1#readme",
   "dependencies": {
-    "@prisma/client": "^7.10.1"
+    "@prisma/client": "^7.10.1",
+    "k6": "^0.0.0"
   }
 }

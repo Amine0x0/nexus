@@ -392,6 +392,7 @@ export class AuthService implements OnModuleInit {
           username: dto.username,
           email: dto.email,
           passwordHash,
+          emailVerifiedAt: new Date(),
         },
       });
 

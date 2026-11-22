@@ -49,7 +49,6 @@ export class AuthController {
 
   // Hardcoded limits, matched by the nginx zones in
   // services/gateway/conf.d/upstreams.conf (login_zone 60r/m, burst 20).
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(@Body() signupDto: SignUpDto) {
@@ -57,7 +56,6 @@ export class AuthController {
     return { message: result.message };
   }
 
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   async signin(
@@ -101,7 +99,7 @@ export class AuthController {
   // Extend the current session before it lapses. The frontend calls this from
   // the "session about to expire" dialog. Rotates the token and re-sets the
   // cookie, so the browser keeps a fresh value.
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  // @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('session/refresh')
   @HttpCode(HttpStatus.OK)
   async refreshSession(
@@ -152,7 +150,7 @@ export class AuthController {
   }
 
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('email/change')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -179,7 +177,7 @@ export class AuthController {
 
   // --- GDPR (auth-only scope) ------------------------------------------------
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Get('gdpr/export')
   @Header('Cache-Control', 'no-store')
@@ -204,7 +202,7 @@ export class AuthController {
     return new StreamableFile(file.body);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('gdpr/delete/request')
   @HttpCode(HttpStatus.ACCEPTED)
