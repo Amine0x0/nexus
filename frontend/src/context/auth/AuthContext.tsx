@@ -55,9 +55,7 @@ const isDbUnavailable = (error: unknown): boolean => {
     }
   )?.response;
   const data = response?.data;
-  // The gateway's outage envelope: a 200 whose body says the call did not
-  // happen. It exists so the browser does not log a failed request for an
-  // expected outage (docs-guides/EDGE-OUTAGE-ENVELOPE.md).
+
   if (data?.ok === false && data?.error === 'SERVICE_UNAVAILABLE') return true;
   return (
     data?.code === 'DB_UNAVAILABLE' ||

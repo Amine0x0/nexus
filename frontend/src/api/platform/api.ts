@@ -1,3 +1,5 @@
+import { apiFetch, isOutageError } from './outage';
+
 // const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
 // In browser, never use internal docker hostnames; always use relative URLs via Vite proxy
 // const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
@@ -8,6 +10,7 @@
 // the leading slash, "api/settings" resolves against the page path and becomes
 // "/settings/api/settings" on the settings page.
 const SCHEDULE_API_URL = '/api/schedule';
+
 const API_BASE = '/api/settings';
 export interface PlatformUser {
   id: string;
@@ -219,20 +222,29 @@ export const DashboardAPI = {
   get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
     const url = fresh ? '/api/dashboard?fresh=true' : '/api/dashboard';
-    const res = await fetch(url, {
-      headers: activeTag ? { 'x-user-tag': activeTag } : {},
-    });
+    let res: Response;
+    try {
+      res = await apiFetch(url, {
+        headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      });
+    } catch (error) {
+      // An outage is not a dashboard with empty fields: keep returning null so
+      // the caller renders its empty state instead of an error string. The
+      // gateway's 424 is thrown as OutageError by apiFetch.
+      if (isOutageError(error)) return null;
+      throw error;
+    }
 
+    // Direct-to-service call that bypassed the gateway.
     if (res.status === 503) {
       return null;
     }
 
-    // Only throw if not ok AND not a 200 (guards against synthetic/broken Response objects)
-    if (!res.ok && res.status !== 200) {
+    if (!res.ok) {
       throw new Error(`Dashboard API error: ${res.status}`);
     }
 
-    return res.json();
+    return (await res.json()) as DashboardPayload;
   },
   invalidate: async (userTagId?: string): Promise<void> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
@@ -250,7 +262,7 @@ export const DashboardAPI = {
   },
 };
 
-// Schedule API (powered by hassan-service)
+// Schedule API (powered by schedule-service)
 export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (
@@ -265,7 +277,7 @@ export const ScheduleAPI = {
       url += `?tag=${encodeURIComponent(tag)}`;
     }
 
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: {
         'x-user-tag': activeTagId,
       },
@@ -275,7 +287,9 @@ export const ScheduleAPI = {
       throw new Error(`Could not load schedule (${res.status})`);
     }
 
-    return await res.json();
+    const data = await res.json();
+
+    return data;
   },
 
   // Create a new task (sends x-user-tag header)

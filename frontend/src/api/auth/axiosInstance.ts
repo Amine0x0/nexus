@@ -22,20 +22,14 @@ const AUTH_PATHS = [
   '/api/auth/signout',
 ];
 
-/**
- * The gateway's outage envelope.
- *
- * A browser logs every non-2xx response in the console and JavaScript cannot
- * suppress that line, so the gateway answers "auth-service or its database is
- * unreachable" with a 200 whose body says the call did not happen:
- *
- *   { "ok": false, "error": "SERVICE_UNAVAILABLE", "service": "auth",
- *     "retryAfter": 5, "message": "..." }
- *
- * The real status is kept in the gateway's access log and in the
- * X-Upstream-Status header. See docs-guides/EDGE-OUTAGE-ENVELOPE.md.
- */
 export const SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE';
+
+/** The gateway's outage status. Never trust it without the body. */
+export const OUTAGE_STATUS = 424;
+
+/** Fallback retry delay, in seconds. RFC 4918 defines no `Retry-After` for 424,
+ * so the SPA never reads that header; it uses the body or this constant. */
+export const OUTAGE_RETRY_SECONDS = 5;
 
 type OutageEnvelope = {
   ok?: boolean;
@@ -45,34 +39,45 @@ type OutageEnvelope = {
   retryAfter?: number;
 };
 
-const outageEnvelope = (data: unknown): OutageEnvelope | null => {
-  if (!data || typeof data !== 'object') return null;
+export const isOutageBody = (data: unknown): data is OutageEnvelope => {
+  if (!data || typeof data !== 'object') return false;
   const body = data as OutageEnvelope;
-  return body.ok === false && body.error === SERVICE_UNAVAILABLE ? body : null;
+  return body.ok === false && body.error === SERVICE_UNAVAILABLE;
 };
 
-const announceOutage = (envelope: OutageEnvelope) => {
+export const isOutageResponse = (status: number | undefined, data: unknown): boolean =>
+  isOutageBody(data) && (status === OUTAGE_STATUS || status === 200);
+
+export const outageRetrySeconds = (data: unknown): number => {
+  const body = data as OutageEnvelope | undefined;
+  const seconds = Number(body?.retryAfter);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : OUTAGE_RETRY_SECONDS;
+};
+
+export const announceOutage = (data: unknown) => {
   // `retryAfter` (seconds) is handed to AuthProvider so its recovery poll can
   // respect it instead of retrying sooner than the service asked for.
   window.dispatchEvent(
     new CustomEvent('db:unavailable', {
-      detail: { retryAfter: envelope.retryAfter },
+      detail: { retryAfter: outageRetrySeconds(data) },
     }),
   );
 };
 
 axiosInstance.interceptors.response.use(
   (response) => {
-    const envelope = outageEnvelope(response.data);
-    if (envelope) {
-      announceOutage(envelope);
+    // Legacy shape: a 200 whose body says the call did not happen. Kept so this
+    // bundle keeps working if it is served before the gateway is flipped to 424.
+    if (isOutageResponse(response.status, response.data)) {
+      announceOutage(response.data);
       // Reject anyway: a caller must never treat an unavailable service as a
       // successful read just because the edge answered 200. The rejection keeps
       // the response attached, so an existing `catch (error)` that inspects
       // error.response.data still sees the body.
       return Promise.reject(
         new AxiosError(
-          envelope.message ?? 'The service is temporarily unavailable',
+          (response.data as OutageEnvelope).message ??
+            'The service is temporarily unavailable',
           'ERR_SERVICE_UNAVAILABLE',
           response.config,
           response.request,
@@ -86,17 +91,28 @@ axiosInstance.interceptors.response.use(
     const status = error?.response?.status;
     const url: string = error?.config?.url ?? '';
     const isAuthPath = AUTH_PATHS.some((p) => url.includes(p));
+    const data = error?.response?.data;
+
+    // The outage check runs before any generic 4xx handling below: a 424 is a
+    // 4xx, and treating it as "your request was wrong" would show a client-error
+    // message for a server outage.
+    if (isOutageResponse(status, data)) {
+      announceOutage(data);
+      return Promise.reject(error);
+    }
+
     if (status === 401 && !isAuthPath) {
       window.dispatchEvent(new Event('auth:unauthorized'));
     }
     // A 503 alone does not mean the database is down: study-service also answers
-    // 503 for an unconfigured AI key or a provider 429. Gate the app only on the
-    // code the auth-service filter attaches. This branch is the fallback for a
-    // 503 that reached the browser without the envelope: VITE_API_URL pointing
-    // straight at auth-service in dev, or a location without the outage include.
-    const code = error?.response?.data?.code;
-    if (status === 503 && code === 'DB_UNAVAILABLE') {
-      announceOutage(error.response.data as OutageEnvelope);
+    // 503 for an unconfigured AI key or a provider 429. Gate on the body, which
+    // carries either the filter's `code` (service answered directly, e.g.
+    // VITE_API_URL pointing at auth-service in dev) or the gateway's `error`.
+    if (
+      status === 503 &&
+      (data?.code === 'DB_UNAVAILABLE' || isOutageBody(data))
+    ) {
+      announceOutage(data);
     }
     return Promise.reject(error);
   },
