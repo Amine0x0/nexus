@@ -2,24 +2,17 @@ import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PrismaService } from './prisma/prisma.service.js';
 import { RedisService } from './redis/redis.service.js';
+import { SeedClient } from './seeding/seed-client.service.js';
+import { SeedEventsService } from './seeding/seed-events.service.js';
 
-/**
- * Two probes with different jobs, deliberately kept apart.
- *
- * `/api/health` is LIVENESS: the process is up and the event loop turns. It
- * touches no dependency, so the Docker healthcheck can keep using it. Pointing
- * that check at readiness would turn a Postgres blip into a restart loop of
- * this container, and restarting the service does not bring Postgres back.
- *
- * `/api/health/ready` is READINESS: can this instance serve traffic that needs
- * the database. It answers 503 so the gateway, a retry layer, or a human can
- * tell "dependency down" apart from "service broken".
- */
+
 @Controller('health')
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly seedClient: SeedClient,
+    private readonly seedEvents: SeedEventsService,
   ) {}
 
   @Get()
@@ -47,6 +40,31 @@ export class HealthController {
       status: db ? 'ready' : 'unavailable',
       service: 'auth',
       dependencies: { database: db ? 'up' : 'down', cache },
+      time: new Date().toISOString(),
+    };
+  }
+
+
+  @Get('components')
+  async components() {
+    const [db, seeder, pending] = await Promise.all([
+      this.prisma.ping(),
+      this.seedClient.ping(),
+      this.seedEvents.pendingCount(),
+    ]);
+
+    const database = db ? 'up' : 'down';
+
+    return {
+      status: database === 'up' && seeder !== 'down' ? 'ok' : 'degraded',
+      service: 'auth',
+      components: {
+        auth: 'up',
+        database,
+        cache: this.redis.available ? 'up' : 'down',
+        seeder,
+      },
+      seed: { pending },
       time: new Date().toISOString(),
     };
   }

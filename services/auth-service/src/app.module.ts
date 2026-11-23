@@ -7,6 +7,7 @@ import { MailModule } from './mail/mail.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { HealthController } from './health.controller.js';
+import { SeedingModule } from './seeding/seeding.module.js';
 import { LoggingModule } from './logging/logging.module.js';
 
 @Module({
@@ -16,10 +17,12 @@ import { LoggingModule } from './logging/logging.module.js';
     LoggingModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
-    // HealthController injects both; importing them here keeps that dependency
-    // explicit instead of relying on AuthModule having pulled PrismaModule in.
+    // HealthController injects PrismaService, RedisService and the two seeding
+    // services; importing them here keeps that dependency explicit instead of
+    // relying on AuthModule having pulled them in.
     PrismaModule,
     RedisModule,
+    SeedingModule,
     MailModule,
     AuthModule,
   ],
