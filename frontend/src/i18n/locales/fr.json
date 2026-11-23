@@ -859,5 +859,12 @@
     "retrying": "Préparation de votre espace…",
     "checking": "Nouvelle vérification…",
     "retry": "Réessayer"
+  },
+  "seederOutage": {
+    "title": "Le service des comptes est indisponible",
+    "body": "Le service qui prépare les comptes est momentanément inaccessible. Rien n'a été modifié. Cette page reprendra automatiquement dès qu'il sera de retour.",
+    "retrying": "En attente du service des comptes…",
+    "checking": "Nouvelle vérification…",
+    "retry": "Réessayer"
   }
 }

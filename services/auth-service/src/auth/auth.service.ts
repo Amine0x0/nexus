@@ -4,6 +4,8 @@ import {
   UnauthorizedException,
   ForbiddenException,
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
@@ -21,6 +23,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { ConfigService } from '@nestjs/config';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
+import { SeedClient } from '../seeding/seed-client.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { AccountBlacklistService } from './account-blacklist.service.js';
@@ -68,6 +71,13 @@ const SIGNUP_PENDING_MESSAGE =
 const IDENTITY_PENDING_MESSAGE =
   'Your workspace is being prepared. This page will continue on its own.';
 const IDENTITY_PENDING_RETRY_S = 60;
+// The seeder cannot accept the write that makes an account usable everywhere
+// else. That is a dependency failure, not an identity failure, so it is answered
+// with 424 and the same envelope shape the edge uses: the SPA already knows how
+// to recognise "not now, wait" and nothing is silently retried as a success.
+const SEEDER_UNAVAILABLE_MESSAGE =
+  'The service that prepares accounts is temporarily unavailable. Nothing was changed. Please try again in a moment.';
+const SEEDER_RETRY_S = 5;
 // Shown when the address (or username) belongs to an account that was deleted.
 // Deletion is permanent by policy, so this is an explicit refusal, not the
 // enumeration-safe generic message.
@@ -94,6 +104,7 @@ export class AuthService implements OnModuleInit {
     private readonly config: ConfigService,
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
+    private readonly seedClient: SeedClient,
     private readonly emailVerification: EmailVerificationService,
     private readonly redis: RedisService,
     private readonly blacklist: AccountBlacklistService,
@@ -368,7 +379,30 @@ export class AuthService implements OnModuleInit {
     };
   }
 
+
+  private async seederOutage(): Promise<HttpException | null> {
+    if (!this.seedClient.configured) return null;
+
+    const state = await this.seedClient.ping();
+    if (state === 'up') return null;
+
+    this.logger.warn(`account flow blocked: user-seeder is ${state}`);
+    return new HttpException(
+      {
+        ok: false,
+        error: 'SERVICE_UNAVAILABLE',
+        service: 'seeder',
+        retryAfter: SEEDER_RETRY_S,
+        message: SEEDER_UNAVAILABLE_MESSAGE,
+      },
+      HttpStatus.FAILED_DEPENDENCY,
+    );
+  }
+
   async signup(dto: SignUpDto) {
+    const outage = await this.seederOutage();
+    if (outage) throw outage;
+
     // Permanent account blacklist: an account that was deleted (GDPR
     // self-service) must never be recreated with the same address or username.
     // Checked first because it is a cheap indexed lookup and no other work is
@@ -513,6 +547,9 @@ export class AuthService implements OnModuleInit {
     // The answer reuses the edge outage envelope so the SPA needs one shape for
     // "not yet, wait": { ok: false, error, retryAfter }.
     if (!(await this.seedEvents.isProjected(user.userId))) {
+      const outage = await this.seederOutage();
+      if (outage) throw outage;
+
       throw new ForbiddenException({
         ok: false,
         error: 'IDENTITY_PENDING',
