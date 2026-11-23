@@ -55,8 +55,16 @@ const isDbUnavailable = (error: unknown): boolean => {
     }
   )?.response;
   const data = response?.data;
-
+  // The gateway's outage envelope. Body-first on purpose: the gateway answers
+  // 424 now, but a 424 from an upstream about its own dependency must not be
+  // read as our outage, and this bundle also has to accept the legacy 200
+  // envelope during the two-step rollout. See
+  // docs-guides/DECISION-424-UPSTREAM-OUTAGE.md.
   if (data?.ok === false && data?.error === 'SERVICE_UNAVAILABLE') return true;
+  // No bare `status === 424` here on purpose: our envelope always carries the
+  // body above, and a 424 without it is some upstream's own answer about its own
+  // dependency, which must not be read as our outage. 502/504 are status-only
+  // because in that case the gateway itself did not answer, so there is no body.
   return (
     data?.code === 'DB_UNAVAILABLE' ||
     response?.status === 502 ||
@@ -208,13 +216,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, [navigate]);
 
-  // Any protected call answered 503 + DB_UNAVAILABLE flips the gate, including
-  // calls made after the initial session read. Recovery is still driven by the
-  // polling effect above, which only clears dbDown on a successful read.
+  // Any protected call answered 424 + SERVICE_UNAVAILABLE flips the gate, but
+  // only when the outage is app-wide (auth-service itself). A per-service
+  // outage is that panel's problem: flipping the gate for it would replace a
+  // working workspace with a waiting screen that can never clear, because the
+  // session poll clears the flag and the panel's next fetch sets it again.
+  // Recovery is still driven by the polling effect above, which only clears
+  // dbDown on a successful session read.
   useEffect(() => {
     const onDbUnavailable = (event: Event) => {
-      const detail = (event as CustomEvent<{ retryAfter?: unknown }>).detail;
-      const seconds = Number(detail?.retryAfter);
+      const detail = (event as CustomEvent<{ retryAfter?: unknown; appWide?: boolean }>)
+        .detail;
+      if (!detail?.appWide) return;
+      const seconds = Number(detail.retryAfter);
       if (Number.isFinite(seconds) && seconds > 0)
         retryFloor.current = seconds * 1000;
       setDbDown(true);

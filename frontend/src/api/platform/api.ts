@@ -1,5 +1,5 @@
 import { apiFetch, isOutageError } from './outage';
-
+// [hassan]
 // const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
 // In browser, never use internal docker hostnames; always use relative URLs via Vite proxy
 // const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
