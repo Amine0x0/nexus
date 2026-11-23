@@ -107,6 +107,7 @@ export const chatApi = {
     getContacts: () => request<Contact[]>('/api/dms'),
     openDm: (partnerId: string) => request<DmPage>(`/api/dms/${partnerId}`),
     markDmRead: (partnerId: string) => request<Ok>(`/api/dms/${partnerId}/read`, { method: 'PATCH' }),
+    deleteDm: (partnerId: string) => request<Ok>(`/api/dms/${partnerId}`, { method: 'DELETE' }),
     
     addFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'POST' }),   // remove once backend locks it
     removeFriend: (userId: string) => request<Ok>(`/api/friends/${userId}`, { method: 'DELETE' }),

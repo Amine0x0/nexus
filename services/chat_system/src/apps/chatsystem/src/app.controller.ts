@@ -204,6 +204,11 @@ export class AppController {
     return this.chat.markDmRead(tag, p.partnerId);
   }
 
+  @Delete('dms/:partnerId')
+  deleteDm(@UserTag() tag: string, @Param() p: PartnerParam) {
+    return this.chat.deleteDm(tag, p.partnerId);
+  }
+
   // ---- friend requests ----
   @Get('friends/requests')
   friendRequests(@UserTag() tag: string) {
