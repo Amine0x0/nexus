@@ -79,6 +79,7 @@ function ChatPage({ me, onSignOut }) {
     const [deleting, setDeleting] = useState(null);
     const [preview, setPreview] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [unfriendTarget, setUnfriendTarget] = useState(null);
     const [kickTarget, setKickTarget] = useState(null);   // the member the owner is removing
     const [dragging, setDragging] = useState(false);
     const roomRef = useRef(null);
@@ -251,7 +252,14 @@ function ChatPage({ me, onSignOut }) {
     const friendAction = (call, fallback = t('chat.errors.friendsFailed', 'Friends could not be updated')) =>
         refusable(call().then(() => Promise.all([loadRequests(), loadContacts(), loadBlocked()])), fallback);
     // removing a friend (the old call, kept for the "Remove friend" confirmation)
-    const changeFriend = (person, add) => friendAction(() => add ? chatApi.addFriend(person.id) : chatApi.removeFriend(person.id));
+    const changeFriend = (person, add) => friendAction(async () => {
+        if (add) return chatApi.addFriend(person.id);
+        const res = await chatApi.removeFriend(person.id);
+        if (roomRef.current?.type === 'DM' && (roomRef.current.partnerId === person.id || roomRef.current.id === person.channelId)) {
+            setRoom(roomsRef.current[0] ?? null);
+        }
+        return res;
+    });
     // the Requests tab's rows never reject: an error is a toast
     const answer = (id, accept) => chatApi[accept ? 'acceptFriendRequest' : 'declineFriendRequest'](id)
         .then(() => Promise.all([loadRequests(), loadContacts()]))
@@ -534,6 +542,7 @@ function ChatPage({ me, onSignOut }) {
                         onCancelRequest={cancelRequest}
                         onOpenPerson={setProfile}
                         onUnblock={unblock}
+                        onUnfriend={setUnfriendTarget}
                     />
                 </div>
 
@@ -652,6 +661,18 @@ function ChatPage({ me, onSignOut }) {
         </ActionDialog>}
                 {dialog === 'delete-room' && room && <ActionDialog title={t('chat.dialogs.deleteRoomTitle')} action={t('common.delete')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <p className="mt-1 text-sm text-muted">{t('chat.dialogs.deleteRoomDesc', { name: roomLabel(room) })}</p>
+        </ActionDialog>}
+
+        {unfriendTarget && <ActionDialog
+            title={t('chat.profileModal.removeFriend', 'Remove friend')}
+            action={t('chat.profileModal.remove', 'Remove')}
+            tone="danger"
+            onSubmit={() => changeFriend(unfriendTarget, false)}
+            onClose={() => setUnfriendTarget(null)}
+        >
+            <p className="mt-1 text-sm text-muted">
+                {t('chat.profileModal.removeFriendConfirm', { name: unfriendTarget.username, defaultValue: `Remove ${unfriendTarget.username} from your friends? You won't be able to message each other.` })}
+            </p>
         </ActionDialog>}
 
         {showMemberModal && collective && (
