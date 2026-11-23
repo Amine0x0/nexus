@@ -113,7 +113,7 @@ export class AiCopilotService {
         output: Output.object({
           schema: roadmapSchema,
           name: 'study_roadmap',
-          description: 'A practical, ordered learning roadmap for the student',
+          description: 'A practical, ordered learning roadmap for the student, try to analyze the input in a way to guide him throught his learning jouney next, keeping simple but detailed enough to do personal research',
         }),
         maxOutputTokens: 2048,
         maxRetries: 1,
@@ -161,6 +161,7 @@ export class AiCopilotService {
       stop being very talkative for no reason , its an efficient learning plateform unless its for learning, keep it friendly and stop using goofy ai things like emojies etc`,
         messages: modelMessages,
         maxRetries: 1,
+        onError: () => {},
       });
     } catch (error) {
       throw this.toProviderException(error);
@@ -174,7 +175,9 @@ export class AiCopilotService {
   private getModel() {
     const apiKey = process.env.OPENROUTER_API_KEY ?? process.env.OPENAI_API_KEY;
     if (!apiKey?.trim()) {
-      throw new ServiceUnavailableException('AI service is not configured. Please contact support.');
+      throw new ServiceUnavailableException(
+        'The AI assistant is unavailable because no provider API key is configured. Add OPENROUTER_API_KEY to the root .env and restart the study service.',
+      );
     }
 
     const openRouter = createOpenAI({
@@ -190,7 +193,6 @@ export class AiCopilotService {
 
   private toUserMessage(error: unknown): string {
     if (error instanceof HttpException) {
-      this.logger.error(`AI request rejected: ${error.message}`);
       return error.message;
     }
     return this.providerErrorMessage(error);
@@ -215,12 +217,9 @@ export class AiCopilotService {
   private providerErrorMessage(error: unknown): string {
     const status = this.getProviderStatus(error);
     const errorType = error instanceof Error ? error.name : 'UnknownError';
-    this.logger.error(
-      `OpenRouter request failed (status: ${status ?? 'unknown'}, type: ${errorType}).`,
-    );
 
     if (status === 401 || status === 403) {
-      return 'AI service credentials are invalid or expired. Please contact support.';
+      return 'The AI assistant is unavailable because the server’s provider API key is invalid or expired. Update OPENROUTER_API_KEY in the root .env and restart the study service.';
     }
     if (status === 429) {
       return 'The AI service has reached its capacity for now. Please try again later.';
