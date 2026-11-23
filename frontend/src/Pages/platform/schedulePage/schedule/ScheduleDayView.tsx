@@ -40,7 +40,7 @@ export function ScheduleDayView({
     return itemDateStr === currentDateIso;
   });
 
-  const activeCount = dayItems.filter((i) => i.status === "now").length;
+  const activeCount = dayItems.length;
 
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline p-6 space-y-6">
@@ -107,11 +107,11 @@ export function ScheduleDayView({
                           <span className="font-headline-sm text-headline-sm text-text-main">
                             {matchedItem.title}
                           </span>
-                          {matchedItem.tag && (
+                          {/* {matchedItem.tag && (
                             <span className="px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-code-sm text-code-sm">
                               #{matchedItem.tag}
                             </span>
-                          )}
+                          )} */}
                         </div>
                         {matchedItem.description && (
                           <p className="font-body-sm text-body-sm text-text-muted mt-1">

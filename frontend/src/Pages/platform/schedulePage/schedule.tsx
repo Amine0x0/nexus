@@ -18,7 +18,7 @@ export function MySchedule() {
   const userTagId = user?.userTagId;
 
   const [items, setItems] = useState<ScheduleItem[]>([]);
-  const [activeTag, setActiveTag] = useState<string>("all");
+  // const [activeTag, setActiveTag] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"month" | "week" | "day">("week");
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -34,12 +34,12 @@ export function MySchedule() {
   const [importBusy, setImportBusy] = useState(false);
   const loadRequestId = useRef(0);
 
-  const loadItems = async (tag: string) => {
+  const loadItems = async () => {
     if (!userTagId) return;
     const requestId = ++loadRequestId.current;
     try {
       setLoadError(null);
-      const data = await ScheduleAPI.getAll(userTagId, tag);
+      const data = await ScheduleAPI.getAll(userTagId);
       if (requestId === loadRequestId.current) {
         setItems(data.map((item) => applyDynamicStatus(item)));
       }
@@ -49,12 +49,12 @@ export function MySchedule() {
     }
   };
 
-  // Load schedule items on mount & on tag change or userTagId change
+  // Load schedule items on mount & on userTagId change
   useEffect(() => {
     if (userTagId) {
-      loadItems(activeTag);
+      loadItems();
     }
-  }, [activeTag, userTagId]);
+  }, [userTagId]);
 
   // Real-time automatic status update based on the current clock:
   // - "upcoming" if current time has not reached the start time
@@ -89,12 +89,13 @@ export function MySchedule() {
       showToast(t("schedule.toasts.cannotAddNoUser"));
       return;
     }
+
     try {
       const created = await ScheduleAPI.create(newItem, userTagId);
       const withDynamic = applyDynamicStatus(created);
-      if (activeTag === 'all' || withDynamic.tag === activeTag) {
+      // if (activeTag === 'all' || withDynamic.tag === activeTag) {
         setItems((prev) => [withDynamic, ...prev]);
-      }
+      // }
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
       await DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
@@ -113,7 +114,7 @@ export function MySchedule() {
       setItems((prev) =>
         prev
           .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
-          .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
+          // .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
       await DashboardAPI.invalidate(userTagId);
@@ -220,7 +221,7 @@ export function MySchedule() {
       );
       setImportReport(result);
       setPendingImport(null);
-      await loadItems(activeTag);
+      // await loadItems(activeTag);
       void DashboardAPI.invalidate(userTagId);
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
@@ -360,8 +361,8 @@ export function MySchedule() {
 
       {/* Header Banner */}
       <ScheduleWelcome
-        activeTag={activeTag}
-        onSelectTag={setActiveTag}
+        // activeTag={activeTag}
+        // onSelectTag={setActiveTag}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
         currentRangeText={currentRangeText}

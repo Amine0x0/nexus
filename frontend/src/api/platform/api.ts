@@ -255,15 +255,11 @@ export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (
     userTagId?: string,
-    tag?: string,
     _userId?: string,
     legacyUserTagId?: string,
   ): Promise<ScheduleItem[]> => {
     const activeTagId = legacyUserTagId || userTagId || '';
     let url = SCHEDULE_API_URL;
-    if (tag && tag !== 'all') {
-      url += `?tag=${encodeURIComponent(tag)}`;
-    }
 
     const res = await fetch(url, {
       headers: {

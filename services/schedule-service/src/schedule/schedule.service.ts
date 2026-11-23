@@ -196,36 +196,25 @@ function importKey(name: string, date: string, startTime: string): string {
 
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async requireUser(userTagId: string) {
     if (!userTagId || !userTagId.trim()) {
       throw new UnauthorizedException('x-user-tag header is required');
     }
     const cleanTag = userTagId.trim();
-
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
+    try{
+      const user = await this.prisma.user.findFirst({
+        where:
           { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
-    });
-
-    if (!user) {
-      try {
-        const synced = await this.findUserByTag(cleanTag);
-        user = await this.prisma.user.findUnique({ where: { id: synced.id } });
-      } catch {
-        // user not found in UserSeeder
+      });
+      if (!user) {
+        throw new NotFoundException('User not found');
       }
+      return user;
+    } catch(error) {
+        throw new NotFoundException("user not found");
     }
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    return user;
   }
 
   async findUserByTag(userTagId: string) {
@@ -233,70 +222,24 @@ export class ScheduleService {
       throw new BadRequestException('userTagId is required');
     }
     const cleanTag = userTagId.trim();
-
-    // 1. Check in schedule.users
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
+    try {
+      let user = await this.prisma.user.findFirst({
+        where:
           { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
-    });
+      });
 
-    if (user) {
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email || `${user.username}@nexuscampus.io`,
-        avatarUrl: user.avatarUrl,
-        role: 'USER',
-      };
-    }
-
-    // 2. Try fetching from UserSeeder if available and sync to schedule.users
-    const seederUrl = process.env.USER_SEEDER_URL || 'http://user-seeder:6969';
-    const candidateUrls = [seederUrl, 'http://localhost:6969', 'http://127.0.0.1:6969'];
-    for (const base of candidateUrls) {
-      try {
-        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`);
-        if (res.ok) {
-          const body = (await res.json()) as any;
-          if (body?.data) {
-            const firstTable = Object.values(body.data)[0] as any;
-            if (firstTable) {
-              const userTagID = firstTable.userTagId || firstTable.user_tag_id || cleanTag;
-              const username = firstTable.username || cleanTag;
-              const email = firstTable.email || null;
-              const avatarUrl = firstTable.avatarUrl || firstTable.avatar_url || null;
-
-              user = await this.prisma.user.upsert({
-                where: { userTagId: userTagID },
-                update: { username, email, avatarUrl },
-                create: {
-                  userTagId: userTagID,
-                  username,
-                  email,
-                  avatarUrl,
-                },
-              });
-
-              return {
-                id: user.id,
-                username: user.username,
-                email: user.email || `${user.username}@nexuscampus.io`,
-                avatarUrl: user.avatarUrl,
-                role: 'USER',
-              };
-            }
-          }
-        }
-      } catch {
-        // Continue checking other candidates
+      if (user) {
+        return {
+          id: user.id,
+          username: user.username,
+          email: user.email || `${user.username}@nexuscampus.io`,
+          avatarUrl: user.avatarUrl,
+          role: 'USER',
+        };
       }
+    } catch (error) {
+      throw new NotFoundException(`user not found`);
     }
-
-    throw new NotFoundException(`User with userTagId "${cleanTag}" was not found in database`);
   }
 
   async findUser(userTagId?: string, userId?: string) {
@@ -357,7 +300,7 @@ export class ScheduleService {
         const exStart = parseTimeToMinutes(existing.startTime);
         const exDur = parseDurationToMinutes(existing.duration);
         if (exStart === null || exDur === null) continue;
-        const dayOffset = Math.round((new Date(existing.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000);
+        const dayOffset = Math.round((new Date(existing.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000);
         const existingStart = dayOffset + exStart;
         const exEnd = existingStart + exDur;
 
@@ -369,9 +312,9 @@ export class ScheduleService {
             .filter(t => t.start !== null && t.duration !== null)
             .map(t => ({
               ...t,
-              absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000) + t.start!
+              absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000) + t.start!
             }))
-            .sort((a,b) => a.absoluteStart - b.absoluteStart);
+            .sort((a, b) => a.absoluteStart - b.absoluteStart);
 
           for (const t of ordered) {
             const tEnd = t.absoluteStart + t.duration!;
@@ -424,18 +367,15 @@ export class ScheduleService {
     };
   }
 
-  async findAll(userId: string, tag?: string, status?: string) {
+  async findAll(userId: string) {
     const where: any = { userId };
-    if (tag && tag !== 'all') {
-      where.tag = tag;
-    }
 
     const items = await this.prisma.schedule.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
 
-    const mapped = items.map((item) => {
+    const mapped = items.map((item: any) => {
       const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
       return {
         ...item,
@@ -445,10 +385,6 @@ export class ScheduleService {
         badge_label: dynamic.badge_label,
       };
     });
-
-    if (status && status !== 'all') {
-      return mapped.filter((item) => item.status === status);
-    }
 
     return mapped;
   }
@@ -511,7 +447,7 @@ export class ScheduleService {
     }
 
     const nextDayStart = new Date(nextDate);
-    nextDayStart.setUTCHours(0,0,0,0);
+    nextDayStart.setUTCHours(0, 0, 0, 0);
     const nextDayEnd = new Date(nextDayStart);
     nextDayEnd.setUTCDate(nextDayEnd.getUTCDate() + 1);
 

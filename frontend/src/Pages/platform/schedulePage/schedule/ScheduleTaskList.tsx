@@ -215,11 +215,11 @@ export function ScheduleTaskList({
                         {item.title}
                       </span>
 
-                      {item.tag && (
+                      {/* {item.tag && (
                         <span className="px-2 py-0.5 rounded text-[11px] font-code-sm bg-surface-container-lowest text-primary">
                           #{item.tag}
                         </span>
-                      )}
+                      )} */}
 
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm ${isFinished

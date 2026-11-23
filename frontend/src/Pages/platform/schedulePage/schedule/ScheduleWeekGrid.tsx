@@ -45,20 +45,20 @@ export function ScheduleWeekGrid({
   const { t, i18n } = useTranslation();
   const days = getWeekDays(currentDate, i18n.language);
 
-  const getTagColor = (tag?: string) => {
-    switch (tag) {
-      case "rust":
-        return "border-primary/60 bg-primary/10 text-primary";
-      case "distributed-systems":
-        return "border-secondary/60 bg-secondary/10 text-secondary";
-      case "algorithms":
-        return "border-tertiary/60 bg-tertiary/10 text-tertiary";
-      case "soc-security":
-        return "border-error/60 bg-error/10 text-error";
-      default:
-        return "border-surface-variant bg-surface-container text-text-muted";
-    }
-  };
+  // const getTagColor = (tag?: string) => {
+  //   switch (tag) {
+  //     case "rust":
+  //       return "border-primary/60 bg-primary/10 text-primary";
+  //     case "distributed-systems":
+  //       return "border-secondary/60 bg-secondary/10 text-secondary";
+  //     case "algorithms":
+  //       return "border-tertiary/60 bg-tertiary/10 text-tertiary";
+  //     case "soc-security":
+  //       return "border-error/60 bg-error/10 text-error";
+  //     default:
+  //       return "border-surface-variant bg-surface-container text-text-muted";
+  //   }
+  // };
 
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
@@ -128,9 +128,7 @@ export function ScheduleWeekGrid({
                   return (
                     <div
                       key={item.id}
-                      className={`group relative p-3 rounded-xl border transition-all border-outline ${getTagColor(
-                        item.tag
-                      )} ${
+                      className={`group relative p-3 rounded-xl border transition-all border-outline ${
                         isNow
                           ? "ring-1 ring-primary border border-outline"
                           : "hover:scale-[1.02]"

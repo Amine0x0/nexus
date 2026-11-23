@@ -1,9 +1,9 @@
-import { useState } from "react";
+// import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ScheduleWelcomeProps {
-  activeTag: string;
-  onSelectTag: (tag: string) => void;
+  // activeTag: string;
+  // onSelectTag: (tag: string) => void;
   viewMode: "month" | "week" | "day";
   onChangeViewMode: (mode: "month" | "week" | "day") => void;
   currentRangeText: string;
@@ -13,8 +13,8 @@ interface ScheduleWelcomeProps {
 }
 
 export function ScheduleWelcome({
-  activeTag,
-  onSelectTag,
+  // activeTag,
+  // onSelectTag,
   viewMode,
   onChangeViewMode,
   currentRangeText,
@@ -23,15 +23,15 @@ export function ScheduleWelcome({
   onOpenNewTaskModal,
 }: ScheduleWelcomeProps) {
   const { t } = useTranslation();
-  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
+  // const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
 
-  const tags = [
-    { id: "all", label: "#all" },
-    { id: "rust", label: "#rust" },
-    { id: "distributed-systems", label: "#distributed-systems" },
-    { id: "algorithms", label: "#algorithms" },
-    { id: "soc-security", label: "#soc-security" },
-  ];
+  // const tags = [
+  //   { id: "all", label: "#all" },
+  //   { id: "rust", label: "#rust" },
+  //   { id: "distributed-systems", label: "#distributed-systems" },
+  //   { id: "algorithms", label: "#algorithms" },
+  //   { id: "soc-security", label: "#soc-security" },
+  // ];
 
   return (
     <div className="rounded-xl bg-surface-container-low p-space-lg border border-outline">
@@ -47,7 +47,7 @@ export function ScheduleWelcome({
 
         <div className="flex flex-wrap items-center gap-space-xs sm:gap-space-sm">
           {/* Tag filter dropdown for mobile */}
-          <div className="relative">
+          {/* <div className="relative">
             <button
               onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
               className="flex items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-2 font-body-md text-body-md text-text-main hover:bg-surface-container-high transition-all border border-outline cursor-pointer"
@@ -69,9 +69,8 @@ export function ScheduleWelcome({
                       onSelectTag(tItem.id);
                       setFilterDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 font-code-sm text-code-sm flex items-center justify-between hover:bg-surface-bright transition-colors cursor-pointer ${
-                      activeTag === tItem.id ? "text-primary font-bold bg-primary/10" : "text-text-muted"
-                    }`}
+                    className={`w-full text-left px-3 py-2 font-code-sm text-code-sm flex items-center justify-between hover:bg-surface-bright transition-colors cursor-pointer ${activeTag === tItem.id ? "text-primary font-bold bg-primary/10" : "text-text-muted"
+                      }`}
                   >
                     <span>{tItem.label}</span>
                     {activeTag === tItem.id && (
@@ -81,7 +80,7 @@ export function ScheduleWelcome({
                 ))}
               </div>
             )}
-          </div>
+          </div> */}
 
           {/* New Event / Task Button */}
           <button
@@ -101,33 +100,30 @@ export function ScheduleWelcome({
           <div className="flex items-center rounded-lg bg-surface-container-high p-0.5">
             <button
               onClick={() => onChangeViewMode("month")}
-              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
-                viewMode === "month"
+              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${viewMode === "month"
                   ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
-              }`}
+                }`}
               type="button"
             >
               {t("schedule.month")}
             </button>
             <button
               onClick={() => onChangeViewMode("week")}
-              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
-                viewMode === "week"
+              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${viewMode === "week"
                   ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
-              }`}
+                }`}
               type="button"
             >
               {t("schedule.week")}
             </button>
             <button
               onClick={() => onChangeViewMode("day")}
-              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${
-                viewMode === "day"
+              className={`rounded-md px-3 py-1 font-label-md text-label-md transition-colors cursor-pointer ${viewMode === "day"
                   ? "bg-primary-container text-on-primary-container font-semibold border border-outline"
                   : "text-text-muted hover:text-text-main"
-              }`}
+                }`}
               type="button"
             >
               {t("schedule.day")}
@@ -156,7 +152,7 @@ export function ScheduleWelcome({
         </div>
 
         {/* Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* <div className="flex flex-wrap items-center gap-2">
           {tags.map((tItem) => (
             <button
               key={tItem.id}
@@ -171,7 +167,7 @@ export function ScheduleWelcome({
               {tItem.label}
             </button>
           ))}
-        </div>
+        </div> */}
       </div>
     </div>
   );

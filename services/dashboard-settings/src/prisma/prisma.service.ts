@@ -16,9 +16,12 @@ export class PrismaService
 
   constructor() {
     const connectionString =
-      process.env.DATABASE_URL || 'postgresql://localhost:5432/app';
+      process.env.DATABASE_URL;
     const adapter = new PrismaPg(
-      { connectionString },
+      { connectionString,
+        max: 5,
+        
+      },
       { schema: 'settings' },
     );
 
