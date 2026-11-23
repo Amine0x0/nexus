@@ -14,6 +14,9 @@ export type SeedResult =
   | { ok: true; created: number; updated: number }
   | { ok: false; retryable: boolean; error: string };
 
+export type SeederState =
+  'up' | 'down' | 'degraded' | 'unauthorized' | 'unconfigured';
+
 // Subset of the documented response bodies we care about. The seeder returns
 // `{ status, code, message, ... }` on successes and errors alike.
 type SeedResponseBody = {
@@ -83,6 +86,33 @@ export class SeedClient {
 
   get configured(): boolean {
     return Boolean(this.endpoint);
+  }
+
+
+  async ping(): Promise<SeederState> {
+    if (!this.base) return 'unconfigured';
+
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (this.secret) headers['x-seeder-key'] = this.secret;
+
+    const probe =
+      this.config.get<string>('SEEDER_PROBE_USER_TAG_ID')?.trim() || ' ';
+    const url = `${this.base}/dashboard?userTagId=${encodeURIComponent(probe)}`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(2000),
+      });
+      if (res.status === 401) return 'unauthorized';
+      if (res.status === 503) return 'degraded';
+      // 400 is the expected answer and any 2xx means the probe somehow
+      // resolved; both prove the process is answering.
+      return 'up';
+    } catch {
+      return 'down';
+    }
   }
 
   async fetchWorkspace(userTagId: string): Promise<DashboardResult> {

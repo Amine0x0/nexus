@@ -11,8 +11,10 @@ type DbUnavailableScreenProps = {
   //  - 'db': the database/auth-service is unreachable (session still valid).
   //  - 'identity': the account exists but its workspace rows are not projected
   //    into the other services yet (sign-in answered IDENTITY_PENDING).
+  //  - 'seeder': the service that projects accounts (user-seeder) is down, so
+  //    auth answered 424 `service:"seeder"` instead of a 403/201.
   // Same screen and same retry behaviour, different wording.
-  variant?: 'db' | 'identity';
+  variant?: 'db' | 'identity' | 'seeder';
   // The default fills the viewport because AuthProvider renders it in place of
   // the router. `framed` keeps the same block but sizes it for a card, e.g. the
   // sign-in card, where a full-page wrapper would break the layout.
@@ -40,29 +42,44 @@ export function DbUnavailableScreen({
 }: DbUnavailableScreenProps) {
   const { t } = useTranslation();
   const keys =
-    variant === 'identity'
+    variant === 'seeder'
       ? {
-          icon: 'hourglass_top',
-          title: t('identityPending.title', 'Your workspace is being prepared'),
-          body: t(
-            'identityPending.body',
-            "We're setting up your account in the other services. This page will continue on its own — you do not need to sign in again.",
+          icon: 'cloud_off',
+          title: t(
+            'seederOutage.title',
+            'The account service is unavailable',
           ),
-          retrying: t('identityPending.checking', 'Checking again…'),
-          waiting: t('identityPending.retrying', 'Preparing your workspace…'),
-          retry: t('identityPending.retry', 'Try again'),
+          body: t(
+            'seederOutage.body',
+            "We can't reach the service that prepares accounts right now. Nothing was changed. This page will continue on its own as soon as it is back.",
+          ),
+          retrying: t('seederOutage.checking', 'Checking again…'),
+          waiting: t('seederOutage.retrying', 'Waiting for the account service…'),
+          retry: t('seederOutage.retry', 'Try again'),
         }
-      : {
-          icon: 'database',
-          title: t('dbUnavailable.title', 'Database is recovering'),
-          body: t(
-            'dbUnavailable.body',
-            "We can't reach the database right now. This page will continue on its own as soon as it is back.",
-          ),
-          retrying: t('dbUnavailable.checking', 'Checking again…'),
-          waiting: t('dbUnavailable.retrying', 'Waiting for the database…'),
-          retry: t('dbUnavailable.retry', 'Try again'),
-        };
+      : variant === 'identity'
+        ? {
+            icon: 'hourglass_top',
+            title: t('identityPending.title', 'Your workspace is being prepared'),
+            body: t(
+              'identityPending.body',
+              "We're setting up your account in the other services. This page will continue on its own — you do not need to sign in again.",
+            ),
+            retrying: t('identityPending.checking', 'Checking again…'),
+            waiting: t('identityPending.retrying', 'Preparing your workspace…'),
+            retry: t('identityPending.retry', 'Try again'),
+          }
+        : {
+            icon: 'database',
+            title: t('dbUnavailable.title', 'Database is recovering'),
+            body: t(
+              'dbUnavailable.body',
+              "We can't reach the database right now. This page will continue on its own as soon as it is back.",
+            ),
+            retrying: t('dbUnavailable.checking', 'Checking again…'),
+            waiting: t('dbUnavailable.retrying', 'Waiting for the database…'),
+            retry: t('dbUnavailable.retry', 'Try again'),
+          };
 
   return (
     <div
