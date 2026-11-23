@@ -152,7 +152,6 @@ export function DashboardLayout() {
         >
           <AiCopilot
             userTagId={user?.userTagId}
-            activeNoteId="Global"
             notes={userNotes.filter((note) => note.type === 'note')}
             notesLoading={notesLoading}
             notesError={notesError}
