@@ -22,6 +22,7 @@ export interface DashboardPayload {
   schedules: unknown[];
   notes: unknown[];
   peers: unknown[];
+  friendRequests: unknown[];
   metrics: DashboardMetric;
   cached?: boolean;
 }
@@ -39,6 +40,7 @@ export function emptyDashboardPayload(): DashboardPayload {
     schedules: [],
     notes: [],
     peers: [],
+    friendRequests: [],
     metrics: {
       totalTasks: 0,
       completedTasks: 0,
@@ -79,6 +81,7 @@ export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
 
   const schedules = Array.isArray(data.schedules) ? data.schedules : [];
   const notes = Array.isArray(data.notes) ? data.notes : [];
+  const friendRequests = Array.isArray(data.friendRequests) ? data.friendRequests : [];
 
   const rawPeers = Array.isArray(data.peers) ? data.peers : [];
   const peers = rawPeers.map((peer) => {
@@ -104,6 +107,7 @@ export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
     schedules,
     notes,
     peers,
+    friendRequests,
     metrics,
     cached: false,
   };

@@ -35,6 +35,7 @@
   "notification": {
     "untitledTask": "Untitled Task",
     "untitledNote": "Untitled Note",
+    "untitledFriendReq": "Untitled friend request",
     "now": "Now",
     "defaultDuration": "60 min",
     "happeningNow": "Happening Now",
@@ -49,7 +50,9 @@
     "unspecifiedTime": "an unspecified time",
     "today": "Today",
     "noteCreated": "Note Created",
+    "friendreq": "Friend request",
     "noteCreatedDesc": "Study note “{{title}}” was added to your notes.",
+    "friendReqDesc": "your peer “{{title}}” send you a friend request.",
     "justNow": "Just now",
     "liveRooms": "Live Study Rooms",
     "liveRoomsDesc_one": "You have joined {{count}} active study room.",

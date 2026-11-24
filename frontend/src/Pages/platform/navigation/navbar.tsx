@@ -46,9 +46,9 @@ function SearchBar() {
 
     const filtered = query.trim()
         ? SEARCH_TARGETS.filter((item) =>
-              item.title.toLowerCase().includes(query.toLowerCase()) ||
-              item.category.toLowerCase().includes(query.toLowerCase())
-          )
+            item.title.toLowerCase().includes(query.toLowerCase()) ||
+            item.category.toLowerCase().includes(query.toLowerCase())
+        )
         : SEARCH_TARGETS;
 
     const handleSelect = (path: string) => {
@@ -158,140 +158,162 @@ function NotificationDropdown() {
         }
     }, []);
 
-    const rawDataRef = useRef<{ schedules: ScheduleItem[]; notes: any[]; roomsCount: number } | null>(null);
+    const rawDataRef = useRef<{ schedules: ScheduleItem[]; notes: any[]; friendRequests: any[]; roomsCount: number } | null>(null);
 
-    const computeNotificationItems = (data: { schedules: ScheduleItem[]; notes: any[]; roomsCount: number }) => {
-        const { schedules, notes, roomsCount } = data;
+    const computeNotificationItems = (data: { schedules: ScheduleItem[]; notes: any[]; friendRequests: any[]; roomsCount: number }) => {
+        const { schedules, notes, friendRequests, roomsCount } = data;
         const now = new Date();
         const items: NotificationItem[] = [];
 
         // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
-            schedules.forEach((task) => {
-                const dynamic = applyDynamicStatus(task, now);
-                const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
-                const startTime = task.startTime || task.start_time;
+        schedules.forEach((task) => {
+            const dynamic = applyDynamicStatus(task, now);
+            const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
+            const startTime = task.startTime || task.start_time;
 
-                if (dynamic.status === 'now') {
-                    const id = `task-now-${task.id}`;
-                    const isRead = readIdsRef.current.has(id);
-                    const notif: NotificationItem = {
-                        id,
-                        title: taskTitle,
-                        desc: (t) => t('notification.taskNowDesc', {
-                            title: taskTitle(t),
-                            time: startTime || t('notification.now'),
-                            duration: task.duration || t('notification.defaultDuration'),
-                        }),
-                        time: (t) => t('notification.happeningNow'),
-                        icon: 'alarm',
-                        read: isRead,
-                        urgent: true,
-                        link: '/schedule',
-                        timestamp: Date.now(),
-                    };
-                    items.push(notif);
+            if (dynamic.status === 'now') {
+                const id = `task-now-${task.id}`;
+                const isRead = readIdsRef.current.has(id);
+                const notif: NotificationItem = {
+                    id,
+                    title: taskTitle,
+                    desc: (t) => t('notification.taskNowDesc', {
+                        title: taskTitle(t),
+                        time: startTime || t('notification.now'),
+                        duration: task.duration || t('notification.defaultDuration'),
+                    }),
+                    time: (t) => t('notification.happeningNow'),
+                    icon: 'alarm',
+                    read: isRead,
+                    urgent: true,
+                    link: '/schedule',
+                    timestamp: Date.now(),
+                };
+                items.push(notif);
 
-                    // Trigger toast popup if not yet toasted this session
-                    if (!toastedIdsRef.current.has(id)) {
-                        toastedIdsRef.current.add(id);
-                        setActiveToast(notif);
-                        setTimeout(() => {
-                            setActiveToast((curr) => (curr?.id === id ? null : curr));
-                        }, 8000);
-                    }
+                // Trigger toast popup if not yet toasted this session
+                if (!toastedIdsRef.current.has(id)) {
+                    toastedIdsRef.current.add(id);
+                    setActiveToast(notif);
+                    setTimeout(() => {
+                        setActiveToast((curr) => (curr?.id === id ? null : curr));
+                    }, 8000);
                 }
-            });
-
-            // 2. Live Actions from Dashboard ("dok live actions li f dashboard t7thom nit homa f notification")
-            // A. Completed tasks
-            schedules
-                .filter((s) => s.status === 'finished')
-                .slice(-3)
-                .forEach((s) => {
-                    const id = `act-completed-${s.id}`;
-                    items.push({
-                        id,
-                        title: (t) => t('notification.taskCompleted'),
-                        desc: (t) => t('notification.taskCompletedDesc', { title: s.title || s.name || t('notification.untitledTask') }),
-                        time: (t) => s.startTime || s.start_time || t('notification.recent'),
-                        icon: 'task_alt',
-                        read: readIdsRef.current.has(id),
-                        link: '/schedule',
-                        timestamp: Date.now() - 3600000,
-                    });
-                });
-
-            // B. Upcoming tasks
-            schedules
-                .filter((s) => s.status === 'upcoming')
-                .slice(0, 4)
-                .forEach((s) => {
-                    const id = `act-sched-${s.id}`;
-                    items.push({
-                        id,
-                        title: (t) => t('notification.taskScheduled'),
-                        desc: (t) => t('notification.taskScheduledDesc', {
-                            title: s.title || s.name || t('notification.untitledTask'),
-                            time: s.startTime || s.start_time || t('notification.unspecifiedTime'),
-                            date: s.date || t('notification.today'),
-                        }),
-                        time: (t) => s.startTime || s.start_time || t('notification.scheduled'),
-                        icon: 'calendar_month',
-                        read: readIdsRef.current.has(id),
-                        link: '/schedule',
-                        timestamp: Date.now() - 1800000,
-                    });
-                });
-
-            // C. Notes from study knowledge base
-            const realNotes = notes.filter((n: any) => n.type === 'note' || !n.type);
-            const totalNotes = realNotes.length;
-            realNotes.forEach((n: any, idx: number) => {
-                const id = `act-note-${n.id || n.name || idx}`;
-                const dateVal = n.updatedAt || n.createdAt;
-                const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
-                const reverseRank = (totalNotes - 1) - idx;
-                const noteTimestamp = Number.isFinite(parsedTime)
-                    ? parsedTime
-                    : Date.now() - reverseRank * 1000;
-
-                items.push({
-                    id,
-                    title: (t) => t('notification.noteCreated'),
-                    desc: (t) => t('notification.noteCreatedDesc', { title: n.name || t('notification.untitledNote') }),
-                    time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
-                    icon: 'menu_book',
-                    read: readIdsRef.current.has(id),
-                    link: '/notes',
-                    timestamp: noteTimestamp,
-                });
-            });
-
-            // D. Live Study Rooms
-            if (roomsCount > 0) {
-                const id = `act-rooms-${roomsCount}`;
-                items.push({
-                    id,
-                    title: (t) => t('notification.liveRooms'),
-                    desc: (t) => t('notification.liveRoomsDesc', { count: roomsCount }),
-                    time: (t) => t('chat.connection.live'),
-                    icon: 'meeting_room',
-                    read: readIdsRef.current.has(id),
-                    link: '/live-study-rooms',
-                    timestamp: Date.now() - 10000000,
-                });
             }
+        });
 
-            // Sort: urgent tasks first, then unread first, then newest
-            items.sort((a, b) => {
-                if (a.urgent && !b.urgent) return -1;
-                if (!a.urgent && b.urgent) return 1;
-                if (!a.read && b.read) return -1;
-                if (a.read && !b.read) return 1;
-                return (b.timestamp || 0) - (a.timestamp || 0);
+        // 2. Live Actions from Dashboard ("dok live actions li f dashboard t7thom nit homa f notification")
+        // A. Completed tasks
+        schedules
+            .filter((s) => s.status === 'finished')
+            .slice(-3)
+            .forEach((s) => {
+                const id = `act-completed-${s.id}`;
+                items.push({
+                    id,
+                    title: (t) => t('notification.taskCompleted'),
+                    desc: (t) => t('notification.taskCompletedDesc', { title: s.title || s.name || t('notification.untitledTask') }),
+                    time: (t) => s.startTime || s.start_time || t('notification.recent'),
+                    icon: 'task_alt',
+                    read: readIdsRef.current.has(id),
+                    link: '/schedule',
+                    timestamp: Date.now() - 3600000,
+                });
             });
 
-            setNotifications(items);
+        // B. Upcoming tasks
+        schedules
+            .filter((s) => s.status === 'upcoming')
+            .slice(0, 4)
+            .forEach((s) => {
+                const id = `act-sched-${s.id}`;
+                items.push({
+                    id,
+                    title: (t) => t('notification.taskScheduled'),
+                    desc: (t) => t('notification.taskScheduledDesc', {
+                        title: s.title || s.name || t('notification.untitledTask'),
+                        time: s.startTime || s.start_time || t('notification.unspecifiedTime'),
+                        date: s.date || t('notification.today'),
+                    }),
+                    time: (t) => s.startTime || s.start_time || t('notification.scheduled'),
+                    icon: 'calendar_month',
+                    read: readIdsRef.current.has(id),
+                    link: '/schedule',
+                    timestamp: Date.now() - 1800000,
+                });
+            });
+
+        // C. Notes from study knowledge base
+        const realNotes = notes.filter((n: any) => n.type === 'note' || !n.type);
+        const totalNotes = realNotes.length;
+        realNotes.forEach((n: any, idx: number) => {
+            const id = `act-note-${n.id || n.name || idx}`;
+            const dateVal = n.updatedAt || n.createdAt;
+            const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
+            const reverseRank = (totalNotes - 1) - idx;
+            const noteTimestamp = Number.isFinite(parsedTime)
+                ? parsedTime
+                : Date.now() - reverseRank * 1000;
+
+            items.push({
+                id,
+                title: (t) => t('notification.noteCreated'),
+                desc: (t) => t('notification.noteCreatedDesc', { title: n.name || t('notification.untitledNote') }),
+                time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
+                icon: 'menu_book',
+                read: readIdsRef.current.has(id),
+                link: '/notes',
+                timestamp: noteTimestamp,
+            });
+        });
+        const totalfriendreq = friendRequests.length;
+
+        friendRequests.forEach((elem, idx: number) => {
+            const id = `act-sched-${elem.id}`;
+            const reverseRank = (totalfriendreq - 1) - idx;
+            const dateVal = elem.createdAt;
+            const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
+            const reqTimestamp = Number.isFinite(parsedTime)
+                ? parsedTime
+                : Date.now() - reverseRank * 1000;
+
+            items.push({
+                id,
+                title: (t) => t('notification.friendreq'),
+                desc: (t) => t('notification.friendReqDesc', { title: elem.fromUsername || t('notification.untitledFriendReq') }),
+                time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
+                icon: 'menu_book',
+                read: readIdsRef.current.has(id),
+                link: '/Live-Study-Rooms',
+                timestamp: reqTimestamp,
+            });
+        });
+
+        // D. Live Study Rooms
+        if (roomsCount > 0) {
+            const id = `act-rooms-${roomsCount}`;
+            items.push({
+                id,
+                title: (t) => t('notification.liveRooms'),
+                desc: (t) => t('notification.liveRoomsDesc', { count: roomsCount }),
+                time: (t) => t('chat.connection.live'),
+                icon: 'meeting_room',
+                read: readIdsRef.current.has(id),
+                link: '/live-study-rooms',
+                timestamp: Date.now() - 10000000,
+            });
+        }
+
+        // Sort: urgent tasks first, then unread first, then newest
+        items.sort((a, b) => {
+            if (a.urgent && !b.urgent) return -1;
+            if (!a.urgent && b.urgent) return 1;
+            if (!a.read && b.read) return -1;
+            if (a.read && !b.read) return 1;
+            return (b.timestamp || 0) - (a.timestamp || 0);
+        });
+
+        setNotifications(items);
     };
 
     const syncNotifications = async () => {
@@ -303,6 +325,7 @@ function NotificationDropdown() {
             const data = {
                 schedules: Array.isArray(dashboard.schedules) ? dashboard.schedules : [],
                 notes: Array.isArray(dashboard.notes) ? dashboard.notes : [],
+                friendRequests: Array.isArray(dashboard.friendRequests) ? dashboard.friendRequests : [],
                 roomsCount: dashboard.metrics?.roomsCount ?? 0,
             };
             rawDataRef.current = data;
@@ -508,20 +531,18 @@ function NotificationDropdown() {
                                     <div
                                         key={item.id}
                                         onClick={() => handleNotificationClick(item)}
-                                        className={`p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer hover:bg-surface-container-highest/80 ${
-                                            item.urgent
+                                        className={`p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer hover:bg-surface-container-highest/80 ${item.urgent
                                                 ? 'bg-secondary/15 border-l-4 border-secondary'
                                                 : item.read
-                                                ? 'bg-surface-container-lowest/40 opacity-70'
-                                                : 'bg-surface-container-high/60 border-l-2 border-primary'
-                                        }`}
+                                                    ? 'bg-surface-container-lowest/40 opacity-70'
+                                                    : 'bg-surface-container-high/60 border-l-2 border-primary'
+                                            }`}
                                     >
                                         <div
-                                            className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
-                                                item.urgent
+                                            className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${item.urgent
                                                     ? 'bg-secondary/20 text-secondary animate-pulse'
                                                     : 'bg-surface-container-highest text-primary'
-                                            }`}
+                                                }`}
                                         >
                                             <span className="material-symbols-outlined text-xl">
                                                 {item.icon}
@@ -632,11 +653,10 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
                                 key={l.code}
                                 type="button"
                                 onClick={() => handleSelect(l.code)}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left rtl:text-right text-xs transition-colors cursor-pointer ${
-                                    isSelected
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left rtl:text-right text-xs transition-colors cursor-pointer ${isSelected
                                         ? 'bg-primary-container text-on-primary-container font-semibold'
                                         : 'text-text-muted hover:bg-surface-container-high hover:text-text-main'
-                                }`}
+                                    }`}
                             >
                                 <span className="text-base">{l.flag}</span>
                                 <span className="truncate">{l.label}</span>
@@ -688,15 +708,14 @@ export function MyNavbar({
                     roleTitle: res.profile.roleTitle || user?.role || '',
                 });
             })
-            .catch(() => {});
+            .catch(() => { });
         SettingsAPI.get(activeTag).then(
             (res) => {
-                if(!isMounted) return;
+                if (!isMounted) return;
                 if (res.settings?.theme && !getStoredTheme()) {
                     applyTheme(res.settings.theme);
                 }
-                if(res.settings?.language)
-                {
+                if (res.settings?.language) {
                     void i18n.changeLanguage(res.settings.language);
                 }
             }

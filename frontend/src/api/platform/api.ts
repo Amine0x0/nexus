@@ -207,6 +207,7 @@ export interface DashboardPayload {
   schedules: ScheduleItem[];
   notes: any[];
   peers: any[];
+  friendRequests: any[];
   metrics: {
     totalTasks: number;
     completedTasks: number;
