@@ -462,6 +462,8 @@
       "resendIn": "Resend in",
       "resending": "Resending…",
       "resendBtn": "Resend verification email",
+      "openMailCatcher": "Open the mail catcher",
+      "mailCatcherHint": "This stack captures mail locally: your verification link is in the catcher, not in a real inbox.",
       "backToSignIn": "Back to sign in"
     },
     "disable2fa": {

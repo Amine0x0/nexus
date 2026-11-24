@@ -462,6 +462,8 @@
       "resendIn": "Renvoyer dans",
       "resending": "Renvoi…",
       "resendBtn": "Renvoyer l'e-mail de vérification",
+      "openMailCatcher": "Ouvrir la boîte de test",
+      "mailCatcherHint": "Cette instance intercepte les e-mails localement : votre lien de vérification est dans la boîte de test, pas dans une vraie boîte de réception.",
       "backToSignIn": "Retour à la connexion"
     },
     "disable2fa": {
