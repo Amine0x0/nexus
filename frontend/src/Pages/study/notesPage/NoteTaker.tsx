@@ -196,7 +196,6 @@ export function NoteTakerPage() {
         >
           <AiCopilot
             userTagId={userTagId}
-            activeNoteId={activeNoteId || 'none'}
             noteContent={activeNote?.content}
             notes={nodes.filter((node) => node.type === 'note')}
             profileAvatarUrl={user?.avatarUrl}

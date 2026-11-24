@@ -107,19 +107,32 @@ function RoomCard({ room, active, unread, draft, onClick }) {
     </button>;  
 }  
 
-function ContactRow({ contact, active, draft, onClick }) {  
-    return <button onClick={onClick}  
-        className={cx('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors', active ? 'bg-high text-text' : 'text-subtle hover:bg-cont hover:text-text')}>  
-        <Avatar user={contact} size={32} status={contact.status} />  
-        <span className="min-w-0 flex-1">  
-            <span className="flex items-center justify-between gap-2">  
-                <span className={cx('truncate text-[13px] text-text', contact.unreadCount ? 'font-bold' : 'font-medium')}>{contact.username}</span>  
-                <span className="shrink-0 text-[10px] text-muted">{lastTime(contact.lastMessageAt)}</span>  
-            </span>  
-            <DraftLine draft={active ? '' : draft} fallback={contact.lastMessage} />  
-        </span>  
-        <Badge count={contact.unreadCount} />  
-    </button>;  
+function ContactRow({ contact, active, draft, onClick, onRemove }) {
+    const { t } = useTranslation();
+    return <div className={cx('group flex w-full items-center gap-1 rounded-lg px-2 py-1.5 transition-colors', active ? 'bg-high text-text' : 'text-subtle hover:bg-cont hover:text-text')}>
+        <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+            <Avatar user={contact} size={32} status={contact.status} />
+            <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-2">
+                    <span className={cx('truncate text-[13px] text-text', contact.unreadCount ? 'font-bold' : 'font-medium')}>{contact.username}</span>
+                    <span className="shrink-0 text-[10px] text-muted">{lastTime(contact.lastMessageAt)}</span>
+                </span>
+                <DraftLine draft={active ? '' : draft} fallback={contact.lastMessage} />
+            </span>
+            <Badge count={contact.unreadCount} />
+        </button>
+        {onRemove && (
+            <IconButton
+                icon="person_remove"
+                title={t('chat.profileModal.removeFriend', 'Remove friend')}
+                danger
+                onClick={event => {
+                    event.stopPropagation();
+                    onRemove(contact);
+                }}
+            />
+        )}
+    </div>;
 }  
 
 // one line of the Requests tab: the person (opens the profile) and the buttons to answer  
@@ -179,7 +192,7 @@ function ProfilePanel({ user, blocked = [], onStatusChange, onUnblock }) {
 // ===== the whole left column =====  
 
 function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { incoming: [], outgoing: [] }, blocked = [], activeRoom, unread = {}, drafts = {}, hidden,  
-    onToggle, onSelectRoom, onSelectContact, onStatusChange, onAnswer, onCancelRequest, onOpenPerson, onUnblock }) {
+    onToggle, onSelectRoom, onSelectContact, onStatusChange, onAnswer, onCancelRequest, onOpenPerson, onUnblock, onUnfriend }) {
     const { t } = useTranslation();
     const [tab, setTab] = useState('rooms');   // 'rooms' | 'contacts' | 'requests'  
     const [showProfile, setShowProfile] = useState(false);  
@@ -190,7 +203,7 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
         ? rooms.map(r => <RoomCard key={r.id} room={r} active={r.id === activeRoom} unread={unread[r.id]} draft={drafts[r.id]} onClick={() => onSelectRoom?.(r.id)} />)  
         : <EmptyState icon="meeting_room">{t('chat.channels.noRooms')}</EmptyState>;
     const contactsBody = contacts.length  
-        ? contacts.map(c => <ContactRow key={c.id} contact={c} active={c.channelId === activeRoom} draft={drafts[c.channelId]} onClick={() => onSelectContact?.(c)} />)  
+        ? contacts.map(c => <ContactRow key={c.id} contact={c} active={c.channelId === activeRoom} draft={drafts[c.channelId]} onClick={() => onSelectContact?.(c)} onRemove={onUnfriend} />)  
         : <EmptyState icon="person_search">{t('chat.channels.noContacts')}</EmptyState>;
     const requestsBody = requests.incoming.length || requests.outgoing.length  
         ? <>  

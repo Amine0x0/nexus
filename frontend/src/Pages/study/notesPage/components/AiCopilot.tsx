@@ -33,7 +33,6 @@ interface AiCopilotProps {
 
 export function AiCopilot({ 
   userTagId,
-  activeNoteId, 
   noteContent,
   notes,
   profileAvatarUrl,
@@ -290,9 +289,6 @@ export function AiCopilot({
               <h2 className="text-sm font-semibold text-on-surface tracking-tight">
                 {t('notes.copilot.title', 'Nexus Copilot')}
               </h2>
-              <p className="text-[11px] text-text-muted">
-                {t('notes.copilot.context', 'Context:')} {activeNoteId || 'Global'}
-              </p>
             </div>
           </div>
           <button

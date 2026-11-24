@@ -3,7 +3,7 @@
 !.env.example
 node_modules/
 node_modules
-
+bun.lock
 services/*/src/generated
 node_modules
 .env

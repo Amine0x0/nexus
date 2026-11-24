@@ -950,7 +950,48 @@ async joinByInvite(token: string, userTagId: string) {
     await this.prisma.friendship.deleteMany({
       where: { OR: [{ userId: a, friendId: b }, { userId: b, friendId: a }] },
     });
+    await this.deleteDmChannel(a, b);
     await this.publishMembership([a, b]);
+    return { ok: true };
+  }
+
+  /** Delete the DM channel between two users (and all messages inside it). */
+  private async deleteDmChannel(a: bigint, b: bigint) {
+    const lo = a < b ? a : b;
+    const hi = a < b ? b : a;
+    const dm = await this.prisma.directChannel.findUnique({
+      where: { userA_userB: { userA: lo, userB: hi } },
+      include: {
+        messages: {
+          include: { files: true },
+        },
+      },
+    });
+    if (!dm) return;
+
+    for (const msg of dm.messages) {
+      for (const file of msg.files) {
+        await unlink(file.path).catch(() => {});
+      }
+    }
+
+    await this.prisma.directChannel.delete({
+      where: { channelId: dm.channelId },
+    });
+
+    void this.kafka.publish(TOPICS.messages, `channel:${dm.channelId}`, {
+      channel_id: String(dm.channelId),
+      type: 'DM_DELETED',
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  async deleteDm(userTagId: string, partnerId: string) {
+    const uid = await this.uid(userTagId);
+    const pid = await this.targetUser(partnerId, 'partnerId');
+    await this.assertFriends(uid, pid);
+    await this.deleteDmChannel(uid, pid);
+    await this.publishMembership([uid, pid]);
     return { ok: true };
   }
 

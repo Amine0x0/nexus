@@ -51,7 +51,7 @@ describe('AiCopilotService', () => {
     await expect(service.generateRoadmap(request)).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
-    expect(loggerError).toHaveBeenCalledOnce();
+    expect(loggerError).not.toHaveBeenCalled();
   });
 
   it('returns a bad-gateway error for other provider failures', async () => {
@@ -78,6 +78,7 @@ describe('AiCopilotService', () => {
 
     expect(message).toContain('invalid or expired');
     expect(message).not.toContain('Unauthorized');
+    expect(loggerError).not.toHaveBeenCalled();
   });
 
   it('rejects malformed chat messages as a client error', async () => {

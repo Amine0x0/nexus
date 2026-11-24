@@ -39,6 +39,17 @@ export class SeedEventsService {
     }
   }
 
+  
+  async pendingCount(): Promise<number | null> {
+    try {
+      return await this.prisma.seedOutbox.count({
+        where: { status: 'pending' },
+      });
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * True once the seeder has acknowledged this user's `created` row, i.e. the
    * other services can resolve the userTagId against their own projection

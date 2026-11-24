@@ -10,7 +10,21 @@ import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, DashboardAPI, type ScheduleItem, type ScheduleImportResult } from "../../../api/platform/api";
+import { isOutageError } from "../../../api/platform/outage";
 import { applyDynamicStatus } from "./schedule/scheduleUtils";
+
+/**
+ * Logs a handled failure, except an outage.
+ * [hassan]
+ * An outage is announced app-wide by `apiFetch` (the waiting screen replaces the
+ * router) and the browser already logs the 424 in its own network log, so
+ * `console.error` here would only add a second, non-actionable line for a
+ * condition this page is handling correctly. Every other failure is a real bug
+ * and is still logged.
+ */
+const logFailure = (label: string, err: unknown) => {
+  if (!isOutageError(err)) console.error(label, err);
+};
 
 export function MySchedule() {
   const { t } = useTranslation();
@@ -44,7 +58,7 @@ export function MySchedule() {
         setItems(data.map((item) => applyDynamicStatus(item)));
       }
     } catch (err) {
-      console.error("Failed to load schedule items", err);
+      logFailure("Failed to load schedule items", err);
       if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : t("schedule.toasts.loadError"));
     }
   };
@@ -97,10 +111,10 @@ export function MySchedule() {
         setItems((prev) => [withDynamic, ...prev]);
       // }
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
-      await DashboardAPI.invalidate(userTagId);
+      void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       // If the error carries conflict info (409), re-throw so the modal can show it
       throw err;
     }
@@ -117,10 +131,10 @@ export function MySchedule() {
           // .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
-      await DashboardAPI.invalidate(userTagId);
+      void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
-      console.error("Failed to update item", err);
+      logFailure("Failed to update item", err);
       throw err;
     }
   };
@@ -148,10 +162,10 @@ export function MySchedule() {
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
-      await DashboardAPI.invalidate(userTagId);
+      void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedUpdateStatus"));
     }
   };
@@ -164,10 +178,10 @@ export function MySchedule() {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast(t("schedule.toasts.eventRemoved"));
-        await DashboardAPI.invalidate(userTagId);
+        void DashboardAPI.invalidate(userTagId);
         window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
       } catch (err) {
-        console.error(err);
+        logFailure("Schedule request failed", err);
         showToast(t("schedule.toasts.failedRemove"));
       }
     }
@@ -181,7 +195,7 @@ export function MySchedule() {
       await ScheduleAPI.exportSchedules(format, userTagId);
       showToast(t("schedule.toasts.exported", "Export downloaded"));
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.exportFailed", "Export failed"));
     }
   };
@@ -202,7 +216,7 @@ export function MySchedule() {
       setImportReport(report);
       setPendingImport({ format, data });
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       setImportReport(null);
       setPendingImport(null);
       showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
@@ -225,7 +239,7 @@ export function MySchedule() {
       void DashboardAPI.invalidate(userTagId);
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
     } finally {
       setImportBusy(false);
@@ -247,7 +261,7 @@ export function MySchedule() {
       void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
     } catch (err) {
-      console.error(err);
+      logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedRemove"));
     }
   };

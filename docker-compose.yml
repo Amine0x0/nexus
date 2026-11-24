@@ -207,20 +207,17 @@ services:
       args:
         - SERVICE_NAME=study-service
     env_file:
-      # this file is gitignored, so a fresh clone has none and a
-      # required env_file makes `docker compose up` abort. DATABASE_URL is
-      # set under `environment` below regardless.
-      - path: ./services/study-service/.env
-        required: false
-    # [fahd] the .env inside the study-service hadcode the study_user:789, but the shared contract sets STUDY_DB_PASSWORD. compose environment wins over the env_file without this every /api/study call return 500.
+      - ./.env
     environment:
-      DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
+      STUDY_DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
       FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
     depends_on:
       pgbouncer:
         condition: service_healthy
     networks:
       - nexus-net
+    ports:
+      - "4000:3000"
 
   schedule-service:
     build:
@@ -319,6 +316,8 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
       MAIL_FROM: "${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}"
+      AVATAR_DIR: "${AVATAR_DIR:-/data/avatars}"
+      AVATAR_PUBLIC_BASE: "${AVATAR_PUBLIC_BASE:-/uploads/avatars}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -332,6 +331,8 @@ services:
     #   - "3333:3333"
     networks:
       - nexus-net
+    volumes:
+      - avatars:/data/avatars
     healthcheck:
       test:
         - CMD
@@ -477,6 +478,8 @@ services:
         condition: service_started
     networks:
       - nexus-net
+    volumes:
+      - avatars:/data/avatars:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
       interval: 5s
@@ -585,6 +588,7 @@ volumes:
   loki_data:
   grafana_data:
   alloy_data:
+  avatars:
 
 networks:
   db-net:

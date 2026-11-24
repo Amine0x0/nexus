@@ -25,6 +25,18 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
 // on every signup, but it expires so a real fix takes effect within the hour.
 const MX_CACHE_TTL_S = 60 * 60;
 
+// SMTP hosts that mean "mail never leaves this machine" — the Mailpit catcher
+// docker-compose starts. With a local catcher the message is not delivered to
+// the address the user typed, so an MX verdict would reject addresses that are
+// perfectly usable for the demo (e.g. someone@nexuscampus.local) because of a
+// delivery path that is not used. See the mail block in .env.example.
+const LOCAL_CATCHER_HOSTS = new Set([
+  'mailpit',
+  'localhost',
+  '127.0.0.1',
+  '::1',
+]);
+
 @Injectable()
 export class EmailVerificationService {
   constructor(
@@ -217,9 +229,21 @@ export class EmailVerificationService {
     return { ok: true as const, email: newEmail };
   }
 
+  private usesLocalMailCatcher(): boolean {
+    const host = (this.config.get<string>('SMTP_HOST') ?? '')
+      .trim()
+      .toLowerCase();
+    return LOCAL_CATCHER_HOSTS.has(host);
+  }
+
   async isDeliverableDomain(email: string): Promise<boolean> {
     const domain = domainOf(email);
     if (!domain) return false;
+
+    // Mail is captured locally, so every address is reachable through the
+    // catcher. Skip DNS: the check only exists to catch typos that could never
+    // receive the verification link.
+    if (this.usesLocalMailCatcher()) return true;
 
     const key = mxCacheKey(domain);
     const cached = await this.redis.get(key);
