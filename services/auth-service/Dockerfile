@@ -42,6 +42,8 @@ COPY --from=builder /usr/src/services/${SERVICE_NAME}/package.json ./package.jso
 # `builder` and needs the nest CLI, which --omit=dev would remove.
 RUN npm prune --omit=dev --no-audit --no-fund
 
+RUN mkdir -p /data/avatars && chown -R node:node /data/avatars
+
 USER node
 
 EXPOSE 3333

@@ -316,6 +316,8 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
       MAIL_FROM: "${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}"
+      AVATAR_DIR: "${AVATAR_DIR:-/data/avatars}"
+      AVATAR_PUBLIC_BASE: "${AVATAR_PUBLIC_BASE:-/uploads/avatars}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -329,6 +331,8 @@ services:
     #   - "3333:3333"
     networks:
       - nexus-net
+    volumes:
+      - avatars:/data/avatars
     healthcheck:
       test:
         - CMD
@@ -474,6 +478,8 @@ services:
         condition: service_started
     networks:
       - nexus-net
+    volumes:
+      - avatars:/data/avatars:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
       interval: 5s
@@ -582,6 +588,7 @@ volumes:
   loki_data:
   grafana_data:
   alloy_data:
+  avatars:
 
 networks:
   db-net:
