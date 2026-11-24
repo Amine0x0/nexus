@@ -128,7 +128,7 @@ export function DashboardLayout() {
           <div
             className={`transition-all duration-300 ease-in-out pl-0 rtl:pr-0 ${
               isSidebarCollapsed
-                ? 'lg:pl-[72px] rtl:lg:pl-0 rtl:lg:pr-[72px]'
+                ? 'lg:pl-18 rtl:lg:pl-0 rtl:lg:pr-18'
                 : 'lg:pl-sidebar-width rtl:lg:pl-0 rtl:lg:pr-sidebar-width'
             } ${isFixedCanvas ? 'h-full min-h-0' : ''}`}
           >
@@ -152,7 +152,6 @@ export function DashboardLayout() {
         >
           <AiCopilot
             userTagId={user?.userTagId}
-            activeNoteId="Global"
             notes={userNotes.filter((note) => note.type === 'note')}
             notesLoading={notesLoading}
             notesError={notesError}

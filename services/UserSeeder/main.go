@@ -1058,24 +1058,48 @@ SELECT jsonb_build_object(
     JOIN chat.user cu ON cu.user_id = m.user_id
     CROSS JOIN requested r
     WHERE cu.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+  ),
+'friendRequests', (
+    SELECT COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'requestId', fr.request_id,
+          'fromId', fr.from_id,
+          'toId', fr.to_id,
+          'status', fr.status::text,
+          'createdAt', fr.created_at,
+          'fromUsername', sender.username,
+          'fromAvatarUrl', COALESCE(sender.avatar_url, '')
+        ) ORDER BY fr.created_at DESC
+      ),
+      '[]'::jsonb
+    )
+    FROM chat.friend_request fr
+    JOIN chat."user" recipient ON recipient.user_id = fr.to_id
+    JOIN chat."user" sender ON sender.user_id = fr.from_id
+    CROSS JOIN requested r
+    WHERE recipient.user_tag_id IN (r.user_tag_id, '@' || r.user_tag_id)
+      AND fr.status = 'PENDING'::chat."FriendRequestStatus"
   )
 )`
 
 type dashboardSnapshot struct {
-	Profile    map[string]any   `json:"profile"`
-	Schedules  []map[string]any `json:"schedules"`
-	Notes      []map[string]any `json:"notes"`
-	Peers      []map[string]any `json:"peers"`
-	RoomsCount int              `json:"roomsCount"`
+	Profile       map[string]any   `json:"profile"`
+	Schedules     []map[string]any `json:"schedules"`
+	Notes         []map[string]any `json:"notes"`
+	Peers         []map[string]any `json:"peers"`
+	FriendRequests []map[string]any `json:"friendRequests"`
+	RoomsCount    int              `json:"roomsCount"`
 }
 
 type dashboardResponse struct {
-	Profile   map[string]any   `json:"profile"`
-	Schedules []map[string]any `json:"schedules"`
-	Notes     []map[string]any `json:"notes"`
-	Peers     []map[string]any `json:"peers"`
-	Metrics   map[string]int   `json:"metrics"`
-	Cached    bool             `json:"cached"`
+	Profile        map[string]any   `json:"profile"`
+	Schedules      []map[string]any `json:"schedules"`
+	Notes          []map[string]any `json:"notes"`
+	Peers          []map[string]any `json:"peers"`
+	FriendRequests []map[string]any `json:"friendRequests"`
+	Metrics        map[string]int   `json:"metrics"`
+	Cached         bool             `json:"cached"`
 }
 
 var dashboardDurationParts = regexp.MustCompile(`^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$`)
@@ -1172,6 +1196,9 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 		if snapshot.Peers == nil {
 			snapshot.Peers = []map[string]any{}
 		}
+		if snapshot.FriendRequests == nil {
+			snapshot.FriendRequests = []map[string]any{}
+		}
 
 		completedTasks, upcomingTasks := 0, 0
 		now := time.Now()
@@ -1197,10 +1224,11 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 			}
 		}
 		return c.JSON(dashboardResponse{
-			Profile:   snapshot.Profile,
-			Schedules: snapshot.Schedules,
-			Notes:     snapshot.Notes,
-			Peers:     snapshot.Peers,
+			Profile:        snapshot.Profile,
+			Schedules:      snapshot.Schedules,
+			Notes:          snapshot.Notes,
+			Peers:          snapshot.Peers,
+			FriendRequests: snapshot.FriendRequests,
 			Metrics: map[string]int{
 				"totalTasks":     len(snapshot.Schedules),
 				"completedTasks": completedTasks,

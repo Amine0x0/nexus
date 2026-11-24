@@ -207,20 +207,17 @@ services:
       args:
         - SERVICE_NAME=study-service
     env_file:
-      # this file is gitignored, so a fresh clone has none and a
-      # required env_file makes `docker compose up` abort. DATABASE_URL is
-      # set under `environment` below regardless.
-      - path: ./services/study-service/.env
-        required: false
-    # [fahd] the .env inside the study-service hadcode the study_user:789, but the shared contract sets STUDY_DB_PASSWORD. compose environment wins over the env_file without this every /api/study call return 500.
+      - ./.env
     environment:
-      DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
+      STUDY_DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
       FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
     depends_on:
       pgbouncer:
         condition: service_healthy
     networks:
       - nexus-net
+    ports:
+      - "4000:3000"
 
   schedule-service:
     build:
