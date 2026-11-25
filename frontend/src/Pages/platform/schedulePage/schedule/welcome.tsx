@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ScheduleWelcomeProps {
-  activeTag: string;
-  onSelectTag: (tag: string) => void;
   viewMode: "month" | "week" | "day";
   onChangeViewMode: (mode: "month" | "week" | "day") => void;
   currentRangeText: string;
@@ -13,8 +10,6 @@ interface ScheduleWelcomeProps {
 }
 
 export function ScheduleWelcome({
-  activeTag,
-  onSelectTag,
   viewMode,
   onChangeViewMode,
   currentRangeText,
@@ -23,15 +18,6 @@ export function ScheduleWelcome({
   onOpenNewTaskModal,
 }: ScheduleWelcomeProps) {
   const { t } = useTranslation();
-  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
-
-  const tags = [
-    { id: "all", label: "#all" },
-    { id: "rust", label: "#rust" },
-    { id: "distributed-systems", label: "#distributed-systems" },
-    { id: "algorithms", label: "#algorithms" },
-    { id: "soc-security", label: "#soc-security" },
-  ];
 
   return (
     <div className="rounded-xl bg-surface-container-low p-space-lg border border-outline">
@@ -46,43 +32,6 @@ export function ScheduleWelcome({
         </div>
 
         <div className="flex flex-wrap items-center gap-space-xs sm:gap-space-sm">
-          {/* Tag filter dropdown for mobile */}
-          <div className="relative">
-            <button
-              onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-              className="flex items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-2 font-body-md text-body-md text-text-main hover:bg-surface-container-high transition-all border border-outline cursor-pointer"
-              type="button"
-            >
-              <span className="material-symbols-outlined text-headline-sm text-text-muted">tune</span>
-              <span>{t("schedule.filter")}</span>
-              <span className="rounded bg-primary-container/20 px-1.5 py-0.5 font-code-sm text-code-sm text-primary font-semibold uppercase">
-                {activeTag}
-              </span>
-            </button>
-
-            {filterDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-lg bg-surface-container-high border border-outline z-50 py-1">
-                {tags.map((tItem) => (
-                  <button
-                    key={tItem.id}
-                    onClick={() => {
-                      onSelectTag(tItem.id);
-                      setFilterDropdownOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 font-code-sm text-code-sm flex items-center justify-between hover:bg-surface-bright transition-colors cursor-pointer ${
-                      activeTag === tItem.id ? "text-primary font-bold bg-primary/10" : "text-text-muted"
-                    }`}
-                  >
-                    <span>{tItem.label}</span>
-                    {activeTag === tItem.id && (
-                      <span className="material-symbols-outlined text-sm">check</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* New Event / Task Button */}
           <button
             onClick={onOpenNewTaskModal}
@@ -95,7 +44,7 @@ export function ScheduleWelcome({
         </div>
       </div>
 
-      {/* Navigation bar with View switcher and Tag chips */}
+      {/* Navigation bar with View switcher */}
       <div className="mt-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-sm pt-space-sm bg-surface-container-lowest/50 rounded-lg p-space-sm">
         <div className="flex items-center gap-space-sm">
           <div className="flex items-center rounded-lg bg-surface-container-high p-0.5">
@@ -153,24 +102,6 @@ export function ScheduleWelcome({
               <span className="material-symbols-outlined text-body-lg">chevron_right</span>
             </button>
           </div>
-        </div>
-
-        {/* Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          {tags.map((tItem) => (
-            <button
-              key={tItem.id}
-              onClick={() => onSelectTag(tItem.id)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-code-sm text-code-sm cursor-pointer transition-all ${
-                activeTag === tItem.id
-                  ? "bg-primary/20 text-primary font-semibold ring-1 ring-primary/40"
-                  : "bg-surface-container text-text-muted hover:text-on-surface"
-              }`}
-              type="button"
-            >
-              {tItem.label}
-            </button>
-          ))}
         </div>
       </div>
     </div>

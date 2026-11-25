@@ -4,12 +4,12 @@ import { DashboardAPI, type ScheduleItem as ScheduleItemType, type PlatformUser 
 import type { AuthUser } from "../../../../../types/auth/auth";
 import { useAuth } from "../../../../../context/auth/AuthContext";
 import { startOfWeek, addWeeks } from 'date-fns'
-import { applyDynamicStatus } from "../../../schedulePage/schedule/scheduleUtils";
+import { applyDynamicStatus, formatDuration } from "../../../schedulePage/schedule/scheduleUtils";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const { t } = useTranslation();
     const startTime = item.start_time || item.startTime || "10:00 AM";
-    const duration = item.duration || "60 Mins";
+    const duration = formatDuration(item.duration);
     const badgeLabel = item.badge_label || item.badgeLabel || "Upcoming";
 
     // finished

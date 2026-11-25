@@ -1,6 +1,6 @@
-// import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import { normalizeTimeFormat, formatDuration } from "./scheduleUtils";
 
 interface detailsEventModalProps {
   isOpen: boolean;
@@ -71,7 +71,7 @@ export function DetailsEventModal({
             <label
               className="font-label-md mb-1"
             >
-              {item.startTime}
+              {normalizeTimeFormat(item.startTime || item.start_time) || item.startTime || item.start_time}
             </label>
           </div>
           <div>
@@ -81,32 +81,20 @@ export function DetailsEventModal({
             <p
               className="font-label-md mb-1"
             >
-              {item.duration}
+              {formatDuration(item.duration)}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block font-label-md text-label-md text-text-muted mb-1">
-              {t("schedule.detailsEventModal.tagCategory", "Tag / Category")}
-            </label>
-            <p
-              className="font-label-md mb-1"
-            >
-              {item.tag}
-            </p>
-          </div>
-          <div>
-            <label className="block font-label-md text-label-md text-text-muted mb-1">
-              {t("schedule.detailsEventModal.status", "Status")}
-            </label>
-            <p
-              className="font-label-md mb-1"
-            >
-              {item.status}
-            </p>
-          </div>
+        <div>
+          <label className="block font-label-md text-label-md text-text-muted mb-1">
+            {t("schedule.detailsEventModal.status", "Status")}
+          </label>
+          <p
+            className="font-label-md mb-1 capitalize"
+          >
+            {item.status}
+          </p>
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline">

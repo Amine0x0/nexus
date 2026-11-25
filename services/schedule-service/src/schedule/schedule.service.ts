@@ -28,10 +28,14 @@ function parseTimeToMinutes(timeStr: string): number | null {
   return null;
 }
 
-/** Parse duration strings like "90 Mins", "60 min", "1h 30m", "90" into minutes. */
-function parseDurationToMinutes(durStr: string): number | null {
-  if (!durStr) return null;
-  const s = durStr.trim().toLowerCase();
+/** Parse duration (number or string) like 60, "90 Mins", "60 min", "1h 30m" into minutes. */
+function parseDurationToMinutes(durStr?: number | string | null): number | null {
+  if (durStr === null || durStr === undefined) return null;
+  if (typeof durStr === 'number') {
+    return Number.isFinite(durStr) && durStr > 0 ? Math.round(durStr) : null;
+  }
+  const s = String(durStr).trim().toLowerCase();
+  if (!s) return null;
   // "90 mins" / "60 min" / "45 minutes"
   const minsOnly = s.match(/^(\d+)\s*(?:min|mins|minutes)$/);
   if (minsOnly) return parseInt(minsOnly[1], 10);
@@ -46,13 +50,11 @@ function parseDurationToMinutes(durStr: string): number | null {
   return null;
 }
 
-/** Format total minutes since midnight back to "HH:MM AM/PM". */
+/** Format total minutes since midnight back to 24-hour "HH:MM". */
 function minutesToTimeStr(mins: number): string {
   const h24 = Math.floor(mins / 60) % 24;
   const m = mins % 60;
-  const period = h24 >= 12 ? 'PM' : 'AM';
-  const h12 = h24 === 0 ? 12 : h24 > 12 ? h24 - 12 : h24;
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 /**
@@ -64,14 +66,14 @@ function minutesToTimeStr(mins: number): string {
 function calculateDynamicStatus(
   dateInput: Date | string,
   startTimeStr?: string | null,
-  durationStr?: string | null,
+  durationInput?: number | string | null,
   now: Date = new Date()
 ): { status: 'upcoming' | 'now' | 'finished'; badge_label: string } {
   if (!startTimeStr) {
     return { status: 'upcoming', badge_label: 'Upcoming' };
   }
   const startMins = parseTimeToMinutes(startTimeStr);
-  const durMins = parseDurationToMinutes(durationStr || '') || 60;
+  const durMins = parseDurationToMinutes(durationInput) || 60;
   if (startMins === null) {
     return { status: 'upcoming', badge_label: 'Upcoming' };
   }
@@ -125,8 +127,7 @@ type ImportRow = {
   name: string;
   date: string;
   startTime: string;
-  duration: string;
-  tag: string;
+  duration: number;
   description: string;
 };
 
@@ -259,7 +260,9 @@ export class ScheduleService {
     const candidateUrls = [seederUrl, 'http://localhost:6969', 'http://127.0.0.1:6969'];
     for (const base of candidateUrls) {
       try {
-        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`);
+        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`, {
+          signal: AbortSignal.timeout(1500),
+        });
         if (res.ok) {
           const body = (await res.json()) as any;
           if (body?.data) {
@@ -314,6 +317,80 @@ export class ScheduleService {
     };
   }
 
+  private async assertNoTimeConflict(
+    userId: string,
+    taskDate: Date,
+    startTime: string,
+    duration: number,
+    excludeId?: string,
+  ): Promise<void> {
+    const newStart = parseTimeToMinutes(startTime);
+    const newDur = parseDurationToMinutes(duration);
+
+    if (newStart === null || newDur === null || newDur < 1 || newDur > 1440 || newStart + newDur > 2880) {
+      throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
+    }
+
+    const newEnd = newStart + newDur;
+
+    // Fetch tasks on the same calendar day for this specific user
+    const dayStart = new Date(taskDate);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+
+    const where: any = {
+      date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
+      userId: userId,
+    };
+    if (excludeId) {
+      where.id = { not: excludeId };
+    }
+
+    const sameDayTasks = await this.prisma.schedule.findMany({ where });
+
+    // Check for overlaps
+    for (const existing of sameDayTasks) {
+      const exStart = parseTimeToMinutes(existing.startTime);
+      const exDur = parseDurationToMinutes(existing.duration);
+      if (exStart === null || exDur === null) continue;
+      const dayOffset = Math.round((new Date(existing.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000);
+      const existingStart = dayOffset + exStart;
+      const exEnd = existingStart + exDur;
+
+      const overlaps = newStart < exEnd && newEnd > existingStart;
+      if (overlaps) {
+        let nextFreeMinute = exEnd;
+        const ordered = sameDayTasks
+          .map((t) => ({ task: t, start: parseTimeToMinutes(t.startTime), duration: parseDurationToMinutes(t.duration) }))
+          .filter((t) => t.start !== null && t.duration !== null)
+          .map((t) => ({
+            ...t,
+            absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000) + t.start!,
+          }))
+          .sort((a, b) => a.absoluteStart - b.absoluteStart);
+
+        for (const t of ordered) {
+          const tEnd = t.absoluteStart + t.duration!;
+          if (t.absoluteStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
+            nextFreeMinute = tEnd;
+          }
+        }
+
+        const conflictTime = minutesToTimeStr(exStart);
+        const nextDate = new Date(dayStart);
+        nextDate.setUTCDate(nextDate.getUTCDate() + Math.floor(nextFreeMinute / 1440));
+        const nextAvailable = minutesToTimeStr(nextFreeMinute % 1440);
+        throw new ConflictException({
+          message: `Time slot ${startTime} conflicts with an existing task starting at ${conflictTime}.`,
+          nextAvailableTime: nextAvailable,
+          nextAvailableDate: nextDate.toISOString().slice(0, 10),
+          conflictsWith: existing.name,
+        });
+      }
+    }
+  }
+
   async create(userId: string, createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
 
@@ -329,77 +406,20 @@ export class ScheduleService {
     }
 
     // ── Time-conflict detection (scoped to this specific user) ────────────────
-    const newStart = parseTimeToMinutes(createScheduleDto.startTime);
-    const newDur = parseDurationToMinutes(createScheduleDto.duration);
-
-    if (newStart === null || newDur === null || newDur < 1 || newDur > 1440 || newStart + newDur > 2880) {
-      throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
-    }
-
-    if (newStart !== null && newDur !== null) {
-      const newEnd = newStart + newDur;
-
-      // Fetch tasks on the same calendar day for this specific user
-      const dayStart = new Date(taskDate);
-      dayStart.setUTCHours(0, 0, 0, 0);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
-
-      const sameDayTasks = await this.prisma.schedule.findMany({
-        where: {
-          date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
-          userId: userId,
-        },
-      });
-
-      // Check for overlaps
-      for (const existing of sameDayTasks) {
-        const exStart = parseTimeToMinutes(existing.startTime);
-        const exDur = parseDurationToMinutes(existing.duration);
-        if (exStart === null || exDur === null) continue;
-        const dayOffset = Math.round((new Date(existing.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000);
-        const existingStart = dayOffset + exStart;
-        const exEnd = existingStart + exDur;
-
-        const overlaps = newStart < exEnd && newEnd > existingStart;
-        if (overlaps) {
-          let nextFreeMinute = exEnd;
-          const ordered = sameDayTasks
-            .map(t => ({ task: t, start: parseTimeToMinutes(t.startTime), duration: parseDurationToMinutes(t.duration) }))
-            .filter(t => t.start !== null && t.duration !== null)
-            .map(t => ({
-              ...t,
-              absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000) + t.start!
-            }))
-            .sort((a,b) => a.absoluteStart - b.absoluteStart);
-
-          for (const t of ordered) {
-            const tEnd = t.absoluteStart + t.duration!;
-            if (t.absoluteStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
-              nextFreeMinute = tEnd;
-            }
-          }
-
-          const conflictTime = minutesToTimeStr(exStart);
-          const nextDate = new Date(dayStart);
-          nextDate.setUTCDate(nextDate.getUTCDate() + Math.floor(nextFreeMinute / 1440));
-          const nextAvailable = minutesToTimeStr(nextFreeMinute % 1440);
-          throw new ConflictException({
-            message: `Time slot ${createScheduleDto.startTime} conflicts with an existing task starting at ${conflictTime}.`,
-            nextAvailableTime: nextAvailable,
-            nextAvailableDate: nextDate.toISOString().slice(0, 10),
-            conflictsWith: existing.name,
-          });
-        }
-      }
-    }
+    const newDur = Number(createScheduleDto.duration);
+    await this.assertNoTimeConflict(
+      userId,
+      taskDate,
+      createScheduleDto.startTime,
+      newDur,
+    );
     // ─────────────────────────────────────────────────────────────────────────
 
     // ── Compute dynamic status ────────────────────────────────────────────────
     const dynamic = calculateDynamicStatus(
       createScheduleDto.date,
       createScheduleDto.startTime,
-      createScheduleDto.duration,
+      newDur,
     );
 
     const schedule = await this.prisma.schedule.create({
@@ -408,9 +428,8 @@ export class ScheduleService {
         description: createScheduleDto.description ?? '',
         date: taskDate,
         startTime: createScheduleDto.startTime,
-        duration: createScheduleDto.duration,
+        duration: newDur,
         status: dynamic.status,
-        tag: createScheduleDto.tag ?? 'all',
         userId: userId,
       },
     });
@@ -424,14 +443,9 @@ export class ScheduleService {
     };
   }
 
-  async findAll(userId: string, tag?: string, status?: string) {
-    const where: any = { userId };
-    if (tag && tag !== 'all') {
-      where.tag = tag;
-    }
-
+  async findAll(userId: string, status?: string) {
     const items = await this.prisma.schedule.findMany({
-      where,
+      where: { userId },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -497,44 +511,14 @@ export class ScheduleService {
       data.date = parsedDate;
     }
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
-    if (updateScheduleDto.duration) data.duration = updateScheduleDto.duration;
-    if (updateScheduleDto.tag !== undefined) data.tag = updateScheduleDto.tag;
+    if (updateScheduleDto.duration !== undefined) data.duration = Number(updateScheduleDto.duration);
     if (updateScheduleDto.status !== undefined) data.status = updateScheduleDto.status;
 
     const nextDate = data.date ?? existing.date;
     const nextStart = data.startTime ?? existing.startTime;
     const nextDuration = data.duration ?? existing.duration;
-    const start = parseTimeToMinutes(nextStart);
-    const duration = parseDurationToMinutes(nextDuration);
-    if (start === null || duration === null || duration < 1 || duration > 1440 || start + duration > 2880) {
-      throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
-    }
 
-    const nextDayStart = new Date(nextDate);
-    nextDayStart.setUTCHours(0,0,0,0);
-    const nextDayEnd = new Date(nextDayStart);
-    nextDayEnd.setUTCDate(nextDayEnd.getUTCDate() + 1);
-
-    const candidates = await this.prisma.schedule.findMany({
-      where: {
-        userId: existing.userId,
-        id: { not: id },
-        date: { gte: nextDayStart, lt: nextDayEnd }
-      }
-    });
-
-    const collision = candidates.find(t => {
-      const s = parseTimeToMinutes(t.startTime);
-      const d = parseDurationToMinutes(t.duration);
-      return s !== null && d !== null && start < s + d && start + duration > s;
-    });
-
-    if (collision) {
-      throw new ConflictException({
-        message: `Time slot ${nextStart} conflicts with ${collision.name}.`,
-        conflictsWith: collision.name
-      });
-    }
+    await this.assertNoTimeConflict(existing.userId, nextDate, nextStart, nextDuration, id);
 
     const dynamic = calculateDynamicStatus(nextDate, nextStart, nextDuration);
     if (updateScheduleDto.status === undefined) {
@@ -552,7 +536,7 @@ export class ScheduleService {
         ...item,
         title: item.name,
         start_time: item.startTime,
-        status: item.status,
+        status: updatedDynamic.status,
         badge_label: updatedDynamic.badge_label,
       };
     } catch (e: any) {
@@ -579,15 +563,14 @@ export class ScheduleService {
       date: row.date.toISOString().slice(0, 10),
       startTime: row.startTime,
       duration: row.duration,
-      tag: row.tag ?? '',
     }));
     if (format === 'json') return { format, body: flat };
 
-    const header = 'name,description,date,startTime,duration,tag';
+    const header = 'name,description,date,startTime,duration';
     const lines = [
       header,
       ...flat.map((r) =>
-        [r.name, r.description, r.date, r.startTime, r.duration, r.tag]
+        [r.name, r.description, r.date, r.startTime, r.duration]
           .map((v) => csvCell(String(v)))
           .join(','),
       ),
@@ -642,7 +625,6 @@ export class ScheduleService {
       const date = String(raw.date ?? '').trim();
       const startTime = String(raw.startTime ?? raw.start_time ?? '').trim();
       const duration = String(raw.duration ?? '').trim();
-      const tag = String(raw.tag ?? 'all').trim();
       const description = String(raw.description ?? '').trim();
       const rowErrors: RowError[] = [];
 
@@ -668,9 +650,6 @@ export class ScheduleService {
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
         rowErrors.push({ row: rowNumber, field: 'duration', message: 'duration must be 1..1440 minutes' });
       }
-      if (tag.length > 32) {
-        rowErrors.push({ row: rowNumber, field: 'tag', message: 'tag is too long' });
-      }
       if (description.length > 2000) {
         rowErrors.push({ row: rowNumber, field: 'description', message: 'description is too long' });
       }
@@ -680,7 +659,7 @@ export class ScheduleService {
         return;
       }
 
-      valid.push({ name, date, startTime, duration: String(minutes), tag, description });
+      valid.push({ name, date, startTime, duration: minutes, description });
     });
 
     // De-duplicate against existing rows and against earlier rows in the file.
@@ -723,7 +702,6 @@ export class ScheduleService {
               date: new Date(`${row.date}T00:00:00.000Z`),
               startTime: row.startTime,
               duration: row.duration,
-              tag: row.tag,
               userId: user.id,
             },
           }),
