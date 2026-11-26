@@ -87,9 +87,8 @@ export interface ScheduleItem {
   description: string;
   start_time: string;
   startTime?: string;
-  duration: string;
+  duration: number | string;
   status: string; // 'finished' | 'now' | 'upcoming'
-  tag?: string;
   date?: string;
   badge_label?: string;
   badgeLabel?: string;
@@ -268,13 +267,12 @@ export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (
     userTagId?: string,
+    _tag?: string,
     _userId?: string,
     legacyUserTagId?: string,
   ): Promise<ScheduleItem[]> => {
     const activeTagId = legacyUserTagId || userTagId || '';
-    let url = SCHEDULE_API_URL;
-
-    const res = await apiFetch(url, {
+    const res = await apiFetch(SCHEDULE_API_URL, {
       headers: {
         'x-user-tag': activeTagId,
       },
@@ -325,7 +323,6 @@ export const ScheduleAPI = {
         date: cleanDate,
         startTime: cleanStartTime,
         duration: item.duration || '60 Mins',
-        tag: item.tag || 'all',
         status: item.status || 'upcoming',
       }),
     });
@@ -386,7 +383,6 @@ export const ScheduleAPI = {
         date: cleanDate,
         startTime: cleanStartTime,
         duration: item.duration,
-        tag: item.tag,
         status: item.status,
       }),
     });

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import { normalizeTimeFormat, formatDuration } from "./scheduleUtils";
 
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
@@ -44,21 +45,6 @@ export function ScheduleWeekGrid({
 }: ScheduleWeekGridProps) {
   const { t, i18n } = useTranslation();
   const days = getWeekDays(currentDate, i18n.language);
-
-  // const getTagColor = (tag?: string) => {
-  //   switch (tag) {
-  //     case "rust":
-  //       return "border-primary/60 bg-primary/10 text-primary";
-  //     case "distributed-systems":
-  //       return "border-secondary/60 bg-secondary/10 text-secondary";
-  //     case "algorithms":
-  //       return "border-tertiary/60 bg-tertiary/10 text-tertiary";
-  //     case "soc-security":
-  //       return "border-error/60 bg-error/10 text-error";
-  //     default:
-  //       return "border-surface-variant bg-surface-container text-text-muted";
-  //   }
-  // };
 
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
@@ -128,15 +114,17 @@ export function ScheduleWeekGrid({
                   return (
                     <div
                       key={item.id}
-                      className={`group relative p-3 rounded-xl border transition-all border-outline ${
+                      className={`group relative p-3 rounded-xl border transition-all ${
                         isNow
-                          ? "ring-1 ring-primary border border-outline"
-                          : "hover:scale-[1.02]"
+                          ? "border-primary/60 bg-primary/10 text-primary ring-1 ring-primary"
+                          : isFinished
+                          ? "border-outline bg-surface-container/40 text-text-muted opacity-80"
+                          : "border-outline bg-surface-container text-text-main hover:bg-surface-container-high hover:scale-[1.02]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 mb-1">
                         <span className="font-code-sm text-code-sm font-semibold opacity-90">
-                          {item.start_time}
+                          {normalizeTimeFormat(item.start_time || item.startTime) || item.start_time}
                         </span>
                         <div className="flex items-center gap-1">
                           <button
@@ -187,7 +175,7 @@ export function ScheduleWeekGrid({
 
                       <div className="mt-2.5 flex items-center justify-between gap-1 pt-1.5 border-t border-outline">
                         <span className="font-code-sm text-code-sm opacity-80">
-                          {item.duration}
+                          {formatDuration(item.duration)}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold font-code-sm ${

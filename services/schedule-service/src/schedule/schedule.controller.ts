@@ -25,12 +25,11 @@ export class ScheduleController {
   @Get()
   async findAll(
     @Headers('x-user-tag') userTagId?: string,
-    // @Query('tag') tag?: string,
-    // @Query('status') status?: string,
+    @Query('status') status?: string,
   ) {
     const tagId = this.requireUserTag(userTagId);
     const user = await this.scheduleService.requireUser(tagId);
-    return this.scheduleService.findAll(user.id);
+    return this.scheduleService.findAll(user.id, status);
   }
 
   @Post()

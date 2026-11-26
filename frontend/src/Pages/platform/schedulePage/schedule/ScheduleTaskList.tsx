@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import { normalizeTimeFormat } from "./scheduleUtils";
 
 interface ScheduleTaskListProps {
   items: ScheduleItem[];
@@ -38,8 +39,7 @@ export function ScheduleTaskList({
   const filteredItems = items.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (item.tag && item.tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesStatus =
       statusFilter === "all" ||
@@ -215,12 +215,6 @@ export function ScheduleTaskList({
                         {item.title}
                       </span>
 
-                      {/* {item.tag && (
-                        <span className="px-2 py-0.5 rounded text-[11px] font-code-sm bg-surface-container-lowest text-primary">
-                          #{item.tag}
-                        </span>
-                      )} */}
-
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm ${isFinished
                             ? "bg-secondary/20 text-secondary"
@@ -243,7 +237,7 @@ export function ScheduleTaskList({
                 <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
                   <div className="text-right">
                     <span className="font-code-sm text-code-sm text-text-main font-semibold block">
-                      {item.start_time}
+                      {normalizeTimeFormat(item.start_time || item.startTime) || item.start_time}
                     </span>
                     <span className="font-code-sm text-code-sm text-text-muted">
                       {item.date ? new Date(item.date).toLocaleDateString() : t("schedule.dateUnavailable")}

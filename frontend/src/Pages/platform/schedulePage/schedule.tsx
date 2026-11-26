@@ -32,7 +32,6 @@ export function MySchedule() {
   const userTagId = user?.userTagId;
 
   const [items, setItems] = useState<ScheduleItem[]>([]);
-  // const [activeTag, setActiveTag] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"month" | "week" | "day">("week");
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -107,9 +106,7 @@ export function MySchedule() {
     try {
       const created = await ScheduleAPI.create(newItem, userTagId);
       const withDynamic = applyDynamicStatus(created);
-      // if (activeTag === 'all' || withDynamic.tag === activeTag) {
-        setItems((prev) => [withDynamic, ...prev]);
-      // }
+      setItems((prev) => [withDynamic, ...prev]);
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
       void DashboardAPI.invalidate(userTagId);
       window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
@@ -126,9 +123,7 @@ export function MySchedule() {
       const res = await ScheduleAPI.update(id, updated, userTagId);
       const withDynamic = applyDynamicStatus(res);
       setItems((prev) =>
-        prev
-          .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
-          // .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
+        prev.map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
       void DashboardAPI.invalidate(userTagId);
@@ -235,7 +230,7 @@ export function MySchedule() {
       );
       setImportReport(result);
       setPendingImport(null);
-      // await loadItems(activeTag);
+      await loadItems();
       void DashboardAPI.invalidate(userTagId);
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
@@ -375,8 +370,6 @@ export function MySchedule() {
 
       {/* Header Banner */}
       <ScheduleWelcome
-        // activeTag={activeTag}
-        // onSelectTag={setActiveTag}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
         currentRangeText={currentRangeText}

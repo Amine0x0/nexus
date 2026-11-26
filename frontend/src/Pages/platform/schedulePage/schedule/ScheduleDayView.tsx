@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import { parseTimeToMinutes, normalizeTimeFormat, formatDuration } from "./scheduleUtils";
 
 interface ScheduleDayViewProps {
   items: ScheduleItem[];
@@ -9,11 +10,7 @@ interface ScheduleDayViewProps {
   onEditItem?: (item: ScheduleItem) => void;
 }
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => {
-  const period = hour < 12 ? "AM" : "PM";
-  const hour12 = hour % 12 || 12;
-  return `${String(hour12).padStart(2, "0")}:00 ${period}`;
-});
+const HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
 
 export function ScheduleDayView({
   items,
@@ -66,18 +63,10 @@ export function ScheduleDayView({
       </div>
 
       <div className="space-y-4">
-        {HOURS.map((hour) => {
-          const [hourPart, period] = hour.split(" ");
-          const hourNum = Number(hourPart.slice(0, 2)) % 12 + (period === "PM" ? 12 : 0);
-
+        {HOURS.map((hour, hourIndex) => {
           const matchedItems = dayItems.filter((i) => {
-            const time = (i.start_time || i.startTime || "").trim().toUpperCase();
-            const match = time.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/);
-            if (!match) return false;
-            let h = Number(match[1]);
-            if (match[3] === "AM" && h === 12) h = 0;
-            if (match[3] === "PM" && h !== 12) h += 12;
-            return h === hourNum;
+            const mins = parseTimeToMinutes(i.start_time || i.startTime);
+            return mins !== null && Math.floor(mins / 60) === hourIndex;
           });
 
           return (
@@ -107,11 +96,6 @@ export function ScheduleDayView({
                           <span className="font-headline-sm text-headline-sm text-text-main">
                             {matchedItem.title}
                           </span>
-                          {/* {matchedItem.tag && (
-                            <span className="px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-code-sm text-code-sm">
-                              #{matchedItem.tag}
-                            </span>
-                          )} */}
                         </div>
                         {matchedItem.description && (
                           <p className="font-body-sm text-body-sm text-text-muted mt-1">
@@ -122,7 +106,7 @@ export function ScheduleDayView({
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="font-code-sm text-code-sm text-text-muted bg-surface-container-lowest px-2 py-1 rounded">
-                          {matchedItem.duration}
+                          {normalizeTimeFormat(matchedItem.start_time || matchedItem.startTime) || matchedItem.start_time} • {formatDuration(matchedItem.duration)}
                         </span>
                         <button
                           onClick={() => onToggleStatus(matchedItem)}

@@ -269,7 +269,7 @@ function NotificationDropdown() {
         const totalfriendreq = friendRequests.length;
 
         friendRequests.forEach((elem, idx: number) => {
-            const id = `act-sched-${elem.id}`;
+            const id = `act-sched-${elem.requestId}`;
             const reverseRank = (totalfriendreq - 1) - idx;
             const dateVal = elem.createdAt;
             const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
@@ -282,9 +282,9 @@ function NotificationDropdown() {
                 title: (t) => t('notification.friendreq'),
                 desc: (t) => t('notification.friendReqDesc', { title: elem.fromUsername || t('notification.untitledFriendReq') }),
                 time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
-                icon: 'menu_book',
+                icon: 'person_add',
                 read: readIdsRef.current.has(id),
-                link: '/Live-Study-Rooms',
+                link: '/live-study-rooms',
                 timestamp: reqTimestamp,
             });
         });
