@@ -221,11 +221,12 @@ export interface DashboardPayload {
 export const DashboardAPI = {
   get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
     const activeTag = userTagId || getActiveSettingsUserTag();
-    const url = fresh ? '/api/dashboard?fresh=true' : '/api/dashboard';
+    const url = fresh ? `/api/dashboard?fresh=true&_t=${Date.now()}` : '/api/dashboard';
     let res: Response;
     try {
       res = await apiFetch(url, {
         headers: activeTag ? { 'x-user-tag': activeTag } : {},
+        cache: fresh ? 'no-store' : 'default',
       });
     } catch (error) {
       // An outage is not a dashboard with empty fields: keep returning null so

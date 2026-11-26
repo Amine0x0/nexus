@@ -140,8 +140,6 @@ function NotificationDropdown() {
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-    const [activeToast, setActiveToast] = useState<NotificationItem | null>(null);
-    const toastedIdsRef = useRef<Set<string>>(new Set());
     const readIdsRef = useRef<Set<string>>(new Set());
 
     const userTagId = user?.userTagId;
@@ -190,15 +188,6 @@ function NotificationDropdown() {
                     timestamp: Date.now(),
                 };
                 items.push(notif);
-
-                // Trigger toast popup if not yet toasted this session
-                if (!toastedIdsRef.current.has(id)) {
-                    toastedIdsRef.current.add(id);
-                    setActiveToast(notif);
-                    setTimeout(() => {
-                        setActiveToast((curr) => (curr?.id === id ? null : curr));
-                    }, 8000);
-                }
             }
         });
 
@@ -269,7 +258,8 @@ function NotificationDropdown() {
         const totalfriendreq = friendRequests.length;
 
         friendRequests.forEach((elem, idx: number) => {
-            const id = `act-sched-${elem.requestId}`;
+            const id = `act-friend-${elem.requestId || elem.id || idx}`;
+            const isRead = readIdsRef.current.has(id);
             const reverseRank = (totalfriendreq - 1) - idx;
             const dateVal = elem.createdAt;
             const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
@@ -277,16 +267,17 @@ function NotificationDropdown() {
                 ? parsedTime
                 : Date.now() - reverseRank * 1000;
 
-            items.push({
+            const notif: NotificationItem = {
                 id,
                 title: (t) => t('notification.friendreq'),
                 desc: (t) => t('notification.friendReqDesc', { title: elem.fromUsername || t('notification.untitledFriendReq') }),
                 time: (t) => reverseRank === 0 ? t('notification.justNow') : t('notification.recent'),
                 icon: 'person_add',
-                read: readIdsRef.current.has(id),
+                read: isRead,
                 link: '/live-study-rooms',
                 timestamp: reqTimestamp,
-            });
+            };
+            items.push(notif);
         });
 
         // D. Live Study Rooms
@@ -316,11 +307,11 @@ function NotificationDropdown() {
         setNotifications(items);
     };
 
-    const syncNotifications = async () => {
+    const syncNotifications = async (fresh = true) => {
         if (!userTagId) return;
 
         try {
-            const dashboard = await DashboardAPI.get(userTagId);
+            const dashboard = await DashboardAPI.get(userTagId, fresh);
             if (!dashboard) return;
             const data = {
                 schedules: Array.isArray(dashboard.schedules) ? dashboard.schedules : [],
@@ -346,30 +337,26 @@ function NotificationDropdown() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // In-memory clock check & event-driven sync (0 idle network requests!)
+    // Periodic background sync (polls every 3s) & event-driven sync
     useEffect(() => {
         if (!userTagId) return;
 
         // Fetch data once on mount
         syncNotifications();
 
-        // Local in-memory check every 15s to update clock status of tasks — 0 HTTP requests!
+        // Check every 3 seconds so incoming friend requests, tasks, and notes appear automatically without refresh
         const interval = setInterval(() => {
-            if (rawDataRef.current) {
-                computeNotificationItems(rawDataRef.current);
+            if (!document.hidden) {
+                syncNotifications();
             }
-        }, 15000);
+        }, 3000);
 
         const handleActivityEvent = () => {
             syncNotifications();
         };
 
         const handleFocus = () => {
-            if (rawDataRef.current) {
-                computeNotificationItems(rawDataRef.current);
-            } else {
-                syncNotifications();
-            }
+            syncNotifications();
         };
 
         window.addEventListener('nexus:schedule-updated', handleActivityEvent);
@@ -428,73 +415,20 @@ function NotificationDropdown() {
     const hasUrgent = notifications.some((n) => n.urgent && !n.read);
 
     return (
-        <>
-            {/* Real-time Task Time Arrival Toast Notification */}
-            {activeToast && (
-                <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-surface-container/95 backdrop-blur-xl border border-secondary/60 rounded-xl p-4 animate-slideDown flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-secondary/20 text-secondary shrink-0 mt-0.5 animate-pulse">
-                        <span className="material-symbols-outlined text-2xl">alarm</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                            <span className="font-label-sm text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1">
-                                <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
-                                {t('nav.taskTimeArrived', 'Task Time Arrived')}
-                            </span>
-                            <button
-                                onClick={() => setActiveToast(null)}
-                                aria-label={t('nav.dismiss')}
-                                className="text-text-muted hover:text-text-main p-0.5 cursor-pointer"
-                                type="button"
-                            >
-                                <span className="material-symbols-outlined text-sm">close</span>
-                            </button>
-                        </div>
-                        <h4 className="font-headline-sm text-sm font-semibold text-text-main mt-1 truncate">
-                            {activeToast.title(t)}
-                        </h4>
-                        <p className="font-body-sm text-xs text-text-muted mt-0.5 line-clamp-2">
-                            {activeToast.desc(t)}
-                        </p>
-                        <div className="mt-3 flex items-center gap-2">
-                            <button
-                                onClick={() => {
-                                    navigate(activeToast.link || '/schedule');
-                                    setActiveToast(null);
-                                    markAsRead(activeToast.id);
-                                }}
-                                className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1 border border-outline"
-                                type="button"
-                            >
-                                {t('nav.openSchedule', 'Open Schedule')}
-                                <span className="material-symbols-outlined text-xs rtl:rotate-180">arrow_forward</span>
-                            </button>
-                            <button
-                                onClick={() => setActiveToast(null)}
-                                className="px-2 py-1 text-xs text-text-muted hover:text-text-main cursor-pointer"
-                                type="button"
-                            >
-                                {t('nav.dismiss', 'Dismiss')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <div ref={dropdownRef} className="relative">
-                <button
-                    onClick={() => setIsOpen(!isOpen)}
-                    className="relative p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
-                    title={t('nav.notifications', 'Notifications')}
-                    type="button"
-                >
-                    <span className="material-symbols-outlined text-headline-sm">
-                        {hasUrgent ? 'notifications_active' : 'notifications'}
-                    </span>
-                    {unreadCount > 0 && (
-                        <span className="absolute top-1.5 right-1.5 inline-flex h-2.5 w-2.5 rounded-full bg-secondary" />
-                    )}
-                </button>
+        <div ref={dropdownRef} className="relative">
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="relative p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer"
+                title={t('nav.notifications', 'Notifications')}
+                type="button"
+            >
+                <span className="material-symbols-outlined text-headline-sm">
+                    {hasUrgent ? 'notifications_active' : 'notifications'}
+                </span>
+                {unreadCount > 0 && (
+                    <span className="absolute top-1.5 right-1.5 inline-flex h-2.5 w-2.5 rounded-full bg-secondary" />
+                )}
+            </button>
 
                 {isOpen && (
                     <div className="absolute right-0 rtl:right-auto rtl:left-0 top-12 w-80 sm:w-96 bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-sm z-50 animate-fadeIn">
@@ -551,7 +485,9 @@ function NotificationDropdown() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-1">
                                                 <p className="font-label-md text-label-md text-text-main truncate font-medium flex items-center gap-1.5">
-                                                    {item.urgent ? t('notification.taskNowTitle', { title: item.title(t) }) : item.title(t)}
+                                                    {item.id.startsWith('task-now-')
+                                                        ? t('notification.taskNowTitle', { title: item.title(t) })
+                                                        : item.title(t)}
                                                     {item.urgent && (
                                                         <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
                                                     )}
@@ -571,7 +507,6 @@ function NotificationDropdown() {
                     </div>
                 )}
             </div>
-        </>
     );
 }
 
