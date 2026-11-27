@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "start:dev:chat": "nest start chatsystem --watch",
+    "start:dev:chat": "nest start chatsystem --watch --debug",
     "start:dev:gateway": "nest start gateway --watch",
     "start:dev:voice": "nest start voice-signaling --watch",
     "start:dev": "concurrently \"CHAT_PORT=3000 ./node_modules/.bin/nest start chatsystem --watch\" \"GATEWAY_PORT=3001 ./node_modules/.bin/nest start gateway --watch\"",
@@ -67,6 +67,7 @@
     "@types/ws": "^8.18.2",
     "concurrently": "^9.2.1",
     "jest": "^30.0.0",
+    "nest": "^0.1.6",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",

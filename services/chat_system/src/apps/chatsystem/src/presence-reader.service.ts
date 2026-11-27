@@ -18,7 +18,7 @@ export class PresenceReader implements OnModuleDestroy {
     return new Map(ids.map((id, index) => {  
       const value = values[index];  
       let status = 'offline';  
-      if (value) {  
+      if (value) {
         try { status = JSON.parse(value).status ?? 'offline'; } catch { status = 'offline'; }  
       }  
       return [String(id), ['online', 'idle', 'dnd'].includes(status) ? status : 'offline'];  

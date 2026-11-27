@@ -28,8 +28,6 @@ class chat_service_log {
 }
 
 
-
-
 const randomCode = () => randomBytes(24).toString('base64url');
 
 function shortAgo(d: Date) {

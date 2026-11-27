@@ -10,9 +10,16 @@ async function bootstrap() {
     routeConflictPolicy: { duplicate: 'error', shadow: 'warn' }},
 );
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-  app.useGlobalFilters(new PrismaExceptionFilter());
-  app.useGlobalFilters(new MulterExceptionFilter());
+  app.useGlobalFilters(
+    new PrismaExceptionFilter(),
+    new MulterExceptionFilter(),
+  );
   app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180' });
+  console.log(`==========> `, process.cwd());
+  console.log(process.env.REDIS_URL);
+  console.log(process.env.PORT);
+  console.log(process.env.FRONTEND_ORIGIN);
+  
   await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }
 void bootstrap();
