@@ -9,7 +9,6 @@ export class InfoController {
     private readonly loader: SessionLoader,
   ) {}
 
-  /** spec: client asks API for best gateway URL (geo/load routing goes here) */
   @Post('url')
   url() {
     return {

@@ -12,7 +12,6 @@ export class RequestLoggingInterceptor implements NestInterceptor {
         const id = crypto.randomUUID().slice(0, 8);
         const startedAt = Date.now();
 
-        // Handle HTTP (REST API) Requests
         if (contextType === 'http') {
             const request = context.switchToHttp().getRequest();
             const response = context.switchToHttp().getResponse();
@@ -22,7 +21,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
             const ip = request.ip || request.headers['x-forwarded-for'] || 'unknown';
             const userAgent = request.headers['user-agent'] || 'unknown';
             const userTag = request.headers['x-user-tag'] ? `${request.headers['x-user-tag']}` : 'none';
-            
+
             const query = request.query && Object.keys(request.query).length ? JSON.stringify(request.query) : null;
             const body = request.body && Object.keys(request.body).length ? JSON.stringify(request.body) : null;
 
@@ -53,8 +52,8 @@ export class RequestLoggingInterceptor implements NestInterceptor {
                     throw error;
                 }),
             );
-        } 
-        
+        }
+
         // Handle WebSocket Requests (Gateway)
         else if (contextType === 'ws') {
             const data = context.switchToWs().getData();

@@ -1,68 +1,66 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, chatApi } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
-import {  
-    cx, inputClass, fieldInput,  
-    statusColors, statusLabels,  
-    roomIcon, roomLabel, shortTime, dayLabel, lastTime,  
-    formatSize, fileIcon, isImage,  
-    unreadDms, plainText, errorText, isTouch, matchesSearch, isEmojiOnly,  
-    sameAuthor, isFull,  
-    MAX_TEXT, MAX_FILES, MAX_SIZE, FILE_EXTENSIONS, RECENT_KEY,  
-    allowedFile, revokePreviews, readRecent,  
-} from './utils/chatUtils';  
+import {
+    cx, inputClass, fieldInput,
+    statusColors, statusLabels,
+    roomIcon, roomLabel, shortTime, dayLabel, lastTime,
+    formatSize, fileIcon, isImage,
+    unreadDms, plainText, errorText, isTouch, matchesSearch, isEmojiOnly,
+    sameAuthor, isFull,
+    MAX_TEXT, MAX_FILES, MAX_SIZE, FILE_EXTENSIONS, RECENT_KEY,
+    allowedFile, revokePreviews, readRecent,
+} from './utils/chatUtils';
 import { useCopy, useAttachments, useClickOutside, useFileUrl } from './utils/hooks';
-import {  
-    Icon, StatusDot, Avatar, IconButton, Button, Pill, Badge,  
-    EmptyState, ColumnHead, Modal, Refusal, Field, Tab, SettingRow, DraftLine,  
-} from './utils/ui_primitives';  
+import {
+    Icon, StatusDot, Avatar, IconButton, Button, Pill, Badge,
+    EmptyState, ColumnHead, Modal, Refusal, Field, Tab, SettingRow, DraftLine,
+} from './utils/ui_primitives';
 import { RichText } from './utils/RichText';
 import { EmojiPicker } from './utils/EmojiPicker';
-import {  
-    CollectiveRail, CollectiveHeader,  
-    RoomCard, ContactRow, RequestRow, ProfilePanel, ChannelPanel,  
+import {
+    CollectiveRail, CollectiveHeader,
+    RoomCard, ContactRow, RequestRow, ProfilePanel, ChannelPanel,
 } from './components/sidebar';
-import { ActionDialog, InviteDialog, MemberManagementModal } from './components/dialogs';  
-import {  
-    StageHeader, MessageArea, Composer,  
+import { ActionDialog, InviteDialog, MemberManagementModal } from './components/dialogs';
+import {
+    StageHeader, MessageArea, Composer,
 } from './components/stage.jsx';
 import { Roster, ProfileModal } from './components/roster.jsx';
 import { useTranslation } from 'react-i18next';
 
+export function LiveStudyRooms() {
+    const { t } = useTranslation();
+    const [me, setMe] = useState(undefined);
 
-export function LiveStudyRooms() {  
-    const { t } = useTranslation();  
-    const [me, setMe] = useState(undefined);  
-
-    useEffect(() => {  
-        let active = true;  
-        chatApi.getMe()  
-            .then(user => { if (active) setMe(user); })  
-            .catch(() => { if (active) setMe(null); });  
-        return () => { active = false; };  
-    }, []);  
+    useEffect(() => {
+        let active = true;
+        chatApi.getMe()
+            .then(user => { if (active) setMe(user); })
+            .catch(() => { if (active) setMe(null); });
+        return () => { active = false; };
+    }, []);
     if (me === undefined)
-        return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;  
-    if (!me) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.title', 'Please sign in')}</main>;  
-    // key: another user remounts the chat, so nothing of the previous user's state is kept  
-    return <ChatPage key={me.id} me={me} onSignOut={() => setMe(null)} />;  
-}
+        return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.signingIn', 'Signing in…')}</main>;
+    if (!me) return <main className="grid min-h-full place-items-center bg-app p-4 text-sm text-muted">{t('chat.auth.title', 'Please sign in')}</main>;
 
+    return <ChatPage key={me.id} me={me} onSignOut={() => setMe(null)} />;
+}
 
 function ChatPage({ me, onSignOut }) {
     const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState(false);
     const [channelsOpen, setChannelsOpen] = useState(true);
     const [membersOpen, setMembersOpen] = useState(true);
-    const [layoutMode, setLayoutMode] = useState('wide');   // 'wide' | 'medium' | 'narrow'
+    const [layoutMode, setLayoutMode] = useState('wide');
     const shellRef = useRef(null);
     const gatewayRef = useRef(null);
-    const [status, setStatus] = useState('online');   // my presence, as last sent
+    const [status, setStatus] = useState('online');
     const [collectives, setCollectives] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [contacts, setContacts] = useState([]);
-    const [requests, setRequests] = useState({ incoming: [], outgoing: [] });   // friend requests, from the server
-    const [blocked, setBlocked] = useState([]);                                 // users I blocked
+    const [requests, setRequests] = useState({ incoming: [], outgoing: [] });
+    const [blocked, setBlocked] = useState([]);
     const [members, setMembers] = useState([]);
     const [collectiveId, setCollectiveId] = useState(null);
     const [room, setRoom] = useState(null);
@@ -71,50 +69,47 @@ function ChatPage({ me, onSignOut }) {
     const [toast, setToast] = useState('');
     const [messages, setMessages] = useState([]);
     const [connectionStatus, setConnectionStatus] = useState('connecting');
-    const [unread, setUnread] = useState({});        // roomId -> count
-    const [drafts, setDrafts] = useState({});        // roomId -> half-typed text
-    const [typing, setTyping] = useState(null);      // { userId, name }
+    const [unread, setUnread] = useState({});
+    const [drafts, setDrafts] = useState({});
+    const [typing, setTyping] = useState(null);
     const [replyTo, setReplyTo] = useState(null);
     const [editingId, setEditingId] = useState(null);
     const [deleting, setDeleting] = useState(null);
     const [preview, setPreview] = useState(null);
     const [profile, setProfile] = useState(null);
     const [unfriendTarget, setUnfriendTarget] = useState(null);
-    const [kickTarget, setKickTarget] = useState(null);   // the member the owner is removing
+    const [kickTarget, setKickTarget] = useState(null);
     const [dragging, setDragging] = useState(false);
     const roomRef = useRef(null);
     roomRef.current = room;
     const roomsRef = useRef([]);
     roomsRef.current = rooms;
-    const notDms = useRef(new Set());   // channels found not to be a DM (rooms of other collectives)
+    const notDms = useRef(new Set());
     const contactsRef = useRef([]);
     contactsRef.current = contacts;
     const typingTimer = useRef(null);
     const typingSentAt = useRef(0);
-    const chosenStatus = useRef('online');   // the status picker's choice
-    const [syncCount, setSyncCount] = useState(0);   // bumped to fetch everything again
-    // upload progress of the message being sent (0..1), null when nothing is sending (ADR 0004: one bar per message)
+    const chosenStatus = useRef('online');
+    const [syncCount, setSyncCount] = useState(0);
+
     const [uploadProgress, setUploadProgress] = useState(null);
-    // a room or DM opens on its last 50; scrolling to the top loads the 50 before them (decision #23)
+
     const [hasMore, setHasMore] = useState(false);
     const [loadingOlder, setLoadingOlder] = useState(false);
-    const olderFor = useRef(null);   // the room whose older page is in flight: one load at a time
+    const olderFor = useRef(null);
     const narrow = layoutMode === 'narrow';
     const wide = layoutMode === 'wide';
     const partner = room?.type === 'DM' ? contacts.find(c => c.id === room.partnerId) : null;
-    const friendGone = room?.type === 'DM' && !partner;   // the open DM's partner was removed as a friend (by either side)
+    const friendGone = room?.type === 'DM' && !partner;
     const blockedIds = new Set(blocked.map(person => person.id));
-    const shownMessages = messages.filter(message => !blockedIds.has(message.senderId));   // a blocked user's messages are hidden
+    const shownMessages = messages.filter(message => !blockedIds.has(message.senderId));
 
-    // toasts are for errors only; a message appearing in the list is its own confirmation
     const notify = message => { setToast(message); window.setTimeout(() => setToast(''), 3000); };
     const fail = fallback => error => notify(errorText(error, fallback));
     const attachments = useAttachments();
-    // on smaller screens the side panels are drawers: close them once you picked something
+
     const closeDrawers = () => { if (narrow) setChannelsOpen(false); if (!wide) setMembersOpen(false); };
     const user = { ...me, status };
-
-    // ----- lists -----
 
     const loadCollectives = () => chatApi.getCollectives()
         .then(list => {
@@ -123,13 +118,12 @@ function ChatPage({ me, onSignOut }) {
         })
         .catch(fail(t('chat.errors.loadCollectives', 'Collectives failed to load')));
     const loadContacts = () => chatApi.getContacts()
-        // the open DM is being read: a count fetched before its read marker landed is not shown
+
         .then(list => { setContacts(list.map(c => c.channelId === roomRef.current?.id ? { ...c, unreadCount: 0 } : c)); return list; })
         .catch(fail(t('chat.errors.loadContacts', 'Contacts failed to load')));
     const loadRequests = () => chatApi.getFriendRequests().then(setRequests).catch(fail(t('chat.errors.loadRequests', 'Friend requests failed to load')));
     const loadBlocked = () => chatApi.getBlocked().then(setBlocked).catch(fail(t('chat.errors.loadBlocked', 'Blocked users failed to load')));
-    // MEMBERSHIP_UPDATE and reconnects: fetch the lists again; the effects below refetch on syncCount too.
-    // Contacts come first, so an open DM whose friend is gone is left, not fetched again (it would be refused)
+
     const resync = () => {
         loadCollectives();
         loadRequests();
@@ -139,9 +133,8 @@ function ChatPage({ me, onSignOut }) {
 
     useEffect(() => { loadCollectives(); loadContacts(); loadRequests(); loadBlocked(); }, []);
 
-    // the open room stays open when the list comes again; otherwise the first room opens
     useEffect(() => {
-        // no collective left: no rooms (an open DM stays)
+
         if (!collectiveId) { setRooms([]); setRoom(current => current?.type === 'DM' ? current : null); return undefined; }
         let active = true;
         chatApi.getRooms(collectiveId)
@@ -402,14 +395,14 @@ function ChatPage({ me, onSignOut }) {
         // a request was sent, cancelled, accepted or declined (the other user's side): fetch both lists
         const removeFriendRequest = gateway.on('FRIEND_REQUEST_UPDATE', () => { loadRequests(); loadContacts(); });
 
-        gateway.connect();  
-        return () => {  
-            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership, removeFriendRequest].forEach(remove => remove());  
-            clearTimeout(typingTimer.current);  
-            gateway.disconnect();  
-            gatewayRef.current = null;  
-        };  
-        }, []);  
+        gateway.connect();
+        return () => {
+            [removeStatus, removeCreate, removeUpdate, removeDelete, removeTyping, removePresence, removeMembership, removeFriendRequest].forEach(remove => remove());
+            clearTimeout(typingTimer.current);
+            gateway.disconnect();
+            gatewayRef.current = null;
+        };
+        }, []);
 
     // the tab title counts unread messages and the friend requests waiting for an answer
     const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0) + unreadDms(contacts) + requests.incoming.length;
@@ -431,13 +424,11 @@ function ChatPage({ me, onSignOut }) {
         return () => observer.disconnect();
     }, []);
 
-    // phone: both side panels start closed; tablet: rooms shown, roster closed; desktop: everything shown
     useEffect(() => {
         setChannelsOpen(!narrow);
         setMembersOpen(wide);
     }, [layoutMode]);
 
-    // smaller screens: the left column and the roster slide over the stage instead of sitting beside it
     const leftDrawer = narrow && cx('absolute inset-y-0 left-0 z-30 max-w-[92%] shadow-2xl transition-transform', !channelsOpen && 'invisible -translate-x-full');
     const rightDrawer = !wide && cx('absolute inset-y-0 right-0 z-30 max-w-[86%] shadow-2xl transition-transform', !membersOpen && 'invisible translate-x-full');
     const scrim = (narrow && channelsOpen) || (!wide && membersOpen);
@@ -447,27 +438,25 @@ function ChatPage({ me, onSignOut }) {
         onDrop: event => { event.preventDefault(); setDragging(false); attachments.add(event.dataTransfer.files); },
     };
 
-    // ===== collectives =====
-
-    const [dialog, setDialog] = useState(null);   // 'create-collective' | 'join' | 'invite' | 'rename' | 'create-room' | 'leave' | 'delete-collective' | 'delete-room' | 'kick'
+    const [dialog, setDialog] = useState(null);
     const [form, setForm] = useState({ name: '', topic: '', code: '' });
     const [showMemberModal, setShowMemberModal] = useState(false);
-    const [bans, setBans] = useState([]);  
-    const loadBans = () => collective && chatApi.getBans(collective.id).then(setBans).catch(() => setBans([]));  
-    const muteUser = user => chatApi.muteMember(collective.id, user.id).then(resync);  
-    const unmuteUser = user => chatApi.unmuteMember(collective.id, user.id).then(resync);  
+    const [bans, setBans] = useState([]);
+    const loadBans = () => collective && chatApi.getBans(collective.id).then(setBans).catch(() => setBans([]));
+    const muteUser = user => chatApi.muteMember(collective.id, user.id).then(resync);
+    const unmuteUser = user => chatApi.unmuteMember(collective.id, user.id).then(resync);
     const setField = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
     const collective = collectives.find(c => c.id === collectiveId);
     const isOwner = collective?.ownerId === me.id;
     const openDialog = kind => { setForm({ name: kind === 'rename' ? collective?.name ?? '' : '', topic: '', code: '' }); setDialog(kind); };
     const closeDialog = () => setDialog(null);
-    // after a create or a join the collective opens; the list is fetched again for the member counts
+
     const openCollective = next => {
         setCollectives(current => current.some(c => c.id === next.id) ? current : [...current, next]);
         selectCollective(next.id);
         loadCollectives();
     };
-    // leaving or deleting moves the page to another collective, never to a dead view
+
     const goneCollective = id => {
         selectCollective(collectives.find(c => c.id !== id)?.id ?? null);
         setCollectives(current => current.filter(c => c.id !== id));
@@ -487,11 +476,10 @@ function ChatPage({ me, onSignOut }) {
         'manage-members': () => setShowMemberModal(true),
     };
 
-    // the open profile: what the server says about this person (request sent / received, friend, blocked)
     const profileOutgoing = profile && requests.outgoing.find(r => r.to.id === profile.id);
     const profileIncoming = profile && requests.incoming.find(r => r.from.id === profile.id);
     const profileIsFriend = !!profile && contacts.some(c => c.id === profile.id);
-    // the owner can add a friend who is not in the open room (any DM has no roster, so the check is on the room's members)
+
     const handleCollectiveHeaderAction = (kind) => {
         if (kind === 'manage-members') {
             setShowMemberModal(true); loadBans();
@@ -501,17 +489,14 @@ function ChatPage({ me, onSignOut }) {
         openDialog(kind);
     };
 
-    const kickUser = user => {  
+    const kickUser = user => {
         if (user.id === me.id) return Promise.reject(new Error(t('chat.errors.removeSelf')));
-        return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });  
-    };  
-    const unbanUser = user => chatApi.unbanMember(collective.id, user.id).then(loadBans);  
+        return chatApi.removeMember(collective.id, user.id).then(() => { resync(); loadBans(); });
+    };
+    const unbanUser = user => chatApi.unbanMember(collective.id, user.id).then(loadBans);
 
-
-    
     return <div className={cx('react-app h-full', collapsed && 'sidebar-collapsed')}>
-        {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
-        {/* <Sidebar collapsed={collapsed} /> */}
+
         <main className="h-full min-h-0 bg-app sm:p-3 lg:px-6">
             <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl sm:rounded-xl">
                 <div className={cx('flex h-full flex-none', leftDrawer)}>
@@ -566,7 +551,7 @@ function ChatPage({ me, onSignOut }) {
                             <IconButton icon="close" title={t('chat.stage.closeSearch', 'Close search')} onClick={() => { setSearch(''); setSearchOpen(false); }} />
                         </div>
                     )}
-                    {/* keyed by room: every scroll position and counter starts fresh in a new room */}
+
                     <MessageArea key={room?.id} room={room} messages={shownMessages} search={search} me={me.id} editingId={editingId} hasMore={hasMore} loadingOlder={loadingOlder} actions={messageActions} />
                     <Composer
                         room={room}
@@ -642,17 +627,12 @@ function ChatPage({ me, onSignOut }) {
         {dialog === 'create-room' && collective && <ActionDialog title={t('chat.collective.createRoom')} action={t('chat.dialogs.create')} disabled={!form.name.trim()} onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <Field label={t('chat.dialogs.nameLabel')}><input autoFocus required maxLength={32} value={form.name} onChange={setField('name')} className={fieldInput} /></Field>
             <Field label={t('chat.dialogs.topicLabel')}><input maxLength={120} value={form.topic} onChange={setField('topic')} className={fieldInput} /></Field>
-            <fieldset className="mt-3 flex gap-4 text-sm">
-                <legend className="mb-1.5 text-xs font-semibold text-muted">{t('chat.dialogs.typeLabel', 'Type')}</legend>
-                <label className="flex items-center gap-1.5 text-text"><input type="radio" name="room-type" defaultChecked className="accent-primary-c" />{t('chat.dialogs.textType', 'Text')}</label>
-                <label className="flex cursor-not-allowed items-center gap-1.5 text-muted" title={t('chat.dialogs.comingSoon', 'Coming soon')}><input type="radio" name="room-type" disabled />{t('chat.dialogs.voiceType', 'Voice')} <Pill>{t('chat.dialogs.comingSoon', 'coming soon')}</Pill></label>
-            </fieldset>
         </ActionDialog>}
 
         {dialog === 'kick' && collective && kickTarget && <ActionDialog title={t('chat.dialogs.removeMember')} action={t('chat.dialogs.kickBan')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <p className="mt-1 text-sm text-muted">{t('chat.dialogs.kickDesc', { user: kickTarget.username, name: collective.name })}</p>
-        </ActionDialog>}  
-        
+        </ActionDialog>}
+
         {dialog === 'leave' && collective && <ActionDialog title={t('chat.collective.leaveCollective')} action={t('chat.dialogs.leave')} tone="danger" onSubmit={collectiveActions[dialog]} onClose={closeDialog}>
             <p className="mt-1 text-sm text-muted">{t('chat.dialogs.leaveCollectiveDesc', { name: collective.name })}</p>
         </ActionDialog>}
@@ -676,17 +656,17 @@ function ChatPage({ me, onSignOut }) {
         </ActionDialog>}
 
         {showMemberModal && collective && (
-            <MemberManagementModal  
-                collective={collective}  
-                members={members}  
-                me={me.id}  
-                bans={bans}  
-                onClose={() => setShowMemberModal(false)}  
-                onKick={kickUser}  
+            <MemberManagementModal
+                collective={collective}
+                members={members}
+                me={me.id}
+                bans={bans}
+                onClose={() => setShowMemberModal(false)}
+                onKick={kickUser}
                 onUnban={unbanUser}
-                onMute={muteUser}  
-                onUnmuteMember={unmuteUser} 
-            />  
+                onMute={muteUser}
+                onUnmuteMember={unmuteUser}
+            />
         )}
 
         {toast && <div role="alert" className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-highest px-4 py-3 text-xs font-semibold text-on-danger shadow-2xl ring-1 ring-danger/30">

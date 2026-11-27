@@ -39,7 +39,7 @@ function shortAgo(d: Date) {
   return `${Math.floor(hrs / 24)}d`;
 }
 
-const TOPICS = { messages: 'messages', presence: 'presence', voice: 'voice_state' } as const;
+const TOPICS = { messages: 'messages', presence: 'presence' } as const;
 
 const s = (v: bigint | number | string | null | undefined) =>
   v == null ? undefined : String(v);
@@ -276,7 +276,6 @@ export class ChatService {
     const name = data.name?.trim() ?? '';
     const topic = data.topic?.trim() ?? '';
     if (!name || name.length > 32 || topic.length > 120) throw new BadRequestException('Room name or topic is invalid');
-    if (data.type === 'VOICE') throw new BadRequestException('Voice rooms are coming soon');
     const count = await this.prisma.channel.count({ where: { guildId: gid } });
     const channel = await this.prisma.channel.create({
       data: {
@@ -762,9 +761,7 @@ async joinByInvite(token: string, userTagId: string) {
       avatarUrl: m.user.avatarUrl,  
       roleTitle: m.user.roleTitle,  
       currentActivity: m.user.currentActivity,  
-      status: statuses.get(String(m.userId)) ?? 'offline',  
-      inVoice: m.voiceChannelId != null,  
-      voiceChannelId: s(m.voiceChannelId),  
+      status: statuses.get(String(m.userId)) ?? 'offline',
       muted: m.muted,  
     }));  
   }
@@ -990,48 +987,6 @@ async joinByInvite(token: string, userTagId: string) {
     await this.assertFriends(uid, pid);
     await this.deleteDmChannel(uid, pid);
     await this.publishMembership([uid, pid]);
-    return { ok: true };
-  }
-
-  // ---------- voice signaling passthrough events ----------
-  async joinVoice(channelId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const cid = parseId(channelId, 'channelId');
-    const channel = await this.prisma.channel.findUnique({ where: { channelId: cid } });
-    if (!channel || channel.type !== 'VOICE') throw new BadRequestException('Not a voice channel');
-    await this.assertMember(channel.guildId, uid);
-    await this.prisma.member.update({
-      where: { guildId_userId: { guildId: channel.guildId, userId: uid } },
-      data: { voiceChannelId: cid },
-    });
-    void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
-      user_id: String(uid),
-      channel_id: String(cid),
-      guild_id: String(channel.guildId),
-      action: 'join',
-      self_mute: false,
-      self_deaf: false,
-    });
-    return { ok: true, sfu: process.env.SFU_URL ?? 'wss://sfu.local.example/stream' };
-  }
-
-  async leaveVoice(channelId: string, userTagId: string) {
-    const uid = await this.uid(userTagId);
-    const cid = parseId(channelId, 'channelId');
-    const channel = await this.prisma.channel.findUnique({ where: { channelId: cid } });
-    if (!channel) throw new NotFoundException('Channel not found');
-    await this.prisma.member.updateMany({
-      where: { guildId: channel.guildId, userId: uid, voiceChannelId: cid },
-      data: { voiceChannelId: null },
-    });
-    void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
-      user_id: String(uid),
-      channel_id: String(cid),
-      guild_id: String(channel.guildId),
-      action: 'leave',
-      self_mute: false,
-      self_deaf: false,
-    });
     return { ok: true };
   }
 

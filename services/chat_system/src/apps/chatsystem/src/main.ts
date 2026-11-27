@@ -15,10 +15,6 @@ async function bootstrap() {
     new MulterExceptionFilter(),
   );
   app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180' });
-  console.log(`==========> `, process.cwd());
-  console.log(process.env.REDIS_URL);
-  console.log(process.env.PORT);
-  console.log(process.env.FRONTEND_ORIGIN);
   
   await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }

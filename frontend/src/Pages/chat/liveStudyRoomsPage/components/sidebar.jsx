@@ -241,8 +241,7 @@ function ChannelPanel({ header, user, rooms = [], contacts = [], requests = { in
                     <span className="block truncate text-[13px] font-semibold text-text">{user.username}</span>  
                     <span className="block text-2xs text-muted">{t('chat.status.' + (user.status || 'online'))}</span>
                 </span>  
-            </button>  
-            <IconButton icon="mic" title={t('chat.channels.muteMic')} soon />
+            </button>
             <IconButton icon="settings" title={t('chat.channels.settings')} active={showProfile} onClick={toggleProfile} />
         </div>  
     </aside>;  

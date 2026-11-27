@@ -1,28 +1,22 @@
-export {  
-    cx, inputClass, fieldInput,  
-    statusColors, statusLabels,  
-    roomIcon, roomLabel, shortTime, dayLabel, lastTime,  
-    formatSize, fileIcon, isImage,  
-    unreadDms, plainText, errorText, isTouch, matchesSearch, isEmojiOnly,  
-    sameAuthor, isFull,  
-    MAX_TEXT, MAX_FILES, MAX_SIZE, FILE_EXTENSIONS, RECENT_KEY,  
-    allowedFile, revokePreviews, readRecent,  
-};  
-
-//class joining + shared input styles
+export {
+    cx, inputClass, fieldInput,
+    statusColors, statusLabels,
+    roomIcon, roomLabel, shortTime, dayLabel, lastTime,
+    formatSize, fileIcon, isImage,
+    unreadDms, plainText, errorText, isTouch, matchesSearch, isEmojiOnly,
+    sameAuthor, isFull,
+    MAX_TEXT, MAX_FILES, MAX_SIZE, FILE_EXTENSIONS, RECENT_KEY,
+    allowedFile, revokePreviews, readRecent,
+};
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 const inputClass = 'w-full rounded-lg bg-lowest px-3 py-2 text-sm text-text ring-1 ring-border outline-none placeholder:text-muted focus:ring-2 focus:ring-primary-c';
-const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');   // an input under a Field label
-
-//presence maps
+const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');
 
 const statusColors = { online: 'bg-[#43b581]', idle: 'bg-[#faa61a]', dnd: 'bg-[#f04747]' };
 const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
 
-
-//room/time formatting
-const roomIcon = room => room?.type === 'DM' ? 'alternate_email' : room?.type === 'VOICE' ? 'headset_mic' : 'tag';
+const roomIcon = room => room?.type === 'DM' ? 'alternate_email' : 'tag';
 const roomLabel = room => room?.type === 'DM' ? room.name : `#${room?.name}`;
 const shortTime = date => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 

@@ -1,19 +1,19 @@
 (() => {
 "use strict";
 var __webpack_modules__ = ({
-5(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/app.controller.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppController: () => (AppController)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _social_service__rspack_import_1 = __webpack_require__(6);
-/* import */ var _nestjs_platform_express__rspack_import_2 = __webpack_require__(23);
+/* import */ var _social_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
+/* import */ var _nestjs_platform_express__rspack_import_2 = __webpack_require__("@nestjs/platform-express");
 /* import */ var _nestjs_platform_express__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_platform_express__rspack_import_2);
-/* import */ var _chat_service__rspack_import_3 = __webpack_require__(19);
-/* import */ var _user_tag_decorator__rspack_import_4 = __webpack_require__(24);
-/* import */ var _dto_collectives_dto__rspack_import_5 = __webpack_require__(25);
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+/* import */ var _user_tag_decorator__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/user-tag.decorator.ts");
+/* import */ var _dto_collectives_dto__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/dto/collectives.dto.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -58,7 +58,6 @@ class AppController {
     me(tag) {
         return this.chat.getMe(tag);
     }
-    // ---- users ----
     users(tag) {
         return this.chat.getUsers(tag);
     }
@@ -68,11 +67,9 @@ class AppController {
     updateUser(p, tag, body) {
         return this.chat.updateUser(p.id, tag, body);
     }
-    // ---- presence ----
     presence(tag, body) {
         return this.chat.setPresence(tag, body.status);
     }
-    // ---- guilds / collectives ----
     collectives(tag) {
         return this.chat.getCollectives(tag);
     }
@@ -100,7 +97,6 @@ class AppController {
     joinInvite(p, tag) {
         return this.chat.joinByInvite(p.code, tag);
     }
-    // ---- channels / rooms ----
     members(p, tag) {
         return this.chat.getRoomMembers(p.id, tag);
     }
@@ -136,14 +132,6 @@ class AppController {
             }
         });
     }
-    // ---- voice ----
-    joinVoice(p, tag) {
-        return this.chat.joinVoice(p.id, tag);
-    }
-    leaveVoice(p, tag) {
-        return this.chat.leaveVoice(p.id, tag);
-    }
-    // ---- DMs ----
     dms(tag) {
         return this.chat.getDirectMessages(tag);
     }
@@ -156,7 +144,6 @@ class AppController {
     deleteDm(tag, p) {
         return this.chat.deleteDm(tag, p.partnerId);
     }
-    // ---- friend requests ----
     friendRequests(tag) {
         return this.social.getFriendRequests(tag);
     }
@@ -172,11 +159,9 @@ class AppController {
     declineFriendRequest(p, tag) {
         return this.social.declineFriendRequest(tag, p.id);
     }
-    // ---- friends ----
     removeFriend(p, tag) {
         return this.social.removeFriend(tag, p.userId);
     }
-    // ---- blocks ----
     blocked(tag) {
         return this.social.getBlocked(tag);
     }
@@ -186,7 +171,6 @@ class AppController {
     unblock(p, tag) {
         return this.social.unblockUser(tag, p.userId);
     }
-    // ---- collective: update + member management ----
     updateCollective(p, tag, body) {
         return this.social.updateCollective(tag, p.id, body.name);
     }
@@ -478,28 +462,6 @@ _ts_decorate([
     _ts_metadata("design:returntype", Promise)
 ], AppController.prototype, "file", null);
 _ts_decorate([
-    (0,_nestjs_common__rspack_import_0.Post)('channels/:id/join-voice'),
-    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)()),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
-    _ts_metadata("design:type", Function),
-    _ts_metadata("design:paramtypes", [
-        typeof _dto_collectives_dto__rspack_import_5.IdParam === "undefined" ? Object : _dto_collectives_dto__rspack_import_5.IdParam,
-        String
-    ]),
-    _ts_metadata("design:returntype", void 0)
-], AppController.prototype, "joinVoice", null);
-_ts_decorate([
-    (0,_nestjs_common__rspack_import_0.Post)('channels/:id/leave-voice'),
-    _ts_param(0, (0,_nestjs_common__rspack_import_0.Param)()),
-    _ts_param(1, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
-    _ts_metadata("design:type", Function),
-    _ts_metadata("design:paramtypes", [
-        typeof _dto_collectives_dto__rspack_import_5.IdParam === "undefined" ? Object : _dto_collectives_dto__rspack_import_5.IdParam,
-        String
-    ]),
-    _ts_metadata("design:returntype", void 0)
-], AppController.prototype, "leaveVoice", null);
-_ts_decorate([
     (0,_nestjs_common__rspack_import_0.Get)('dms'),
     _ts_param(0, (0,_user_tag_decorator__rspack_import_4.UserTag)()),
     _ts_metadata("design:type", Function),
@@ -715,23 +677,23 @@ AppController = _ts_decorate([
 
 
 },
-4(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/app.module.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppModule: () => (AppModule)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _app_controller__rspack_import_2 = __webpack_require__(5);
-/* import */ var _chat_service__rspack_import_3 = __webpack_require__(19);
-/* import */ var _kafka_service__rspack_import_4 = __webpack_require__(14);
-/* import */ var _prisma_service__rspack_import_5 = __webpack_require__(7);
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__(16);
-/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__(28);
-/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__(17);
-/* import */ var _social_service__rspack_import_9 = __webpack_require__(6);
+/* import */ var _app_controller__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/app.controller.ts");
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+/* import */ var _kafka_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _prisma_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/request-logging.interceptor.ts");
+/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
+/* import */ var _social_service__rspack_import_9 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -780,15 +742,15 @@ AppModule = _ts_decorate([
 
 
 },
-16(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/auth-check.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserCheckService: () => (UserCheckService),
   parseId: () => (parseId)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_service__rspack_import_1 = __webpack_require__(7);
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -856,23 +818,23 @@ UserCheckService = _ts_decorate([
 
 
 },
-19(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/chat.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   ChatService: () => (ChatService)
 });
-/* import */ var crypto__rspack_import_0 = __webpack_require__(20);
+/* import */ var crypto__rspack_import_0 = __webpack_require__("crypto");
 /* import */ var crypto__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_0);
-/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_1);
-/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__(21);
+/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__("node:fs/promises");
 /* import */ var node_fs_promises__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(node_fs_promises__rspack_import_2);
-/* import */ var node_path__rspack_import_3 = __webpack_require__(22);
+/* import */ var node_path__rspack_import_3 = __webpack_require__("node:path");
 /* import */ var node_path__rspack_import_3_default = /*#__PURE__*/__webpack_require__.n(node_path__rspack_import_3);
-/* import */ var _prisma_service__rspack_import_4 = __webpack_require__(7);
-/* import */ var _kafka_service__rspack_import_5 = __webpack_require__(14);
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__(16);
-/* import */ var _presence_reader_service__rspack_import_7 = __webpack_require__(17);
+/* import */ var _prisma_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _kafka_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _presence_reader_service__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -930,8 +892,7 @@ function shortAgo(d) {
 }
 const TOPICS = {
     messages: 'messages',
-    presence: 'presence',
-    voice: 'voice_state'
+    presence: 'presence'
 };
 const s = (v)=>v == null ? undefined : String(v);
 /** BigInt-safe shaping of a Message row for the wire. Never include userTagId. */ const shapeMessage = (m)=>({
@@ -1226,7 +1187,6 @@ class ChatService {
         const name = data.name?.trim() ?? '';
         const topic = data.topic?.trim() ?? '';
         if (!name || name.length > 32 || topic.length > 120) throw new _nestjs_common__rspack_import_1.BadRequestException('Room name or topic is invalid');
-        if (data.type === 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Voice rooms are coming soon');
         const count = await this.prisma.channel.count({
             where: {
                 guildId: gid
@@ -2031,8 +1991,6 @@ class ChatService {
                 roleTitle: m.user.roleTitle,
                 currentActivity: m.user.currentActivity,
                 status: statuses.get(String(m.userId)) ?? 'offline',
-                inVoice: m.voiceChannelId != null,
-                voiceChannelId: s(m.voiceChannelId),
                 muted: m.muted
             }));
     }
@@ -2414,72 +2372,6 @@ class ChatService {
             ok: true
         };
     }
-    // ---------- voice signaling passthrough events ----------
-    async joinVoice(channelId, userTagId) {
-        const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel = await this.prisma.channel.findUnique({
-            where: {
-                channelId: cid
-            }
-        });
-        if (!channel || channel.type !== 'VOICE') throw new _nestjs_common__rspack_import_1.BadRequestException('Not a voice channel');
-        await this.assertMember(channel.guildId, uid);
-        await this.prisma.member.update({
-            where: {
-                guildId_userId: {
-                    guildId: channel.guildId,
-                    userId: uid
-                }
-            },
-            data: {
-                voiceChannelId: cid
-            }
-        });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
-            user_id: String(uid),
-            channel_id: String(cid),
-            guild_id: String(channel.guildId),
-            action: 'join',
-            self_mute: false,
-            self_deaf: false
-        });
-        return {
-            ok: true,
-            sfu: process.env.SFU_URL ?? 'wss://sfu.local.example/stream'
-        };
-    }
-    async leaveVoice(channelId, userTagId) {
-        const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(channelId, 'channelId');
-        const channel = await this.prisma.channel.findUnique({
-            where: {
-                channelId: cid
-            }
-        });
-        if (!channel) throw new _nestjs_common__rspack_import_1.NotFoundException('Channel not found');
-        await this.prisma.member.updateMany({
-            where: {
-                guildId: channel.guildId,
-                userId: uid,
-                voiceChannelId: cid
-            },
-            data: {
-                voiceChannelId: null
-            }
-        });
-        void this.kafka.publish(TOPICS.voice, `guild:${channel.guildId}`, {
-            user_id: String(uid),
-            channel_id: String(cid),
-            guild_id: String(channel.guildId),
-            action: 'leave',
-            self_mute: false,
-            self_deaf: false
-        });
-        return {
-            ok: true
-        };
-    }
     gatewayUrl() {
         return {
             url: process.env.GATEWAY_PUBLIC_URL ?? 'ws://localhost:3001/gateway'
@@ -2531,7 +2423,7 @@ ChatService = _ts_decorate([
 
 
 },
-25(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/dto/collectives.dto.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   CodeParam: () => (CodeParam),
@@ -2551,9 +2443,9 @@ __webpack_require__.d(__webpack_exports__, {
   UpdateUserDto: () => (UpdateUserDto),
   UserIdParam: () => (UserIdParam)
 });
-/* import */ var class_validator__rspack_import_0 = __webpack_require__(26);
+/* import */ var class_validator__rspack_import_0 = __webpack_require__("class-validator");
 /* import */ var class_validator__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(class_validator__rspack_import_0);
-/* import */ var class_transformer__rspack_import_1 = __webpack_require__(27);
+/* import */ var class_transformer__rspack_import_1 = __webpack_require__("class-transformer");
 /* import */ var class_transformer__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(class_transformer__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2586,7 +2478,6 @@ function _ts_metadata(metadataKey, metadataValue) {
 }
 
 
-// ---------- params ----------  
 class IdParam {
     constructor(){
         _define_property(this, "id", void 0);
@@ -2655,7 +2546,6 @@ _ts_decorate([
     }),
     _ts_metadata("design:type", String)
 ], CodeParam.prototype, "code", void 0);
-// ---------- collectives ----------  
 class CreateCollectiveDto {
     constructor(){
         _define_property(this, "name", void 0);
@@ -2709,8 +2599,7 @@ _ts_decorate([
     (0,class_validator__rspack_import_0.IsOptional)(),
     (0,class_validator__rspack_import_0.IsString)(),
     (0,class_validator__rspack_import_0.IsIn)([
-        'TEXT',
-        'VOICE'
+        'TEXT'
     ]),
     _ts_metadata("design:type", String)
 ], CreateRoomDto.prototype, "type", void 0);
@@ -2721,10 +2610,9 @@ _ts_decorate([
     (0,class_validator__rspack_import_0.Max)(100000),
     _ts_metadata("design:type", Number)
 ], CreateRoomDto.prototype, "capacity", void 0);
-// ---------- users ----------  
 class UpdateUserDto {
     constructor(){
-        _define_property(this, "name", void 0); // service maps it to `username`  
+        _define_property(this, "name", void 0);
         _define_property(this, "roleTitle", void 0);
         _define_property(this, "currentActivity", void 0);
         _define_property(this, "avatarUrl", void 0);
@@ -2768,11 +2656,9 @@ _ts_decorate([
     ]),
     _ts_metadata("design:type", String)
 ], PresenceDto.prototype, "status", void 0);
-// ---------- messages ----------  
 class CreateMessageDto {
     constructor(){
         _define_property(this, "content", void 0);
-        // optional: a message can be files-only  
         _define_property(this, "replyToId", void 0);
     }
 }
@@ -2832,7 +2718,6 @@ _ts_decorate([
     }),
     _ts_metadata("design:type", String)
 ], SendDmDto.prototype, "content", void 0);
-// ---------- friends ----------  
 class FriendRequestDto {
     constructor(){
         _define_property(this, "userId", void 0);
@@ -2845,7 +2730,6 @@ _ts_decorate([
     }),
     _ts_metadata("design:type", String)
 ], FriendRequestDto.prototype, "userId", void 0);
-// ---------- query ----------  
 class MessagesQueryDto {
     constructor(){
         _define_property(this, "limit", void 0);
@@ -2871,14 +2755,14 @@ _ts_decorate([
 
 
 },
-14(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/kafka.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   KafkaService: () => (KafkaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var kafkajs__rspack_import_1 = __webpack_require__(15);
+/* import */ var kafkajs__rspack_import_1 = __webpack_require__("kafkajs");
 /* import */ var kafkajs__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(kafkajs__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2906,11 +2790,7 @@ function _ts_decorate(decorators, target, key, desc) {
 }
 
 
-/**
- * Stateless API tier only ever PRODUCES (spec: REST writes -> Kafka ->
- * Gateways consume and fan out). If Kafka is down the app keeps serving
- * HTTP and degrades to no real-time pushes.
- */ const sleep = (ms)=>new Promise((r)=>setTimeout(r, ms));
+const sleep = (ms)=>new Promise((r)=>setTimeout(r, ms));
 class KafkaService {
     async onModuleInit() {
         for(let i = 1;; i++){
@@ -2919,7 +2799,7 @@ class KafkaService {
                 this.log.log('producer connected');
                 return;
             } catch (e) {
-                if (i >= 20) throw e; // crash -> docker restart  
+                if (i >= 20) throw e;
                 this.log.warn(`Kafka connect retry ${i}/20: ${e.message}`);
                 await sleep(2000);
             }
@@ -2977,14 +2857,14 @@ KafkaService = _ts_decorate([
 
 
 },
-31(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/multer-exception.filter.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   MulterExceptionFilter: () => (MulterExceptionFilter)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var multer__rspack_import_1 = __webpack_require__(32);
+/* import */ var multer__rspack_import_1 = __webpack_require__("multer");
 /* import */ var multer__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(multer__rspack_import_1);
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -3017,14 +2897,14 @@ MulterExceptionFilter = _ts_decorate([
 
 
 },
-17(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/presence-reader.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PresenceReader: () => (PresenceReader)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var ioredis__rspack_import_1 = __webpack_require__(18);
+/* import */ var ioredis__rspack_import_1 = __webpack_require__("ioredis");
 /* import */ var ioredis__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(ioredis__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -3101,14 +2981,14 @@ PresenceReader = _ts_decorate([
 
 
 },
-30(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/prisma-exception.filter.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PrismaExceptionFilter: () => (PrismaExceptionFilter)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _generated_prisma_client__rspack_import_1 = __webpack_require__(9);
+/* import */ var _generated_prisma_client__rspack_import_1 = __webpack_require__("./generated/prisma/client.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -3195,16 +3075,16 @@ PrismaExceptionFilter = _ts_decorate([
 
 
 },
-7(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/prisma.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PrismaService: () => (PrismaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__(8);
+/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__("@prisma/adapter-pg");
 /* import */ var _prisma_adapter_pg__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_prisma_adapter_pg__rspack_import_1);
-/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__(9);
+/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__("./generated/prisma/client.ts");
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -3225,7 +3105,6 @@ function _ts_metadata(metadataKey, metadataValue) {
 }
 
 
-// apps/chatsystem/src -> repo root = 4 levels up
 
 class PrismaService extends _generated_prisma_client__rspack_import_2.PrismaClient {
     onModuleInit() {
@@ -3250,16 +3129,16 @@ PrismaService = _ts_decorate([
 
 
 },
-28(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/request-logging.interceptor.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   RequestLoggingInterceptor: () => (RequestLoggingInterceptor)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__(29);
+/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__("rxjs/operators");
 /* import */ var rxjs_operators__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(rxjs_operators__rspack_import_1);
-/* import */ var crypto__rspack_import_2 = __webpack_require__(20);
+/* import */ var crypto__rspack_import_2 = __webpack_require__("crypto");
 /* import */ var crypto__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_2);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -3293,7 +3172,6 @@ class RequestLoggingInterceptor {
         const contextType = context.getType();
         const id = crypto__rspack_import_2.randomUUID().slice(0, 8);
         const startedAt = Date.now();
-        // Handle HTTP (REST API) Requests
         if (contextType === 'http') {
             const request = context.switchToHttp().getRequest();
             const response = context.switchToHttp().getResponse();
@@ -3346,18 +3224,18 @@ RequestLoggingInterceptor = _ts_decorate([
 
 
 },
-6(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/social.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   SocialService: () => (SocialService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_service__rspack_import_1 = __webpack_require__(7);
-/* import */ var _kafka_service__rspack_import_2 = __webpack_require__(14);
-/* import */ var _auth_check_service__rspack_import_3 = __webpack_require__(16);
-/* import */ var _presence_reader_service__rspack_import_4 = __webpack_require__(17);
-/* import */ var _chat_service__rspack_import_5 = __webpack_require__(19);
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _kafka_service__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
+/* import */ var _auth_check_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
+/* import */ var _presence_reader_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
+/* import */ var _chat_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -3387,10 +3265,6 @@ function _ts_metadata(metadataKey, metadataValue) {
         return Reflect.metadata(metadataKey, metadataValue);
     }
 }
-// social.service.ts
-// Friend requests, blocks, collective rename and member management.
-// Uses your real models (User.userId, Guild, Member, Friendship both ways) and your Kafka 'membership' topic.
-// Needs the FriendRequest and Block models (see social.schema-additions.prisma).
 
 
 
@@ -3400,10 +3274,9 @@ function _ts_metadata(metadataKey, metadataValue) {
 const OK = {
     ok: true
 };
-const MAX_MEMBERS = 20; // same limit as ChatService
+const MAX_MEMBERS = 20;
 const s = (v)=>v == null ? undefined : String(v);
 class SocialService {
-    // ---------- helpers ----------
     async uid(tag) {
         return (await this.userCheck.requireUser(tag)).userId;
     }
@@ -3420,7 +3293,6 @@ class SocialService {
         if (!user) throw new _nestjs_common__rspack_import_0.NotFoundException('User not found');
         return userId;
     }
-    // the shape of the roster / contacts users, so the frontend can reuse its components
     async publicUsers(ids) {
         const users = await this.prisma.user.findMany({
             where: {
@@ -3482,8 +3354,6 @@ class SocialService {
             }
         });
     }
-    // same 'membership' event as ChatService.publishMembership: the gateway sends MEMBERSHIP_UPDATE to these users
-    // and the frontend's resync() then fetches requests, blocks, contacts and collectives again
     async notify(userIds) {
         const ids = [
             ...new Set(userIds)
@@ -3864,7 +3734,7 @@ class SocialService {
                     }
                 }
             }),
-            // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)  
+            // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)
             this.prisma.guildBan.upsert({
                 where: {
                     guildId_userId: {
@@ -3883,7 +3753,7 @@ class SocialService {
                 }
             })
         ]);
-        // the removed user is told too: their client fetches the collectives again and drops this one  
+        // the removed user is told too: their client fetches the collectives again and drops this one
         await this.notify([
             other,
             ...await this.memberIds(guild.guildId)
@@ -3986,21 +3856,13 @@ SocialService = _ts_decorate([
 
 
 },
-24(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./apps/chatsystem/src/user-tag.decorator.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserTag: () => (UserTag)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-// import { createParamDecorator, ExecutionContext, Logger} from '@nestjs/common';
-// export const UserTag = createParamDecorator((_data: unknown, ctx: ExecutionContext): string => {
-//   const logger = new Logger();
-//   const request = ctx.switchToHttp().getRequest();
-//   const raw = request.headers['x-user-tag'];
-//   logger.log(`this is the request sender ${raw}`);
-//   return Array.isArray(raw) ? raw[0] : raw ?? '';
-// });
 
 const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data, ctx)=>{
     const request = ctx.switchToHttp().getRequest();
@@ -4014,7 +3876,7 @@ const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data,
 
 
 },
-9(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/client.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   $Enums: () => (/* reexport module object */ _enums__rspack_import_2),
@@ -4023,9 +3885,9 @@ __webpack_require__.d(__webpack_exports__, {
   Prisma: () => (/* reexport module object */ _internal_prismaNamespace__rspack_import_1),
   PrismaClient: () => (PrismaClient)
 });
-/* import */ var _internal_class__rspack_import_0 = __webpack_require__(10);
-/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__(12);
-/* import */ var _enums__rspack_import_2 = __webpack_require__(13);
+/* import */ var _internal_class__rspack_import_0 = __webpack_require__("./generated/prisma/internal/class.ts");
+/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__("./generated/prisma/internal/prismaNamespace.ts");
+/* import */ var _enums__rspack_import_2 = __webpack_require__("./generated/prisma/enums.ts");
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
 /*
@@ -4056,7 +3918,7 @@ __webpack_require__.d(__webpack_exports__, {
 
 
 },
-13(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/enums.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   ChannelType: () => (ChannelType),
@@ -4082,12 +3944,12 @@ const FriendRequestStatus = {
 
 
 },
-10(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/internal/class.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   getPrismaClientClass: () => (getPrismaClientClass)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(11);
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -4120,14 +3982,14 @@ config.parameterizationSchema = {
     graph: "ngmcAfABGAkAAPYDACAKAADMAwAgEQAA9wMAIBkAAPUDACAbAAD4AwAgHAAA-AMAIB0AAMsDACAeAAD5AwAgIQAA-gMAICIAAPoDACAlAAD7AwAgJgAA-wMAICcAAPwDACAoAAD8AwAgoQIAAPIDADCiAgAAZAAQowIAAPIDADClAgQAAAAB7gIBAAAAAe8CAQAAAAHwAgEA8wMAIfECAQDzAwAh8gIBAPMDACHzAgEA8wMAIQEAAAABACAOAwAA_wMAIAkAAPYDACATAACfBAAgFAAAoQQAIBYAAPkDACAYAAD8AwAgoQIAAKAEADCiAgAAAwAQowIAAKAEADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhBwMAAPsHACAJAAD0BwAgEwAAgQgAIBQAAIIIACAWAAD3BwAgGAAA-gcAIOsCAACiBAAgDgMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAAAAAcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhAwAAAAMAIAEAAAQAMAIAAAUAIBAEAACHBAAgBQAAmQQAIAYAAJ8EACAKAADMAwAgoQIAAJ0EADCiAgAABwAQowIAAJ0EADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhBwQAAPwHACAFAAD_BwAgBgAAgQgAIAoAAIUFACDkAgAAogQAIOUCAACiBAAg6AIAAKIEACAQBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAAAAAbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhAwAAAAcAIAEAAAgAMAIAAAkAIAEAAAAHACADAAAABwAgAQAACAAwAgAACQAgEwcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQwHAAD_BwAgDAAA_gcAIA0AAPsHACAOAAD9BwAgDwAAhQUAIBEAAPUHACASAACACAAgpAIAAKIEACDQAgAAogQAINMCAACiBAAg1AIAAKIEACDVAgAAogQAIBMHAACZBAAgDAAAmgQAIA0AAP8DACAOAACbBAAgDwAAzAMAIBEAAPcDACASAACcBAAgoQIAAJcEADCiAgAADQAQowIAAJcEADCkAgQAjwQAIbECQADKAwAhyQIEAAAAAdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQMAAAANACABAAAOADACAAAPACABAAAABwAgCQkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIQEAAAASACAIBwAAlgQAIAgAAP8DACChAgAAlQQAMKICAAAUABCjAgAAlQQAMKQCBADJAwAhpQIEAMkDACGmAgQAjwQAIQMHAAD-BwAgCAAA-wcAIKYCAACiBAAgCQcAAJYEACAIAAD_AwAgoQIAAJUEADCiAgAAFAAQowIAAJUEADCkAgQAyQMAIaUCBADJAwAhpgIEAI8EACH4AgAAlAQAIAMAAAAUACABAAAVADACAAAWACADAAAADQAgAQAADgAwAgAADwAgAQAAABQAIAEAAAANACABAAAADQAgAwAAAA0AIAEAAA4AMAIAAA8AIAoIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAMkDACHPAgEA9AMAIQIIAAD7BwAgEAAA_QcAIAsIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAAAAAc8CAQD0AwAh9wIAAJIEACADAAAAHQAgAQAAHgAwAgAAHwAgChAAAJEEACChAgAAkAQAMKICAAAhABCjAgAAkAQAMMgCBADJAwAhyQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQEQAAD9BwAgChAAAJEEACChAgAAkAQAMKICAAAhABCjAgAAkAQAMMgCBAAAAAHJAgQAyQMAIcoCAQD0AwAhywICAIoEACHMAgEA9AMAIc0CAQD0AwAhAwAAACEAIAEAACIAMAIAACMAIAEAAAANACABAAAAHQAgAQAAACEAIAEAAAAHACABAAAADQAgDAQAAIcEACAIAAD_AwAgoQIAAIwEADCiAgAAKgAQowIAAIwEADClAgQAyQMAIbcCBADJAwAh3wIBAPMDACHgAgAAjQQAIOECIACOBAAh4gJAAMoDACHjAgQAjwQAIQQEAAD8BwAgCAAA-wcAIN8CAACiBAAg4wIAAKIEACANBAAAhwQAIAgAAP8DACChAgAAjAQAMKICAAAqABCjAgAAjAQAMKUCBADJAwAhtwIEAMkDACHfAgEA8wMAIeACAACNBAAg4QIgAI4EACHiAkAAygMAIeMCBACPBAAh9gIAAIsEACADAAAAKgAgAQAAKwAwAgAALAAgCQQAAIcEACChAgAAiQQAMKICAAAuABCjAgAAiQQAMLcCBADJAwAhygIBAPQDACHcAgQAyQMAId0CBADJAwAh3gICAIoEACEBBAAA_AcAIAkEAACHBAAgoQIAAIkEADCiAgAALgAQowIAAIkEADC3AgQAyQMAIcoCAQD0AwAh3AIEAAAAAd0CBADJAwAh3gICAIoEACEDAAAALgAgAQAALwAwAgAAMAAgDAQAAIcEACAVAAD_AwAgoQIAAIgEADCiAgAAMgAQowIAAIgEADCxAkAAygMAIbYCBADJAwAhtwIEAMkDACG4AgEA9AMAIbkCBADJAwAhugJAAIIEACG7AkAAggQAIQQEAAD8BwAgFQAA-wcAILoCAACiBAAguwIAAKIEACAMBAAAhwQAIBUAAP8DACChAgAAiAQAMKICAAAyABCjAgAAiAQAMLECQADKAwAhtgIEAAAAAbcCBADJAwAhuAIBAAAAAbkCBADJAwAhugJAAIIEACG7AkAAggQAIQMAAAAyACABAAAzADACAAA0ACALBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhBAQAAPwHACAIAAD7BwAgFwAA-wcAIOoCAACiBAAgDAQAAIcEACAIAAD_AwAgFwAA_wMAIKECAACGBAAwogIAADYAEKMCAACGBAAwpQIEAMkDACGxAkAAygMAIbcCBADJAwAh6QIEAMkDACHqAgEA8wMAIfYCAACFBAAgAwAAADYAIAEAADcAMAIAADgAIAEAAAAHACABAAAAKgAgAQAAAC4AIAEAAAAyACABAAAANgAgAwAAACoAIAEAACsAMAIAACwAIAMAAAANACABAAAOADACAAAPACADAAAAHQAgAQAAHgAwAgAAHwAgCAgAAP8DACAaAAD_AwAgoQIAAIQEADCiAgAAQgAQowIAAIQEADClAgQAyQMAIbECQADKAwAhxwIEAMkDACECCAAA-wcAIBoAAPsHACAJCAAA_wMAIBoAAP8DACChAgAAhAQAMKICAABCABCjAgAAhAQAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIfUCAACDBAAgAwAAAEIAIAEAAEMAMAIAAEQAIAMAAABCACABAABDADACAABEACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAADIAIAEAADMAMAIAADQAIAsfAAD_AwAgIAAA_wMAIKECAACABAAwogIAAEkAEKMCAACABAAwsQJAAMoDACHBAgQAyQMAIcICBADJAwAhwwIEAMkDACHFAgAAgQTFAiLGAkAAggQAIQMfAAD7BwAgIAAA-wcAIMYCAACiBAAgCx8AAP8DACAgAAD_AwAgoQIAAIAEADCiAgAASQAQowIAAIAEADCxAkAAygMAIcECBAAAAAHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACEDAAAASQAgAQAASgAwAgAASwAgAwAAAEkAIAEAAEoAMAIAAEsAIAgjAAD_AwAgJAAA_wMAIKECAAD-AwAwogIAAE4AEKMCAAD-AwAwsQJAAMoDACG_AgQAyQMAIcACBADJAwAhAiMAAPsHACAkAAD7BwAgCSMAAP8DACAkAAD_AwAgoQIAAP4DADCiAgAATgAQowIAAP4DADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACH0AgAA_QMAIAMAAABOACABAABPADACAABQACADAAAATgAgAQAATwAwAgAAUAAgAwAAADYAIAEAADcAMAIAADgAIAMAAAA2ACABAAA3ADACAAA4ACABAAAAAwAgAQAAACoAIAEAAAANACABAAAAHQAgAQAAAEIAIAEAAABCACABAAAAFAAgAQAAADIAIAEAAABJACABAAAASQAgAQAAAE4AIAEAAABOACABAAAANgAgAQAAADYAIAEAAAABACAYCQAA9gMAIAoAAMwDACARAAD3AwAgGQAA9QMAIBsAAPgDACAcAAD4AwAgHQAAywMAIB4AAPkDACAhAAD6AwAgIgAA-gMAICUAAPsDACAmAAD7AwAgJwAA_AMAICgAAPwDACChAgAA8gMAMKICAABkABCjAgAA8gMAMKUCBADJAwAh7gIBAPMDACHvAgEA9AMAIfACAQDzAwAh8QIBAPMDACHyAgEA8wMAIfMCAQDzAwAhEwkAAPQHACAKAACFBQAgEQAA9QcAIBkAAPMHACAbAAD2BwAgHAAA9gcAIB0AAIQFACAeAAD3BwAgIQAA-AcAICIAAPgHACAlAAD5BwAgJgAA-QcAICcAAPoHACAoAAD6BwAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAMAAABkACABAABlADACAAABACADAAAAZAAgAQAAZQAwAgAAAQAgAwAAAGQAIAEAAGUAMAIAAAEAIBUJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgHgAA7AcAICEAAO0HACAiAADuBwAgJQAA7wcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAEBLgAAaQAgB6UCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAEBLgAAawAwAS4AAGsAMBUJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhAgAAAAEAIC4AAG4AIAelAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQIAAABkACAuAABwACACAAAAZAAgLgAAcAAgAwAAAAEAIDUAAGkAIDYAAG4AIAEAAAABACABAAAAZAAgCgsAAMgGACA7AADJBgAgPAAAzAYAID0AAMsGACA-AADKBgAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAqhAgAA8QMAMKICAAB3ABCjAgAA8QMAMKUCBAC5AwAh7gIBAOMDACHvAgEAzgMAIfACAQDjAwAh8QIBAOMDACHyAgEA4wMAIfMCAQDjAwAhAwAAAGQAIAEAAHYAMDoAAHcAIAMAAABkACABAABlADACAAABACABAAAABQAgAQAAAAUAIAMAAAADACABAAAEADACAAAFACADAAAAAwAgAQAABAAwAgAABQAgAwAAAAMAIAEAAAQAMAIAAAUAIAsDAADCBgAgCQAAxAYAIBMAAMMGACAUAADFBgAgFgAAxgYAIBgAAMcGACC3AgQAAAABygIBAAAAAesCAQAAAAHsAgQAAAAB7QICAAAAAQEuAAB_ACAFtwIEAAAAAcoCAQAAAAHrAgEAAAAB7AIEAAAAAe0CAgAAAAEBLgAAgQEAMAEuAACBAQAwCwMAAIMGACAJAACFBgAgEwAAhAYAIBQAAIYGACAWAACHBgAgGAAAiAYAILcCBACpBAAhygIBAMAEACHrAgEAygUAIewCBACpBAAh7QICANMEACECAAAABQAgLgAAhAEAIAW3AgQAqQQAIcoCAQDABAAh6wIBAMoFACHsAgQAqQQAIe0CAgDTBAAhAgAAAAMAIC4AAIYBACACAAAAAwAgLgAAhgEAIAMAAAAFACA1AAB_ACA2AACEAQAgAQAAAAUAIAEAAAADACAGCwAA_gUAIDsAAP8FACA8AACCBgAgPQAAgQYAID4AAIAGACDrAgAAogQAIAihAgAA8AMAMKICAACNAQAQowIAAPADADC3AgQAuQMAIcoCAQDOAwAh6wIBAOMDACHsAgQAuQMAIe0CAgDbAwAhAwAAAAMAIAEAAIwBADA6AACNAQAgAwAAAAMAIAEAAAQAMAIAAAUAIAEAAAA4ACABAAAAOAAgAwAAADYAIAEAADcAMAIAADgAIAMAAAA2ACABAAA3ADACAAA4ACADAAAANgAgAQAANwAwAgAAOAAgCAQAAPsFACAIAAD8BQAgFwAA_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AgAgNgAAvAIAIAEAAABEACABAAAAQgAgBQsAAKIFACA7AACjBQAgPAAApgUAID0AAKUFACA-AACkBQAgBqECAADZAwAwogIAAMUCABCjAgAA2QMAMKUCBAC5AwAhsQJAAMQDACHHAgQAuQMAIQMAAABCACABAADEAgAwOgAAxQIAIAMAAABCACABAABDADACAABEACABAAAASwAgAQAAAEsAIAMAAABJACABAABKADACAABLACADAAAASQAgAQAASgAwAgAASwAgAwAAAEkAIAEAAEoAMAIAAEsAIAgfAACgBQAgIAAAoQUAILECQAAAAAHBAgQAAAABwgIEAAAAAcMCBAAAAAHFAgAAAMUCAsYCQAAAAAEBLgAAzQIAIAaxAkAAAAABwQIEAAAAAcICBAAAAAHDAgQAAAABxQIAAADFAgLGAkAAAAABAS4AAM8CADABLgAAzwIAMAgfAACeBQAgIAAAnwUAILECQACzBAAhwQIEAKkEACHCAgQAqQQAIcMCBACpBAAhxQIAAJ0FxQIixgJAAMEEACECAAAASwAgLgAA0gIAIAaxAkAAswQAIcECBACpBAAhwgIEAKkEACHDAgQAqQQAIcUCAACdBcUCIsYCQADBBAAhAgAAAEkAIC4AANQCACACAAAASQAgLgAA1AIAIAMAAABLACA1AADNAgAgNgAA0gIAIAEAAABLACABAAAASQAgBgsAAJgFACA7AACZBQAgPAAAnAUAID0AAJsFACA-AACaBQAgxgIAAKIEACAJoQIAANUDADCiAgAA2wIAEKMCAADVAwAwsQJAAMQDACHBAgQAuQMAIcICBAC5AwAhwwIEALkDACHFAgAA1gPFAiLGAkAAzwMAIQMAAABJACABAADaAgAwOgAA2wIAIAMAAABJACABAABKADACAABLACABAAAAUAAgAQAAAFAAIAMAAABOACABAABPADACAABQACADAAAATgAgAQAATwAwAgAAUAAgAwAAAE4AIAEAAE8AMAIAAFAAIAUjAACWBQAgJAAAlwUAILECQAAAAAG_AgQAAAABwAIEAAAAAQEuAADjAgAgA7ECQAAAAAG_AgQAAAABwAIEAAAAAQEuAADlAgAwAS4AAOUCADAFIwAAlAUAICQAAJUFACCxAkAAswQAIb8CBACpBAAhwAIEAKkEACECAAAAUAAgLgAA6AIAIAOxAkAAswQAIb8CBACpBAAhwAIEAKkEACECAAAATgAgLgAA6gIAIAIAAABOACAuAADqAgAgAwAAAFAAIDUAAOMCACA2AADoAgAgAQAAAFAAIAEAAABOACAFCwAAjwUAIDsAAJAFACA8AACTBQAgPQAAkgUAID4AAJEFACAGoQIAANQDADCiAgAA8QIAEKMCAADUAwAwsQJAAMQDACG_AgQAuQMAIcACBAC5AwAhAwAAAE4AIAEAAPACADA6AADxAgAgAwAAAE4AIAEAAE8AMAIAAFAAIAEAAAA0ACABAAAANAAgAwAAADIAIAEAADMAMAIAADQAIAMAAAAyACABAAAzADACAAA0ACADAAAAMgAgAQAAMwAwAgAANAAgCQQAAI0FACAVAACOBQAgsQJAAAAAAbYCBAAAAAG3AgQAAAABuAIBAAAAAbkCBAAAAAG6AkAAAAABuwJAAAAAAQEuAAD5AgAgB7ECQAAAAAG2AgQAAAABtwIEAAAAAbgCAQAAAAG5AgQAAAABugJAAAAAAbsCQAAAAAEBLgAA-wIAMAEuAAD7AgAwCQQAAIsFACAVAACMBQAgsQJAALMEACG2AgQAqQQAIbcCBACpBAAhuAIBAMAEACG5AgQAqQQAIboCQADBBAAhuwJAAMEEACECAAAANAAgLgAA_gIAIAexAkAAswQAIbYCBACpBAAhtwIEAKkEACG4AgEAwAQAIbkCBACpBAAhugJAAMEEACG7AkAAwQQAIQIAAAAyACAuAACAAwAgAgAAADIAIC4AAIADACADAAAANAAgNQAA-QIAIDYAAP4CACABAAAANAAgAQAAADIAIAcLAACGBQAgOwAAhwUAIDwAAIoFACA9AACJBQAgPgAAiAUAILoCAACiBAAguwIAAKIEACAKoQIAAM0DADCiAgAAhwMAEKMCAADNAwAwsQJAAMQDACG2AgQAuQMAIbcCBAC5AwAhuAIBAM4DACG5AgQAuQMAIboCQADPAwAhuwJAAM8DACEDAAAAMgAgAQAAhgMAMDoAAIcDACADAAAAMgAgAQAAMwAwAgAANAAgCgkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAAAABrwIEAMkDACGwAgQAyQMAIbECQADKAwAhsgIAAMcDACABAAAAigMAIAEAAACKAwAgAgkAAIQFACAKAACFBQAgAwAAABIAIAEAAI0DADACAACKAwAgAwAAABIAIAEAAI0DADACAACKAwAgAwAAABIAIAEAAI0DADACAACKAwAgBgkAAIIFACAKAACDBQAgpAIEAAAAAa8CBAAAAAGwAgQAAAABsQJAAAAAAQEuAACRAwAgBKQCBAAAAAGvAgQAAAABsAIEAAAAAbECQAAAAAEBLgAAkwMAMAEuAACTAwAwBgkAALQEACAKAAC1BAAgpAIEAKkEACGvAgQAqQQAIbACBACpBAAhsQJAALMEACECAAAAigMAIC4AAJYDACAEpAIEAKkEACGvAgQAqQQAIbACBACpBAAhsQJAALMEACECAAAAEgAgLgAAmAMAIAIAAAASACAuAACYAwAgAwAAAIoDACA1AACRAwAgNgAAlgMAIAEAAACKAwAgAQAAABIAIAULAACuBAAgOwAArwQAIDwAALIEACA9AACxBAAgPgAAsAQAIAehAgAAwwMAMKICAACfAwAQowIAAMMDADCkAgQAuQMAIa8CBAC5AwAhsAIEALkDACGxAkAAxAMAIQMAAAASACABAACeAwAwOgAAnwMAIAMAAAASACABAACNAwAwAgAAigMAIAEAAAAWACABAAAAFgAgAwAAABQAIAEAABUAMAIAABYAIAMAAAAUACABAAAVADACAAAWACADAAAAFAAgAQAAFQAwAgAAFgAgBQcAAKwEACAIAACtBAAgpAIEAAAAAaUCBAAAAAGmAgQAAAABAS4AAKcDACADpAIEAAAAAaUCBAAAAAGmAgQAAAABAS4AAKkDADABLgAAqQMAMAUHAACqBAAgCAAAqwQAIKQCBACpBAAhpQIEAKkEACGmAgQAqAQAIQIAAAAWACAuAACsAwAgA6QCBACpBAAhpQIEAKkEACGmAgQAqAQAIQIAAAAUACAuAACuAwAgAgAAABQAIC4AAK4DACADAAAAFgAgNQAApwMAIDYAAKwDACABAAAAFgAgAQAAABQAIAYLAACjBAAgOwAApAQAIDwAAKcEACA9AACmBAAgPgAApQQAIKYCAACiBAAgBqECAAC4AwAwogIAALUDABCjAgAAuAMAMKQCBAC5AwAhpQIEALkDACGmAgQAugMAIQMAAAAUACABAAC0AwAwOgAAtQMAIAMAAAAUACABAAAVADACAAAWACAGoQIAALgDADCiAgAAtQMAEKMCAAC4AwAwpAIEALkDACGlAgQAuQMAIaYCBAC6AwAhDQsAAMADACA7AADBAwAgPAAAwgMAID0AAMIDACA-AADCAwAgpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC_AwAhDQsAALwDACA7AAC9AwAgPAAAvgMAID0AAL4DACA-AAC-AwAgpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC7AwAhDQsAALwDACA7AAC9AwAgPAAAvgMAID0AAL4DACA-AAC-AwAgpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC7AwAhCKcCAgAAAAGoAgIAAAAFqQICAAAABaoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAvAMAIQinAggAAAABqAIIAAAABakCCAAAAAWqAggAAAABqwIIAAAAAawCCAAAAAGtAggAAAABrgIIAL0DACEIpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC-AwAhDQsAAMADACA7AADBAwAgPAAAwgMAID0AAMIDACA-AADCAwAgpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC_AwAhCKcCAgAAAAGoAgIAAAAEqQICAAAABKoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAwAMAIQinAggAAAABqAIIAAAABKkCCAAAAASqAggAAAABqwIIAAAAAawCCAAAAAGtAggAAAABrgIIAMEDACEIpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBADCAwAhB6ECAADDAwAwogIAAJ8DABCjAgAAwwMAMKQCBAC5AwAhrwIEALkDACGwAgQAuQMAIbECQADEAwAhCwsAAMADACA9AADGAwAgPgAAxgMAIKcCQAAAAAGoAkAAAAAEqQJAAAAABKoCQAAAAAGrAkAAAAABrAJAAAAAAa0CQAAAAAGuAkAAxQMAIQsLAADAAwAgPQAAxgMAID4AAMYDACCnAkAAAAABqAJAAAAABKkCQAAAAASqAkAAAAABqwJAAAAAAawCQAAAAAGtAkAAAAABrgJAAMUDACEIpwJAAAAAAagCQAAAAASpAkAAAAAEqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADGAwAhAq8CBAAAAAGwAgQAAAABCQkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIQinAgQAAAABqAIEAAAABKkCBAAAAASqAgQAAAABqwIEAAAAAawCBAAAAAGtAgQAAAABrgIEAMIDACEIpwJAAAAAAagCQAAAAASpAkAAAAAEqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADGAwAhA7MCAAAUACC0AgAAFAAgtQIAABQAIAOzAgAADQAgtAIAAA0AILUCAAANACAKoQIAAM0DADCiAgAAhwMAEKMCAADNAwAwsQJAAMQDACG2AgQAuQMAIbcCBAC5AwAhuAIBAM4DACG5AgQAuQMAIboCQADPAwAhuwJAAM8DACEOCwAAwAMAID0AANMDACA-AADTAwAgpwIBAAAAAagCAQAAAASpAgEAAAAEqgIBAAAAAasCAQAAAAGsAgEAAAABrQIBAAAAAa4CAQDSAwAhvAIBAAAAAb0CAQAAAAG-AgEAAAABCwsAALwDACA9AADRAwAgPgAA0QMAIKcCQAAAAAGoAkAAAAAFqQJAAAAABaoCQAAAAAGrAkAAAAABrAJAAAAAAa0CQAAAAAGuAkAA0AMAIQsLAAC8AwAgPQAA0QMAID4AANEDACCnAkAAAAABqAJAAAAABakCQAAAAAWqAkAAAAABqwJAAAAAAawCQAAAAAGtAkAAAAABrgJAANADACEIpwJAAAAAAagCQAAAAAWpAkAAAAAFqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADRAwAhDgsAAMADACA9AADTAwAgPgAA0wMAIKcCAQAAAAGoAgEAAAAEqQIBAAAABKoCAQAAAAGrAgEAAAABrAIBAAAAAa0CAQAAAAGuAgEA0gMAIbwCAQAAAAG9AgEAAAABvgIBAAAAAQunAgEAAAABqAIBAAAABKkCAQAAAASqAgEAAAABqwIBAAAAAawCAQAAAAGtAgEAAAABrgIBANMDACG8AgEAAAABvQIBAAAAAb4CAQAAAAEGoQIAANQDADCiAgAA8QIAEKMCAADUAwAwsQJAAMQDACG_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-AMAIB0AAMsDACAeAAD5AwAgIQAA-gMAICIAAPoDACAlAAD7AwAgJgAA-wMAICcAAPwDACAoAAD8AwAgoQIAAPIDADCiAgAAZAAQowIAAPIDADClAgQAyQMAIe4CAQDzAwAh7wIBAPQDACHwAgEA8wMAIfECAQDzAwAh8gIBAPMDACHzAgEA8wMAIQunAgEAAAABqAIBAAAABakCAQAAAAWqAgEAAAABqwIBAAAAAawCAQAAAAGtAgEAAAABrgIBAOoDACG8AgEAAAABvQIBAAAAAb4CAQAAAAELpwIBAAAAAagCAQAAAASpAgEAAAAEqgIBAAAAAasCAQAAAAGsAgEAAAABrQIBAAAAAa4CAQDTAwAhvAIBAAAAAb0CAQAAAAG-AgEAAAABA7MCAAADACC0AgAAAwAgtQIAAAMAIAOzAgAAKgAgtAIAACoAILUCAAAqACADswIAAB0AILQCAAAdACC1AgAAHQAgA7MCAABCACC0AgAAQgAgtQIAAEIAIAOzAgAAMgAgtAIAADIAILUCAAAyACADswIAAEkAILQCAABJACC1AgAASQAgA7MCAABOACC0AgAATgAgtQIAAE4AIAOzAgAANgAgtAIAADYAILUCAAA2ACACvwIEAAAAAcACBAAAAAEIIwAA_wMAICQAAP8DACChAgAA_gMAMKICAABOABCjAgAA_gMAMLECQADKAwAhvwIEAMkDACHAAgQAyQMAIRoJAAD2AwAgCgAAzAMAIBEAAPcDACAZAAD1AwAgGwAA-AMAIBwAAPgDACAdAADLAwAgHgAA-QMAICEAAPoDACAiAAD6AwAgJQAA-wMAICYAAPsDACAnAAD8AwAgKAAA_AMAIKECAADyAwAwogIAAGQAEKMCAADyAwAwpQIEAMkDACHuAgEA8wMAIe8CAQD0AwAh8AIBAPMDACHxAgEA8wMAIfICAQDzAwAh8wIBAPMDACH5AgAAZAAg-gIAAGQAIAsfAAD_AwAgIAAA_wMAIKECAACABAAwogIAAEkAEKMCAACABAAwsQJAAMoDACHBAgQAyQMAIcICBADJAwAhwwIEAMkDACHFAgAAgQTFAiLGAkAAggQAIQSnAgAAAMUCAqgCAAAAxQIIqQIAAADFAgiuAgAA2APFAiIIpwJAAAAAAagCQAAAAAWpAkAAAAAFqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADRAwAhAqUCBAAAAAHHAgQAAAABCAgAAP8DACAaAAD_AwAgoQIAAIQEADCiAgAAQgAQowIAAIQEADClAgQAyQMAIbECQADKAwAhxwIEAMkDACECpQIEAAAAAbcCBAAAAAELBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhEAMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAMkDACHKAgEA9AMAIesCAQDzAwAh7AIEAMkDACHtAgIAigQAIfkCAAADACD6AgAAAwAgDAQAAIcEACAVAAD_AwAgoQIAAIgEADCiAgAAMgAQowIAAIgEADCxAkAAygMAIbYCBADJAwAhtwIEAMkDACG4AgEA9AMAIbkCBADJAwAhugJAAIIEACG7AkAAggQAIQkEAACHBAAgoQIAAIkEADCiAgAALgAQowIAAIkEADC3AgQAyQMAIcoCAQD0AwAh3AIEAMkDACHdAgQAyQMAId4CAgCKBAAhCKcCAgAAAAGoAgIAAAAEqQICAAAABKoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAwAMAIQKlAgQAAAABtwIEAAAAAQwEAACHBAAgCAAA_wMAIKECAACMBAAwogIAACoAEKMCAACMBAAwpQIEAMkDACG3AgQAyQMAId8CAQDzAwAh4AIAAI0EACDhAiAAjgQAIeICQADKAwAh4wIEAI8EACEMpwKAAAAAAaoCgAAAAAGrAoAAAAABrAKAAAAAAa0CgAAAAAGuAoAAAAAB1gIBAAAAAdcCAQAAAAHYAgEAAAAB2QKAAAAAAdoCgAAAAAHbAoAAAAABAqcCIAAAAAGuAiAA5wMAIQinAgQAAAABqAIEAAAABakCBAAAAAWqAgQAAAABqwIEAAAAAawCBAAAAAGtAgQAAAABrgIEAL4DACEKEAAAkQQAIKECAACQBAAwogIAACEAEKMCAACQBAAwyAIEAMkDACHJAgQAyQMAIcoCAQD0AwAhywICAIoEACHMAgEA9AMAIc0CAQD0AwAhFQcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIfkCAAANACD6AgAADQAgA6UCBAAAAAHJAgQAAAABzwIBAAAAAQoIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAMkDACHPAgEA9AMAIQKkAgQAAAABpQIEAAAAAQgHAACWBAAgCAAA_wMAIKECAACVBAAwogIAABQAEKMCAACVBAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAhCwkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIfkCAAASACD6AgAAEgAgEwcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQynAoAAAAABqgKAAAAAAasCgAAAAAGsAoAAAAABrQKAAAAAAa4CgAAAAAHWAgEAAAAB1wIBAAAAAdgCAQAAAAHZAoAAAAAB2gKAAAAAAdsCgAAAAAESBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAMkDACG3AgQAyQMAIcoCAQD0AwAhzAIAAJ4E6AIi3gICAIoEACHkAgEA8wMAIeUCAQDzAwAh5gICAIoEACHoAgQAjwQAIfkCAAAHACD6AgAABwAgCwkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIfkCAAASACD6AgAAEgAgFQcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIfkCAAANACD6AgAADQAgA7MCAAAhACC0AgAAIQAgtQIAACEAIBAEAACHBAAgBQAAmQQAIAYAAJ8EACAKAADMAwAgoQIAAJ0EADCiAgAABwAQowIAAJ0EADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhBKcCAAAA6AICqAIAAADoAgipAgAAAOgCCK4CAADuA-gCIgOzAgAABwAgtAIAAAcAILUCAAAHACAOAwAA_wMAIAkAAPYDACATAACfBAAgFAAAoQQAIBYAAPkDACAYAAD8AwAgoQIAAKAEADCiAgAAAwAQowIAAKAEADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhA7MCAAAuACC0AgAALgAgtQIAAC4AIAAAAAAAAAX-AgQAAAABhAMEAAAAAYUDBAAAAAGGAwQAAAABhwMEAAAAAQX-AgQAAAABhAMEAAAAAYUDBAAAAAGGAwQAAAABhwMEAAAAAQU1AACXCQAgNgAAnQkAIPsCAACYCQAg_AIAAJwJACCBAwAAigMAIAU1AACVCQAgNgAAmgkAIPsCAACWCQAg_AIAAJkJACCBAwAAAQAgAzUAAJcJACD7AgAAmAkAIIEDAACKAwAgAzUAAJUJACD7AgAAlgkAIIEDAAABACAAAAAAAAH-AkAAAAABCzUAAPYEADA2AAD7BAAw-wIAAPcEADD8AgAA-AQAMP0CAAD5BAAg_gIAAPoEADD_AgAA-gQAMIADAAD6BAAwgQMAAPoEADCCAwAA_AQAMIMDAAD9BAAwCzUAALYEADA2AAC7BAAw-wIAALcEADD8AgAAuAQAMP0CAAC5BAAg_gIAALoEADD_AgAAugQAMIADAAC6BAAwgQMAALoEADCCAwAAvAQAMIMDAAC9BAAwDgcAAO4EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAgAAAA8AIDUAAPQEACADAAAADwAgNQAA9AQAIDYAAMIEACABLgAAlAkAMBMHAACZBAAgDAAAmgQAIA0AAP8DACAOAACbBAAgDwAAzAMAIBEAAPcDACASAACcBAAgoQIAAJcEADCiAgAADQAQowIAAJcEADCkAgQAjwQAIbECQADKAwAhyQIEAAAAAdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQIAAAAPACAuAADCBAAgAgAAAL4EACAuAAC_BAAgDKECAAC9BAAwogIAAL4EABCjAgAAvQQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQyhAgAAvQQAMKICAAC-BAAQowIAAL0EADCkAgQAjwQAIbECQADKAwAhyQIEAMkDACHQAgQAjwQAIdECBADJAwAh0gIBAPQDACHTAgAAmAQAINQCBACPBAAh1QJAAIIEACEIpAIEAKgEACGxAkAAswQAIckCBACpBAAh0QIEAKkEACHSAgEAwAQAIdMCgAAAAAHUAgQAqAQAIdUCQADBBAAhAf4CAQAAAAEB_gJAAAAAAQ4HAADDBAAgDQAAxAQAIA4AAMUEACAPAADGBAAgEQAAxwQAIBIAAMgEACCkAgQAqAQAIbECQACzBAAhyQIEAKkEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEHNQAA_ggAIDYAAJIJACD7AgAA_wgAIPwCAACRCQAg_wIAAAcAIIADAAAHACCBAwAACQAgBTUAAPoIACA2AACPCQAg-wIAAPsIACD8AgAAjgkAIIEDAAABACAHNQAA-AgAIDYAAIwJACD7AgAA-QgAIPwCAACLCQAg_wIAAA0AIIADAAANACCBAwAADwAgCzUAAOQEADA2AADoBAAw-wIAAOUEADD8AgAA5gQAMP0CAADnBAAg_gIAALoEADD_AgAAugQAMIADAAC6BAAwgQMAALoEADCCAwAA6QQAMIMDAAC9BAAwCzUAANYEADA2AADbBAAw-wIAANcEADD8AgAA2AQAMP0CAADZBAAg_gIAANoEADD_AgAA2gQAMIADAADaBAAwgQMAANoEADCCAwAA3AQAMIMDAADdBAAwCzUAAMkEADA2AADOBAAw-wIAAMoEADD8AgAAywQAMP0CAADMBAAg_gIAAM0EADD_AgAAzQQAMIADAADNBAAwgQMAAM0EADCCAwAAzwQAMIMDAADQBAAwBcgCBAAAAAHKAgEAAAABywICAAAAAcwCAQAAAAHNAgEAAAABAgAAACMAIDUAANUEACADAAAAIwAgNQAA1QQAIDYAANQEACABLgAAigkAMAoQAACRBAAgoQIAAJAEADCiAgAAIQAQowIAAJAEADDIAgQAAAAByQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQIAAAAjACAuAADUBAAgAgAAANEEACAuAADSBAAgCaECAADQBAAwogIAANEEABCjAgAA0AQAMMgCBADJAwAhyQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQmhAgAA0AQAMKICAADRBAAQowIAANAEADDIAgQAyQMAIckCBADJAwAhygIBAPQDACHLAgIAigQAIcwCAQD0AwAhzQIBAPQDACEFyAIEAKkEACHKAgEAwAQAIcsCAgDTBAAhzAIBAMAEACHNAgEAwAQAIQX-AgIAAAABhAMCAAAAAYUDAgAAAAGGAwIAAAABhwMCAAAAAQXIAgQAqQQAIcoCAQDABAAhywICANMEACHMAgEAwAQAIc0CAQDABAAhBcgCBAAAAAHKAgEAAAABywICAAAAAcwCAQAAAAHNAgEAAAABBQgAAOMEACClAgQAAAABsQJAAAAAAc4CBAAAAAHPAgEAAAABAgAAAB8AIDUAAOIEACADAAAAHwAgNQAA4gQAIDYAAOAEACABLgAAiQkAMAsIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAAAAAc8CAQD0AwAh9wIAAJIEACACAAAAHwAgLgAA4AQAIAIAAADeBAAgLgAA3wQAIAihAgAA3QQAMKICAADeBAAQowIAAN0EADClAgQAyQMAIbECQADKAwAhyQIEAMkDACHOAgQAyQMAIc8CAQD0AwAhCKECAADdBAAwogIAAN4EABCjAgAA3QQAMKUCBADJAwAhsQJAAMoDACHJAgQAyQMAIc4CBADJAwAhzwIBAPQDACEEpQIEAKkEACGxAkAAswQAIc4CBACpBAAhzwIBAMAEACEFCAAA4QQAIKUCBACpBAAhsQJAALMEACHOAgQAqQQAIc8CAQDABAAhBTUAAIQJACA2AACHCQAg-wIAAIUJACD8AgAAhgkAIIEDAAABACAFCAAA4wQAIKUCBAAAAAGxAkAAAAABzgIEAAAAAc8CAQAAAAEDNQAAhAkAIPsCAACFCQAggQMAAAEAIA4HAADuBAAgDAAA7wQAIA0AAPAEACAPAADxBAAgEQAA8gQAIBIAAPMEACCkAgQAAAABsQJAAAAAAckCBAAAAAHQAgQAAAAB0QIEAAAAAdICAQAAAAHTAoAAAAAB1QJAAAAAAQIAAAAPACA1AADtBAAgAwAAAA8AIDUAAO0EACA2AADrBAAgAS4AAIMJADACAAAADwAgLgAA6wQAIAIAAAC-BAAgLgAA6gQAIAikAgQAqAQAIbECQACzBAAhyQIEAKkEACHQAgQAqAQAIdECBACpBAAh0gIBAMAEACHTAoAAAAAB1QJAAMEEACEOBwAAwwQAIAwAAOwEACANAADEBAAgDwAAxgQAIBEAAMcEACASAADIBAAgpAIEAKgEACGxAkAAswQAIckCBACpBAAh0AIEAKgEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdUCQADBBAAhBzUAAPwIACA2AACBCQAg-wIAAP0IACD8AgAAgAkAIP8CAAASACCAAwAAEgAggQMAAIoDACAOBwAA7gQAIAwAAO8EACANAADwBAAgDwAA8QQAIBEAAPIEACASAADzBAAgpAIEAAAAAbECQAAAAAHJAgQAAAAB0AIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdUCQAAAAAEDNQAA_ggAIPsCAAD_CAAggQMAAAkAIAM1AAD8CAAg-wIAAP0IACCBAwAAigMAIAM1AAD6CAAg-wIAAPsIACCBAwAAAQAgBDUAAOQEADD7AgAA5QQAMP0CAADnBAAggQMAALoEADAENQAA1gQAMPsCAADXBAAw_QIAANkEACCBAwAA2gQAMAQ1AADJBAAw-wIAAMoEADD9AgAAzAQAIIEDAADNBAAwDgcAAO4EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAzUAAPgIACD7AgAA-QgAIIEDAAAPACADCAAArQQAIKUCBAAAAAGmAgQAAAABAgAAABYAIDUAAIEFACADAAAAFgAgNQAAgQUAIDYAAIAFACABLgAA9wgAMAkHAACWBAAgCAAA_wMAIKECAACVBAAwogIAABQAEKMCAACVBAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAh-AIAAJQEACACAAAAFgAgLgAAgAUAIAIAAAD-BAAgLgAA_wQAIAahAgAA_QQAMKICAAD-BAAQowIAAP0EADCkAgQAyQMAIaUCBADJAwAhpgIEAI8EACEGoQIAAP0EADCiAgAA_gQAEKMCAAD9BAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAhAqUCBACpBAAhpgIEAKgEACEDCAAAqwQAIKUCBACpBAAhpgIEAKgEACEDCAAArQQAIKUCBAAAAAGmAgQAAAABBDUAAPYEADD7AgAA9wQAMP0CAAD5BAAggQMAAPoEADAENQAAtgQAMPsCAAC3BAAw_QIAALkEACCBAwAAugQAMAAAAAAAAAAFNQAA7wgAIDYAAPUIACD7AgAA8AgAIPwCAAD0CAAggQMAAAUAIAU1AADtCAAgNgAA8ggAIPsCAADuCAAg_AIAAPEIACCBAwAAAQAgAzUAAO8IACD7AgAA8AgAIIEDAAAFACADNQAA7QgAIPsCAADuCAAggQMAAAEAIAAAAAAABTUAAOUIACA2AADrCAAg-wIAAOYIACD8AgAA6ggAIIEDAAABACAFNQAA4wgAIDYAAOgIACD7AgAA5AgAIPwCAADnCAAggQMAAAEAIAM1AADlCAAg-wIAAOYIACCBAwAAAQAgAzUAAOMIACD7AgAA5AgAIIEDAAABACAAAAAAAAH-AgAAAMUCAgU1AADbCAAgNgAA4QgAIPsCAADcCAAg_AIAAOAIACCBAwAAAQAgBTUAANkIACA2AADeCAAg-wIAANoIACD8AgAA3QgAIIEDAAABACADNQAA2wgAIPsCAADcCAAggQMAAAEAIAM1AADZCAAg-wIAANoIACCBAwAAAQAgAAAAAAAFNQAA0QgAIDYAANcIACD7AgAA0ggAIPwCAADWCAAggQMAAAEAIAU1AADPCAAgNgAA1AgAIPsCAADQCAAg_AIAANMIACCBAwAAAQAgAzUAANEIACD7AgAA0ggAIIEDAAABACADNQAAzwgAIPsCAADQCAAggQMAAAEAIAAAAAAABTUAAMoIACA2AADNCAAg-wIAAMsIACD8AgAAzAgAIIEDAAAPACADNQAAyggAIPsCAADLCAAggQMAAA8AIAAAAAAABTUAAMUIACA2AADICAAg-wIAAMYIACD8AgAAxwgAIIEDAAAPACADNQAAxQgAIPsCAADGCAAggQMAAA8AIAAAAAAAAAAAAAAFNQAAwAgAIDYAAMMIACD7AgAAwQgAIPwCAADCCAAggQMAAAUAIAM1AADACAAg-wIAAMEIACCBAwAABQAgAAAAAAAB_gIBAAAAAQH-AiAAAAABBTUAALgIACA2AAC-CAAg-wIAALkIACD8AgAAvQgAIIEDAAAFACAFNQAAtggAIDYAALsIACD7AgAAtwgAIPwCAAC6CAAggQMAAAEAIAM1AAC4CAAg-wIAALkIACCBAwAABQAgAzUAALYIACD7AgAAtwgAIIEDAAABACAAAAAAAAH-AgAAAOgCAgU1AACsCAAgNgAAtAgAIPsCAACtCAAg_AIAALMIACCBAwAABQAgBzUAAKoIACA2AACxCAAg-wIAAKsIACD8AgAAsAgAIP8CAAAHACCAAwAABwAggQMAAAkAIAs1AADjBQAwNgAA6AUAMPsCAADkBQAw_AIAAOUFADD9AgAA5gUAIP4CAADnBQAw_wIAAOcFADCAAwAA5wUAMIEDAADnBQAwggMAAOkFADCDAwAA6gUAMAs1AADaBQAwNgAA3gUAMPsCAADbBQAw_AIAANwFADD9AgAA3QUAIP4CAAC6BAAw_wIAALoEADCAAwAAugQAMIEDAAC6BAAwggMAAN8FADCDAwAAvQQAMA4MAADvBAAgDQAA8AQAIA4AAPUEACAPAADxBAAgEQAA8gQAIBIAAPMEACCxAkAAAAAByQIEAAAAAdACBAAAAAHRAgQAAAAB0gIBAAAAAdMCgAAAAAHUAgQAAAAB1QJAAAAAAQIAAAAPACA1AADiBQAgAwAAAA8AIDUAAOIFACA2AADhBQAgAS4AAK8IADACAAAADwAgLgAA4QUAIAIAAAC-BAAgLgAA4AUAIAixAkAAswQAIckCBACpBAAh0AIEAKgEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEODAAA7AQAIA0AAMQEACAOAADFBAAgDwAAxgQAIBEAAMcEACASAADIBAAgsQJAALMEACHJAgQAqQQAIdACBACoBAAh0QIEAKkEACHSAgEAwAQAIdMCgAAAAAHUAgQAqAQAIdUCQADBBAAhDgwAAO8EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAILECQAAAAAHJAgQAAAAB0AIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABCwQAAO8FACAGAADwBQAgCgAA8QUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAQIAAAAJACA1AADuBQAgAwAAAAkAIDUAAO4FACA2AADtBQAgAS4AAK4IADAQBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAAAAAbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhAgAAAAkAIC4AAO0FACACAAAA6wUAIC4AAOwFACAMoQIAAOoFADCiAgAA6wUAEKMCAADqBQAwpAIEAMkDACG3AgQAyQMAIcoCAQD0AwAhzAIAAJ4E6AIi3gICAIoEACHkAgEA8wMAIeUCAQDzAwAh5gICAIoEACHoAgQAjwQAIQyhAgAA6gUAMKICAADrBQAQowIAAOoFADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhCKQCBACpBAAhtwIEAKkEACHKAgEAwAQAIcwCAADVBegCIt4CAgDTBAAh5AIBAMoFACHlAgEAygUAIeYCAgDTBAAhCwQAANYFACAGAADYBQAgCgAA2QUAIKQCBACpBAAhtwIEAKkEACHKAgEAwAQAIcwCAADVBegCIt4CAgDTBAAh5AIBAMoFACHlAgEAygUAIeYCAgDTBAAhCwQAAO8FACAGAADwBQAgCgAA8QUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAQM1AACsCAAg-wIAAK0IACCBAwAABQAgBDUAAOMFADD7AgAA5AUAMP0CAADmBQAggQMAAOcFADAENQAA2gUAMPsCAADbBQAw_QIAAN0FACCBAwAAugQAMAM1AACqCAAg-wIAAKsIACCBAwAACQAgAAAAAAAFNQAAnwgAIDYAAKgIACD7AgAAoAgAIPwCAACnCAAggQMAAAUAIAU1AACdCAAgNgAApQgAIPsCAACeCAAg_AIAAKQIACCBAwAAAQAgBTUAAJsIACA2AACiCAAg-wIAAJwIACD8AgAAoQgAIIEDAAABACADNQAAnwgAIPsCAACgCAAggQMAAAUAIAM1AACdCAAg-wIAAJ4IACCBAwAAAQAgAzUAAJsIACD7AgAAnAgAIIEDAAABACAAAAAAAAU1AACRCAAgNgAAmQgAIPsCAACSCAAg_AIAAJgIACCBAwAAAQAgCzUAALkGADA2AAC9BgAw-wIAALoGADD8AgAAuwYAMP0CAAC8BgAg_gIAAOcFADD_AgAA5wUAMIADAADnBQAwgQMAAOcFADCCAwAAvgYAMIMDAADqBQAwCzUAAK0GADA2AACyBgAw-wIAAK4GADD8AgAArwYAMP0CAACwBgAg_gIAALEGADD_AgAAsQYAMIADAACxBgAwgQMAALEGADCCAwAAswYAMIMDAAC0BgAwCzUAAKEGADA2AACmBgAw-wIAAKIGADD8AgAAowYAMP0CAACkBgAg_gIAAKUGADD_AgAApQYAMIADAAClBgAwgQMAAKUGADCCAwAApwYAMIMDAACoBgAwCzUAAJUGADA2AACaBgAw-wIAAJYGADD8AgAAlwYAMP0CAACYBgAg_gIAAJkGADD_AgAAmQYAMIADAACZBgAwgQMAAJkGADCCAwAAmwYAMIMDAACcBgAwCzUAAIkGADA2AACOBgAw-wIAAIoGADD8AgAAiwYAMP0CAACMBgAg_gIAAI0GADD_AgAAjQYAMIADAACNBgAwgQMAAI0GADCCAwAAjwYAMIMDAACQBgAwBggAAPwFACAXAAD9BQAgpQIEAAAAAbECQAAAAAHpAgQAAAAB6gIBAAAAAQIAAAA4ACA1AACUBgAgAwAAADgAIDUAAJQGACA2AACTBgAgAS4AAJcIADAMBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAh9gIAAIUEACACAAAAOAAgLgAAkwYAIAIAAACRBgAgLgAAkgYAIAihAgAAkAYAMKICAACRBgAQowIAAJAGADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhCKECAACQBgAwogIAAJEGABCjAgAAkAYAMKUCBADJAwAhsQJAAMoDACG3AgQAyQMAIekCBADJAwAh6gIBAPMDACEEpQIEAKkEACGxAkAAswQAIekCBACpBAAh6gIBAMoFACEGCAAA-QUAIBcAAPoFACClAgQAqQQAIbECQACzBAAh6QIEAKkEACHqAgEAygUAIQYIAAD8BQAgFwAA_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_QIAALwGACCBAwAA5wUAMAQ1AACtBgAw-wIAAK4GADD9AgAAsAYAIIEDAACxBgAwBDUAAKEGADD7AgAAogYAMP0CAACkBgAggQMAAKUGADAENQAAlQYAMPsCAACWBgAw_QIAAJgGACCBAwAAmQYAMAQ1AACJBgAw-wIAAIoGADD9AgAAjAYAIIEDAACNBgAwAAAAAAALNQAA2QcAMDYAAN4HADD7AgAA2gcAMPwCAADbBwAw_QIAANwHACD-AgAA3QcAMP8CAADdBwAwgAMAAN0HADCBAwAA3QcAMIIDAADfBwAwgwMAAOAHADALNQAA0AcAMDYAANQHADD7AgAA0QcAMPwCAADSBwAw_QIAANMHACD-AgAAsQYAMP8CAACxBgAwgAMAALEGADCBAwAAsQYAMIIDAADVBwAwgwMAALQGADALNQAAxwcAMDYAAMsHADD7AgAAyAcAMPwCAADJBwAw_QIAAMoHACD-AgAAugQAMP8CAAC6BAAwgAMAALoEADCBAwAAugQAMIIDAADMBwAwgwMAAL0EADALNQAAvgcAMDYAAMIHADD7AgAAvwcAMPwCAADABwAw_QIAAMEHACD-AgAA2gQAMP8CAADaBAAwgAMAANoEADCBAwAA2gQAMIIDAADDBwAwgwMAAN0EADALNQAAtQcAMDYAALkHADD7AgAAtgcAMPwCAAC3BwAw_QIAALgHACD-AgAArQcAMP8CAACtBwAwgAMAAK0HADCBAwAArQcAMIIDAAC6BwAwgwMAALAHADALNQAAqQcAMDYAAK4HADD7AgAAqgcAMPwCAACrBwAw_QIAAKwHACD-AgAArQcAMP8CAACtBwAwgAMAAK0HADCBAwAArQcAMIIDAACvBwAwgwMAALAHADALNQAAoAcAMDYAAKQHADD7AgAAoQcAMPwCAACiBwAw_QIAAKMHACD-AgAA-gQAMP8CAAD6BAAwgAMAAPoEADCBAwAA-gQAMIIDAAClBwAwgwMAAP0EADALNQAAlwcAMDYAAJsHADD7AgAAmAcAMPwCAACZBwAw_QIAAJoHACD-AgAAmQYAMP8CAACZBgAwgAMAAJkGADCBAwAAmQYAMIIDAACcBwAwgwMAAJwGADALNQAAjgcAMDYAAJIHADD7AgAAjwcAMPwCAACQBwAw_QIAAJEHACD-AgAAhgcAMP8CAACGBwAwgAMAAIYHADCBAwAAhgcAMIIDAACTBwAwgwMAAIkHADALNQAAggcAMDYAAIcHADD7AgAAgwcAMPwCAACEBwAw_QIAAIUHACD-AgAAhgcAMP8CAACGBwAwgAMAAIYHADCBAwAAhgcAMIIDAACIBwAwgwMAAIkHADALNQAA-QYAMDYAAP0GADD7AgAA-gYAMPwCAAD7BgAw_QIAAPwGACD-AgAA8QYAMP8CAADxBgAwgAMAAPEGADCBAwAA8QYAMIIDAAD-BgAwgwMAAPQGADALNQAA7QYAMDYAAPIGADD7AgAA7gYAMPwCAADvBgAw_QIAAPAGACD-AgAA8QYAMP8CAADxBgAwgAMAAPEGADCBAwAA8QYAMIIDAADzBgAwgwMAAPQGADALNQAA5AYAMDYAAOgGADD7AgAA5QYAMPwCAADmBgAw_QIAAOcGACD-AgAAjQYAMP8CAACNBgAwgAMAAI0GADCBAwAAjQYAMIIDAADpBgAwgwMAAJAGADALNQAA2wYAMDYAAN8GADD7AgAA3AYAMPwCAADdBgAw_QIAAN4GACD-AgAAjQYAMP8CAACNBgAwgAMAAI0GADCBAwAAjQYAMIIDAADgBgAwgwMAAJAGADAGBAAA-wUAIAgAAPwFACClAgQAAAABsQJAAAAAAbcCBAAAAAHqAgEAAAABAgAAADgAIDUAAOMGACADAAAAOAAgNQAA4wYAIDYAAOIGACABLgAAkAgAMAIAAAA4ACAuAADiBgAgAgAAAJEGACAuAADhBgAgBKUCBACpBAAhsQJAALMEACG3AgQAqQQAIeoCAQDKBQAhBgQAAPgFACAIAAD5BQAgpQIEAKkEACGxAkAAswQAIbcCBACpBAAh6gIBAMoFACEGBAAA-wUAIAgAAPwFACClAgQAAAABsQJAAAAAAbcCBAAAAAHqAgEAAAABBgQAAPsFACAXAAD9BQAgsQJAAAAAAbcCBAAAAAHpAgQAAAAB6gIBAAAAAQIAAAA4ACA1AADsBgAgAwAAADgAIDUAAOwGACA2AADrBgAgAS4AAI8IADACAAAAOAAgLgAA6wYAIAIAAACRBgAgLgAA6gYAIASxAkAAswQAIbcCBACpBAAh6QIEAKkEACHqAgEAygUAIQYEAAD4BQAgFwAA-gUAILECQACzBAAhtwIEAKkEACHpAgQAqQQAIeoCAQDKBQAhBgQAAPsFACAXAAD9BQAgsQJAAAAAAbcCBAAAAAHpAgQAAAAB6gIBAAAAAQMjAACWBQAgsQJAAAAAAb8CBAAAAAECAAAAUAAgNQAA-AYAIAMAAABQACA1AAD4BgAgNgAA9wYAIAEuAACOCAAwCSMAAP8DACAkAAD_AwAgoQIAAP4DADCiAgAATgAQowIAAP4DADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACH0AgAA_QMAIAIAAABQACAuAAD3BgAgAgAAAPUGACAuAAD2BgAgBqECAAD0BgAwogIAAPUGABCjAgAA9AYAMLECQADKAwAhvwIEAMkDACHAAgQAyQMAIQahAgAA9AYAMKICAAD1BgAQowIAAPQGADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACECsQJAALMEACG_AgQAqQQAIQMjAACUBQAgsQJAALMEACG_AgQAqQQAIQMjAACWBQAgsQJAAAAAAb8CBAAAAAEDJAAAlwUAILECQAAAAAHAAgQAAAABAgAAAFAAIDUAAIEHACADAAAAUAAgNQAAgQcAIDYAAIAHACABLgAAjQgAMAIAAABQACAuAACABwAgAgAAAPUGACAuAAD_BgAgArECQACzBAAhwAIEAKkEACEDJAAAlQUAILECQACzBAAhwAIEAKkEACEDJAAAlwUAILECQAAAAAHAAgQAAAABBh8AAKAFACCxAkAAAAABwQIEAAAAAcICBAAAAAHFAgAAAMUCAsYCQAAAAAECAAAASwAgNQAAjQcAIAMAAABLACA1AACNBwAgNgAAjAcAIAEuAACMCAAwCx8AAP8DACAgAAD_AwAgoQIAAIAEADCiAgAASQAQowIAAIAEADCxAkAAygMAIcECBAAAAAHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACECAAAASwAgLgAAjAcAIAIAAACKBwAgLgAAiwcAIAmhAgAAiQcAMKICAACKBwAQowIAAIkHADCxAkAAygMAIcECBADJAwAhwgIEAMkDACHDAgQAyQMAIcUCAACBBMUCIsYCQACCBAAhCaECAACJBwAwogIAAIoHABCjAgAAiQcAMLECQADKAwAhwQIEAMkDACHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACEFsQJAALMEACHBAgQAqQQAIcICBACpBAAhxQIAAJ0FxQIixgJAAMEEACEGHwAAngUAILECQACzBAAhwQIEAKkEACHCAgQAqQQAIcUCAACdBcUCIsYCQADBBAAhBh8AAKAFACCxAkAAAAABwQIEAAAAAcICBAAAAAHFAgAAAMUCAsYCQAAAAAEGIAAAoQUAILECQAAAAAHBAgQAAAABwwIEAAAAAcUCAAAAxQICxgJAAAAAAQIAAABLACA1AACWBwAgAwAAAEsAIDUAAJYHACA2AACVBwAgAS4AAIsIADACAAAASwAgLgAAlQcAIAIAAACKBwAgLgAAlAcAIAWxAkAAswQAIcECBACpBAAhwwIEAKkEACHFAgAAnQXFAiLGAkAAwQQAIQYgAACfBQAgsQJAALMEACHBAgQAqQQAIcMCBACpBAAhxQIAAJ0FxQIixgJAAMEEACEGIAAAoQUAILECQAAAAAHBAgQAAAABwwIEAAAAAcUCAAAAxQICxgJAAAAAAQcEAACNBQAgsQJAAAAAAbYCBAAAAAG3AgQAAAABuAIBAAAAAboCQAAAAAG7AkAAAAABAgAAADQAIDUAAJ8HACADAAAANAAgNQAAnwcAIDYAAJ4HACABLgAAiggAMAIAAAA0ACAuAACeBwAgAgAAAJ0GACAuAACdBwAgBrECQACzBAAhtgIEAKkEACG3AgQAqQQAIbgCAQDABAAhugJAAMEEACG7AkAAwQQAIQcEAACLBQAgsQJAALMEACG2AgQAqQQAIbcCBACpBAAhuAIBAMAEACG6AkAAwQQAIbsCQADBBAAhBwQAAI0FACCxAkAAAAABtgIEAAAAAbcCBAAAAAG4AgEAAAABugJAAAAAAbsCQAAAAAEDBwAArAQAIKQCBAAAAAGmAgQAAAABAgAAABYAIDUAAKgHACADAAAAFgAgNQAAqAcAIDYAAKcHACABLgAAiQgAMAIAAAAWACAuAACnBwAgAgAAAP4EACAuAACmBwAgAqQCBACpBAAhpgIEAKgEACEDBwAAqgQAIKQCBACpBAAhpgIEAKgEACEDBwAArAQAIKQCBAAAAAGmAgQAAAABAwgAAKkFACClAgQAAAABsQJAAAAAAQIAAABEACA1AAC0BwAgAwAAAEQAIDUAALQHACA2AACzBwAgAS4AAIgIADAJCAAA_wMAIBoAAP8DACChAgAAhAQAMKICAABCABCjAgAAhAQAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIfUCAACDBAAgAgAAAEQAIC4AALMHACACAAAAsQcAIC4AALIHACAGoQIAALAHADCiAgAAsQcAEKMCAACwBwAwpQIEAMkDACGxAkAAygMAIccCBADJAwAhBqECAACwBwAwogIAALEHABCjAgAAsAcAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIQKlAgQAqQQAIbECQACzBAAhAwgAAKcFACClAgQAqQQAIbECQACzBAAhAwgAAKkFACClAgQAAAABsQJAAAAAAQMaAACqBQAgsQJAAAAAAccCBAAAAAECAAAARAAgNQAAvQcAIAMAAABEACA1AAC9BwAgNgAAvAcAIAEuAACHCAAwAgAAAEQAIC4AALwHACACAAAAsQcAIC4AALsHACACsQJAALMEACHHAgQAqQQAIQMaAACoBQAgsQJAALMEACHHAgQAqQQAIQMaAACqBQAgsQJAAAAAAccCBAAAAAEFEAAAuAUAILECQAAAAAHJAgQAAAABzgIEAAAAAc8CAQAAAAECAAAAHwAgNQAAxgcAIAMAAAAfACA1AADGBwAgNgAAxQcAIAEuAACGCAAwAgAAAB8AIC4AAMUHACACAAAA3gQAIC4AAMQHACAEsQJAALMEACHJAgQAqQQAIc4CBACpBAAhzwIBAMAEACEFEAAAtwUAILECQACzBAAhyQIEAKkEACHOAgQAqQQAIc8CAQDABAAhBRAAALgFACCxAkAAAAAByQIEAAAAAc4CBAAAAAHPAgEAAAABDgcAAO4EACAMAADvBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdACBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAgAAAA8AIDUAAM8HACADAAAADwAgNQAAzwcAIDYAAM4HACABLgAAhQgAMAIAAAAPACAuAADOBwAgAgAAAL4EACAuAADNBwAgCKQCBACoBAAhsQJAALMEACHJAgQAqQQAIdACBACoBAAh0gIBAMAEACHTAoAAAAAB1AIEAKgEACHVAkAAwQQAIQ4HAADDBAAgDAAA7AQAIA4AAMUEACAPAADGBAAgEQAAxwQAIBIAAMgEACCkAgQAqAQAIbECQACzBAAhyQIEAKkEACHQAgQAqAQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEOBwAA7gQAIAwAAO8EACAOAAD1BAAgDwAA8QQAIBEAAPIEACASAADzBAAgpAIEAAAAAbECQAAAAAHJAgQAAAAB0AIEAAAAAdICAQAAAAHTAoAAAAAB1AIEAAAAAdUCQAAAAAEHBAAAzgUAILcCBAAAAAHfAgEAAAAB4AKAAAAAAeECIAAAAAHiAkAAAAAB4wIEAAAAAQIAAAAsACA1AADYBwAgAwAAACwAIDUAANgHACA2AADXBwAgAS4AAIQIADACAAAALAAgLgAA1wcAIAIAAAC1BgAgLgAA1gcAIAa3AgQAqQQAId8CAQDKBQAh4AKAAAAAAeECIADLBQAh4gJAALMEACHjAgQAqAQAIQcEAADMBQAgtwIEAKkEACHfAgEAygUAIeACgAAAAAHhAiAAywUAIeICQACzBAAh4wIEAKgEACEHBAAAzgUAILcCBAAAAAHfAgEAAAAB4AKAAAAAAeECIAAAAAHiAkAAAAAB4wIEAAAAAQkJAADEBgAgEwAAwwYAIBQAAMUGACAWAADGBgAgGAAAxwYAILcCBAAAAAHKAgEAAAAB6wIBAAAAAe0CAgAAAAECAAAABQAgNQAA5AcAIAMAAAAFACA1AADkBwAgNgAA4wcAIAEuAACDCAAwDgMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAAAAAcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhAgAAAAUAIC4AAOMHACACAAAA4QcAIC4AAOIHACAIoQIAAOAHADCiAgAA4QcAEKMCAADgBwAwtwIEAMkDACHKAgEA9AMAIesCAQDzAwAh7AIEAMkDACHtAgIAigQAIQihAgAA4AcAMKICAADhBwAQowIAAOAHADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhBLcCBACpBAAhygIBAMAEACHrAgEAygUAIe0CAgDTBAAhCQkAAIUGACATAACEBgAgFAAAhgYAIBYAAIcGACAYAACIBgAgtwIEAKkEACHKAgEAwAQAIesCAQDKBQAh7QICANMEACEJCQAAxAYAIBMAAMMGACAUAADFBgAgFgAAxgYAIBgAAMcGACC3AgQAAAABygIBAAAAAesCAQAAAAHtAgIAAAABBDUAANkHADD7AgAA2gcAMP0CAADcBwAggQMAAN0HADAENQAA0AcAMPsCAADRBwAw_QIAANMHACCBAwAAsQYAMAQ1AADHBwAw-wIAAMgHADD9AgAAygcAIIEDAAC6BAAwBDUAAL4HADD7AgAAvwcAMP0CAADBBwAggQMAANoEADAENQAAtQcAMPsCAAC2BwAw_QIAALgHACCBAwAArQcAMAQ1AACpBwAw-wIAAKoHADD9AgAArAcAIIEDAACtBwAwBDUAAKAHADD7AgAAoQcAMP0CAACjBwAggQMAAPoEADAENQAAlwcAMPsCAACYBwAw_QIAAJoHACCBAwAAmQYAMAQ1AACOBwAw-wIAAI8HADD9AgAAkQcAIIEDAACGBwAwBDUAAIIHADD7AgAAgwcAMP0CAACFBwAggQMAAIYHADAENQAA-QYAMPsCAAD6BgAw_QIAAPwGACCBAwAA8QYAMAQ1AADtBgAw-wIAAO4GADD9AgAA8AYAIIEDAADxBgAwBDUAAOQGADD7AgAA5QYAMP0CAADnBgAggQMAAI0GADAENQAA2wYAMPsCAADcBgAw_QIAAN4GACCBAwAAjQYAMAAAAAAAAAAAEwkAAPQHACAKAACFBQAgEQAA9QcAIBkAAPMHACAbAAD2BwAgHAAA9gcAIB0AAIQFACAeAAD3BwAgIQAA-AcAICIAAPgHACAlAAD5BwAgJgAA-QcAICcAAPoHACAoAAD6BwAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAcDAAD7BwAgCQAA9AcAIBMAAIEIACAUAACCCAAgFgAA9wcAIBgAAPoHACDrAgAAogQAIAwHAAD_BwAgDAAA_gcAIA0AAPsHACAOAAD9BwAgDwAAhQUAIBEAAPUHACASAACACAAgpAIAAKIEACDQAgAAogQAINMCAACiBAAg1AIAAKIEACDVAgAAogQAIAIJAACEBQAgCgAAhQUAIAcEAAD8BwAgBQAA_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gAgGwAA0QYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEDAAAAZAAgNQAA0QgAIDYAANgIACAWAAAAZAAgCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIC4AANgIACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIRQJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAA5gcAIAoAAOcHACARAADoBwAgGQAA5QcAIBsAAOkHACAcAADqBwAgHQAA6wcAIB4AAOwHACAhAADtBwAgJQAA7wcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAECAAAAAQAgNQAA2QgAIBQJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgHgAA7AcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AADbCAAgAwAAAGQAIDUAANkIACA2AADfCAAgFgAAAGQAIAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACAuAADfCAAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBsAANEGACAcAADSBgAgHQAA0wYAIB4AANQGACAhAADVBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhAwAAAGQAIDUAANsIACA2AADiCAAgFgAAAGQAIAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIgAA1gYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACAuAADiCAAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBsAANEGACAcAADSBgAgHQAA0wYAIB4AANQGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAOYHACAKAADnBwAgEQAA6AcAIBkAAOUHACAbAADpBwAgHAAA6gcAIB0AAOsHACAeAADsBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJwAA8QcAICgAAPIHACClAgQAAAAB7gIBAAAAAe8CAQAAAAHwAgEAAAAB8QIBAAAAAfICAQAAAAHzAgEAAAABAgAAAAEAIDUAAOMIACAUCQAA5gcAIAoAAOcHACARAADoBwAgGQAA5QcAIBsAAOkHACAcAADqBwAgHQAA6wcAIB4AAOwHACAhAADtBwAgIgAA7gcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAECAAAAAQAgNQAA5QgAIAMAAABkACA1AADjCAAgNgAA6QgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICcAANkGACAoAADaBgAgLgAA6QgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQMAAABkACA1AADlCAAgNgAA7AgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJgAA2AYAICcAANkGACAoAADaBgAgLgAA7AgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAmAADYBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIRQJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AADtCAAgCgMAAMIGACAJAADEBgAgEwAAwwYAIBQAAMUGACAYAADHBgAgtwIEAAAAAcoCAQAAAAHrAgEAAAAB7AIEAAAAAe0CAgAAAAECAAAABQAgNQAA7wgAIAMAAABkACA1AADtCAAgNgAA8wgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgLgAA8wgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAhAADVBgAgIgAA1gYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQMAAAADACA1AADvCAAgNgAA9ggAIAwAAAADACADAACDBgAgCQAAhQYAIBMAAIQGACAUAACGBgAgGAAAiAYAIC4AAPYIACC3AgQAqQQAIcoCAQDABAAh6wIBAMoFACHsAgQAqQQAIe0CAgDTBAAhCgMAAIMGACAJAACFBgAgEwAAhAYAIBQAAIYGACAYAACIBgAgtwIEAKkEACHKAgEAwAQAIesCAQDKBQAh7AIEAKkEACHtAgIA0wQAIQKlAgQAAAABpgIEAAAAAQ8HAADuBAAgDAAA7wQAIA0AAPAEACAOAAD1BAAgEQAA8gQAIBIAAPMEACCkAgQAAAABsQJAAAAAAckCBAAAAAHQAgQAAAAB0QIEAAAAAdICAQAAAAHTAoAAAAAB1AIEAAAAAdUCQAAAAAECAAAADwAgNQAA-AgAIBQJAADmBwAgEQAA6AcAIBkAAOUHACAbAADpBwAgHAAA6gcAIB0AAOsHACAeAADsBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AAD6CAAgBQkAAIIFACCkAgQAAAABrwIEAAAAAbACBAAAAAGxAkAAAAABAgAAAIoDACA1AAD8CAAgDAQAAO8FACAFAADyBQAgBgAA8AUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAegCBAAAAAECAAAACQAgNQAA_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-PAA_PQBAPgBBAAAAAAAFCwA9OwA-PAA_PQBAPgBBAQQAAgEEAAIFCwBGOwBHPABIPQBJPgBKAAAAAAAFCwBGOwBHPABIPQBJPgBKBAf0AQMM9QEFDQABDvYBBAQH_AEDDP0BBQ0AAQ7-AQQFCwBPOwBQPABRPQBSPgBTAAAAAAAFCwBPOwBQPABRPQBSPgBTAggAARAABAIIAAEQAAQFCwBYOwBZPABaPQBbPgBcAAAAAAAFCwBYOwBZPABaPQBbPgBcARAABAEQAAQFCwBhOwBiPABjPQBkPgBlAAAAAAAFCwBhOwBiPABjPQBkPgBlAggAARoAAQIIAAEaAAEFCwBqOwBrPABsPQBtPgBuAAAAAAAFCwBqOwBrPABsPQBtPgBuAh8AASAAAQIfAAEgAAEFCwBzOwB0PAB1PQB2PgB3AAAAAAAFCwBzOwB0PAB1PQB2PgB3AiMAASQAAQIjAAEkAAEFCwB8OwB9PAB-PQB_PgCAAQAAAAAABQsAfDsAfTwAfj0Afz4AgAECBAACFQABAgQAAhUAAQULAIUBOwCGATwAhwE9AIgBPgCJAQAAAAAABQsAhQE7AIYBPACHAT0AiAE-AIkBAAAFCwCOATsAjwE8AJABPQCRAT4AkgEAAAAAAAULAI4BOwCPATwAkAE9AJEBPgCSAQIHAAUIAAECBwAFCAABBQsAlwE7AJgBPACZAT0AmgE-AJsBAAAAAAAFCwCXATsAmAE8AJkBPQCaAT4AmwEpAgEqYwErZgEsZwEtaAEvagEwbBUxbRYybwEzcRU0chc3cwE4dAE5dRU_eBhAeR5BegJCewJDfAJEfQJFfgJGgAECR4IBFUiDAR9JhQECSocBFUuIASBMiQECTYoBAk6LARVPjgEhUI8BJ1GQAQ9SkQEPU5IBD1STAQ9VlAEPVpYBD1eYARVYmQEoWZsBD1qdARVbngEpXJ8BD12gAQ9eoQEVX6QBKmClATBhpgEDYqcBA2OoAQNkqQEDZaoBA2asAQNnrgEVaK8BMWmyAQNqtAEVa7UBMmy3AQNtuAEDbrkBFW-8ATNwvQE5cb4BDHK_AQxzwAEMdMEBDHXCAQx2xAEMd8YBFXjHATp5yQEMessBFXvMATt8zQEMfc4BDH7PARV_0gE8gAHTAUKBAdQBDYIB1QENgwHWAQ2EAdcBDYUB2AENhgHaAQ2HAdwBFYgB3QFDiQHfAQ2KAeEBFYsB4gFEjAHjAQ2NAeQBDY4B5QEVjwHoAUWQAekBS5EB6gEEkgHrAQSTAewBBJQB7QEElQHuAQSWAfABBJcB8gEVmAHzAUyZAfgBBJoB-gEVmwH7AU2cAf8BBJ0BgAIEngGBAhWfAYQCTqABhQJUoQGGAgiiAYcCCKMBiAIIpAGJAgilAYoCCKYBjAIIpwGOAhWoAY8CVakBkQIIqgGTAhWrAZQCVqwBlQIIrQGWAgiuAZcCFa8BmgJXsAGbAl2xAZwCCbIBnQIJswGeAgm0AZ8CCbUBoAIJtgGiAgm3AaQCFbgBpQJeuQGnAgm6AakCFbsBqgJfvAGrAgm9AawCCb4BrQIVvwGwAmDAAbECZsEBsgIRwgGzAhHDAbQCEcQBtQIRxQG2AhHGAbgCEccBugIVyAG7AmfJAb0CEcoBvwIVywHAAmjMAcECEc0BwgIRzgHDAhXPAcYCadABxwJv0QHIAhLSAckCEtMBygIS1AHLAhLVAcwCEtYBzgIS1wHQAhXYAdECcNkB0wIS2gHVAhXbAdYCcdwB1wIS3QHYAhLeAdkCFd8B3AJy4AHdAnjhAd4CE-IB3wIT4wHgAhPkAeECE-UB4gIT5gHkAhPnAeYCFegB5wJ56QHpAhPqAesCFesB7AJ67AHtAhPtAe4CE-4B7wIV7wHyAnvwAfMCgQHxAfQCDvIB9QIO8wH2Ag70AfcCDvUB-AIO9gH6Ag73AfwCFfgB_QKCAfkB_wIO-gGBAxX7AYIDgwH8AYMDDv0BhAMO_gGFAxX_AYgDhAGAAokDigGBAosDBYICjAMFgwKOAwWEAo8DBYUCkAMFhgKSAwWHApQDFYgClQOLAYkClwMFigKZAxWLApoDjAGMApsDBY0CnAMFjgKdAxWPAqADjQGQAqEDkwGRAqIDBpICowMGkwKkAwaUAqUDBpUCpgMGlgKoAwaXAqoDFZgCqwOUAZkCrQMGmgKvAxWbArADlQGcArEDBp0CsgMGngKzAxWfArYDlgGgArcDnAE"
 };
 async function decodeBase64AsWasm(wasmBase64) {
-    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 33, 23));
+    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "node:buffer", 23));
     const wasmArray = Buffer.from(wasmBase64, 'base64');
     return new WebAssembly.Module(wasmArray);
 }
 config.compilerWasm = {
-    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 34, 23)),
+    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.js", 23)),
     getQueryCompilerWasmModule: async ()=>{
-        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 35, 23));
+        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js", 23));
         return await decodeBase64AsWasm(wasm);
     },
     importName: "./query_compiler_fast_bg.js"
@@ -4138,7 +4000,7 @@ function getPrismaClientClass() {
 
 
 },
-12(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+"./generated/prisma/internal/prismaNamespace.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AnyNull: () => (AnyNull),
@@ -4183,7 +4045,7 @@ __webpack_require__.d(__webpack_exports__, {
   raw: () => (raw),
   sql: () => (sql)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(11);
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -4410,75 +4272,75 @@ const defineExtension = _prisma_client_runtime_client__rspack_import_0.Extension
 
 
 },
-3(module) {
+"@nestjs/common"(module) {
 module.exports = require("@nestjs/common");
 
 },
-2(module) {
+"@nestjs/core"(module) {
 module.exports = require("@nestjs/core");
 
 },
-23(module) {
+"@nestjs/platform-express"(module) {
 module.exports = require("@nestjs/platform-express");
 
 },
-8(module) {
+"@prisma/adapter-pg"(module) {
 module.exports = require("@prisma/adapter-pg");
 
 },
-11(module) {
+"@prisma/client/runtime/client"(module) {
 module.exports = require("@prisma/client/runtime/client");
 
 },
-34(module) {
+"@prisma/client/runtime/query_compiler_fast_bg.postgresql.js"(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.js");
 
 },
-35(module) {
+"@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js"(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js");
 
 },
-27(module) {
+"class-transformer"(module) {
 module.exports = require("class-transformer");
 
 },
-26(module) {
+"class-validator"(module) {
 module.exports = require("class-validator");
 
 },
-1(module) {
+"dotenv/config"(module) {
 module.exports = require("dotenv/config");
 
 },
-18(module) {
+"ioredis"(module) {
 module.exports = require("ioredis");
 
 },
-15(module) {
+"kafkajs"(module) {
 module.exports = require("kafkajs");
 
 },
-32(module) {
+"multer"(module) {
 module.exports = require("multer");
 
 },
-29(module) {
+"rxjs/operators"(module) {
 module.exports = require("rxjs/operators");
 
 },
-20(module) {
+"crypto"(module) {
 module.exports = require("crypto");
 
 },
-33(module) {
+"node:buffer"(module) {
 module.exports = require("node:buffer");
 
 },
-21(module) {
+"node:fs/promises"(module) {
 module.exports = require("node:fs/promises");
 
 },
-22(module) {
+"node:path"(module) {
 module.exports = require("node:path");
 
 },
@@ -4580,15 +4442,15 @@ var __webpack_exports__ = {};
 // This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
 (() => {
 __webpack_require__.r(__webpack_exports__);
-/* import */ var dotenv_config__rspack_import_0 = __webpack_require__(1);
+/* import */ var dotenv_config__rspack_import_0 = __webpack_require__("dotenv/config");
 /* import */ var dotenv_config__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(dotenv_config__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__(3);
+/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__("@nestjs/common");
 /* import */ var _nestjs_common__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_2);
-/* import */ var _app_module__rspack_import_3 = __webpack_require__(4);
-/* import */ var _prisma_exception_filter__rspack_import_4 = __webpack_require__(30);
-/* import */ var _multer_exception_filter__rspack_import_5 = __webpack_require__(31);
+/* import */ var _app_module__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/app.module.ts");
+/* import */ var _prisma_exception_filter__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/prisma-exception.filter.ts");
+/* import */ var _multer_exception_filter__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/multer-exception.filter.ts");
 
 
 
@@ -4610,10 +4472,7 @@ async function bootstrap() {
     app.enableCors({
         origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180'
     });
-    console.log(`==========> `, process.cwd());
-    console.log(process.env.REDIS_URL);
-    console.log(process.env.PORT);
-    console.log(process.env.FRONTEND_ORIGIN);
+    zz;
     await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }
 void bootstrap();

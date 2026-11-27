@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* ===== tokens ===== */
 :root {
   --topbar: 4rem;
   --text: var(--color-text-main);
@@ -25,33 +24,7 @@
   --on-surface: var(--color-on-surface);
   --border: var(--color-border-subtle);
 }
-/*
-:root {
-  --topbar: 4rem;
-  --text: #090D16;           
-  --muted: #4B5563;          
-  --subtle: #374151;         
-  --surface: #F8FAFC;        
-  --app: #F1F5F9;            
-  --rail: #E2E8F0;           
-  --lowest: #F8FAFC;         
-  --low: #F1F5F9;            
-  --cont: #E2E8F0;           
-  --high: #CBD5E1;           
-  --highest: #94A3B8;        
-  --primary: #3730A3;        
-  --primary-c: #4F46E5;      
-  --on-primary-c: #F8FAFC;   
-  --secondary: #047857;      
-  --on-secondary: #F8FAFC;   
-  --warning: #B45309;        
-  --danger: #DC2626;         
-  --on-danger: #FEF2F2;      
-  --on-surface: #111827;     
-  --border: rgba(15, 23, 42, 0.14); 
-}
-/*
-/* Tailwind reads the tokens above: bg-low, text-muted, bg-primary-c/20, border-border ... */
+
 @theme inline {
   --color-text: var(--text);
   --color-muted: var(--muted);
@@ -83,7 +56,6 @@
 
 @keyframes pulse-dot { 50% { opacity: .35; } }
 
-/* ===== global ===== */
 @layer base {
   html, body, #root { height: 100%; }
   body { overscroll-behavior: none; background: var(--app); color: var(--on-surface); }
@@ -101,7 +73,6 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ===== TopBar + Sidebar (reference only, not rendered yet) ===== */
 @layer components {
   #topbar { position: fixed; inset: 0 0 auto; z-index: 40; height: var(--topbar); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 .75rem; background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(12px); }
   .topbar__brand, .topbar__actions { display: flex; align-items: center; gap: .5rem; }

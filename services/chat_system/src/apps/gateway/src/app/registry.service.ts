@@ -8,9 +8,9 @@ export interface Session {
     userId: string;
     username: string;
     guildIds: string[];
-    channels: Map<string, string>; // channelId -> guildId
+    channels: Map<string, string>;
     friendIds: string[];
-    acks: Map<string, string>; // channelId -> last acked messageId
+    acks: Map<string, string>;
     lastAckAt: number;
     lastTypingAt: Map<string, number>;
 }
@@ -30,13 +30,13 @@ const drop = (m: Index, k: string, v: string) => {
 
 @Injectable()
 export class RegistryService {
-    /** user_id -> session_id -> session */
+
     private readonly sessions = new Map<string, Map<string, Session>>();
-    /** channel_id -> Set<user_id> */
+
     private readonly channelUsers: Index = new Map();
     private readonly guildUsers: Index = new Map();
     private readonly userGuilds: Index = new Map();
-    /** friend_id -> Set<local user_id watching them> */
+
     private readonly watchers: Index = new Map();
     private readonly channelGuild = new Map<string, string>();
     private readonly replay = new Map<string, { id: bigint; frame: string }[]>();
@@ -56,7 +56,6 @@ export class RegistryService {
     for (const f of s.friendIds) put(this.watchers, f, s.userId);
     }
 
-  /** @returns true if this was the user's last local session */
     remove(s: Session): boolean {
     const m = this.sessions.get(s.userId);
     if (!m) return false;
@@ -76,20 +75,20 @@ export class RegistryService {
     return true;
     }
 
-    removeUser(userId: string): boolean {  
-      const m = this.sessions.get(userId);  
-      if (!m) return false;  
-      let last = false;  
-      for (const s of [...m.values()]) last = this.remove(s) || last;  
-      return last;  
-    }  
+    removeUser(userId: string): boolean {
+      const m = this.sessions.get(userId);
+      if (!m) return false;
+      let last = false;
+      for (const s of [...m.values()]) last = this.remove(s) || last;
+      return last;
+    }
 
     send(s: Session, frame: string) {
     const ws = s.ws;
     if (ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > MAX_BUFFERED_BYTES) {
         this.metrics.slowConsumers++;
-      ws.terminate(); // drop slow consumer, protect others
+      ws.terminate();
         return;
     }
     this.metrics.sent++;
@@ -149,7 +148,7 @@ export class RegistryService {
   }
 
   remember(channelId: string, messageId: string, frame: string) {
-    if (!this.channelUsers.has(channelId)) return; // no local interest
+    if (!this.channelUsers.has(channelId)) return;
     let buf = this.replay.get(channelId);
     if (!buf) this.replay.set(channelId, (buf = []));
     buf.push({ id: BigInt(messageId), frame });
