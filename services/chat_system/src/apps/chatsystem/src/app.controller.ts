@@ -42,7 +42,6 @@ export class AppController {
   @Get('me')
   me(@UserTag() tag: string) { return this.chat.getMe(tag); }
 
-  // ---- users ----
   @Get('users')
   users(@UserTag() tag: string) {
     return this.chat.getUsers(tag);
@@ -58,13 +57,11 @@ export class AppController {
     return this.chat.updateUser(p.id, tag, body);
   }
 
-  // ---- presence ----
   @Patch('users/me/presence')
   presence(@UserTag() tag: string, @Body() body: PresenceDto) {
     return this.chat.setPresence(tag, body.status);
   }
 
-  // ---- guilds / collectives ----
   @Get('collectives')
   collectives(@UserTag() tag: string) {
     return this.chat.getCollectives(tag);
@@ -110,7 +107,6 @@ export class AppController {
     return this.chat.joinByInvite(p.code, tag);
   }
 
-  // ---- channels / rooms ----
   @Get('rooms/:id/members')
   members(@Param() p: IdParam, @UserTag() tag: string) {
     return this.chat.getRoomMembers(p.id, tag);
@@ -135,9 +131,9 @@ export class AppController {
   }
 
   @Post('rooms/:id/messages')
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {  
-    limits: { fileSize: 10 * 1024 * 1024, files: 5 },  
-  }))  
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {
+    limits: { fileSize: 100 * 1024 * 1024, files: 5 },
+  }))
   sendMessage(
     @Param() p: IdParam,
     @UserTag() tag: string,
@@ -166,10 +162,10 @@ export class AppController {
   async file(@Param() p: IdParam, @UserTag() tag: string, @Res() response: Response) {
     const result = await this.chat.getFile(p.id, tag);
 
-    const safe = (result.name ?? 'file').replace(/[\r\n"]/g, '_');  
-    const ascii = safe.replace(/[^\x20-\x7E]/g, '_'); 
+    const safe = (result.name ?? 'file').replace(/[\r\n"]/g, '_');
+    const ascii = safe.replace(/[^\x20-\x7E]/g, '_');
     response.setHeader('Content-Type', result.type);
-    response.setHeader('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`);  
+    response.setHeader('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`);
     return response.sendFile(result.path, (err) => {
       if (err && !response.headersSent) {
         response.status(404).json({ message: 'file not found on disk' });
@@ -177,18 +173,6 @@ export class AppController {
     });
   }
 
-  // ---- voice ----
-  @Post('channels/:id/join-voice')
-  joinVoice(@Param() p: IdParam, @UserTag() tag: string) {
-    return this.chat.joinVoice(p.id, tag);
-  }
-
-  @Post('channels/:id/leave-voice')
-  leaveVoice(@Param() p: IdParam, @UserTag() tag: string) {
-    return this.chat.leaveVoice(p.id, tag);
-  }
-
-  // ---- DMs ----
   @Get('dms')
   dms(@UserTag() tag: string) {
     return this.chat.getDirectMessages(tag);
@@ -209,7 +193,6 @@ export class AppController {
     return this.chat.deleteDm(tag, p.partnerId);
   }
 
-  // ---- friend requests ----
   @Get('friends/requests')
   friendRequests(@UserTag() tag: string) {
     return this.social.getFriendRequests(tag);
@@ -235,13 +218,11 @@ export class AppController {
     return this.social.declineFriendRequest(tag, p.id);
   }
 
-  // ---- friends ----
   @Delete('friends/:userId')
   removeFriend(@Param() p: UserIdParam, @UserTag() tag: string) {
     return this.social.removeFriend(tag, p.userId);
   }
 
-  // ---- blocks ----
   @Get('blocks')
   blocked(@UserTag() tag: string) {
     return this.social.getBlocked(tag);
@@ -257,7 +238,6 @@ export class AppController {
     return this.social.unblockUser(tag, p.userId);
   }
 
-  // ---- collective: update + member management ----
   @Patch('collectives/:id')
   updateCollective(@Param() p: IdParam, @UserTag() tag: string, @Body() body: UpdateCollectiveDto) {
     return this.social.updateCollective(tag, p.id, body.name);

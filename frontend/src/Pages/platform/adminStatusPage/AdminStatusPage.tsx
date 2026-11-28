@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { axiosInstance } from '../../../api/auth/axiosInstance';
 import { useAuth } from '../../../context/auth/AuthContext';
@@ -23,6 +24,7 @@ type StatusResponse = {
 };
 
 export function AdminStatusPage() {
+  const { t, i18n } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -47,11 +49,11 @@ export function AdminStatusPage() {
       const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
         ? requestError.response?.data?.message
         : undefined;
-      setError(responseMessage ?? 'Unable to load the admin status page.');
+      setError(responseMessage ?? t('adminStatus.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [authLoading, canAccess]);
+  }, [authLoading, canAccess, t]);
 
   useEffect(() => {
     if (authLoading || !canAccess) return;
@@ -60,50 +62,50 @@ export function AdminStatusPage() {
     return () => window.clearInterval(timer);
   }, [authLoading, canAccess, refresh]);
 
-  const deleteUser = async (user: UserRecord) => {
-    if (!window.confirm(`Delete ${user.username} (${user.email}) and their seeded data?`)) return;
-    setDeletingTag(user.userTagId);
+  const deleteUser = async (target: UserRecord) => {
+    if (!window.confirm(t('adminStatus.confirmDelete', { username: target.username, email: target.email }))) return;
+    setDeletingTag(target.userTagId);
     setNotice(null);
     setError(null);
     try {
       await axiosInstance.delete('/api/admin-status/users', {
-        params: { userTagId: user.userTagId },
+        params: { userTagId: target.userTagId },
       });
-      setUsers((current) => current.filter((entry) => entry.userTagId !== user.userTagId));
-      setNotice(`Deleted ${user.username}.`);
+      setUsers((current) => current.filter((entry) => entry.userTagId !== target.userTagId));
+      setNotice(t('adminStatus.deletedNotice', { username: target.username }));
     } catch (requestError) {
       const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
         ? requestError.response?.data?.message
         : undefined;
-      setError(responseMessage ?? `Unable to delete ${user.username}.`);
+      setError(responseMessage ?? t('adminStatus.deleteError', { username: target.username }));
     } finally {
       setDeletingTag(null);
     }
   };
 
-  const promoteUser = async (user: UserRecord) => {
-    if (!window.confirm(`Promote ${user.username} (${user.email}) to administrator?`)) return;
-    setPromotingTag(user.userTagId);
+  const promoteUser = async (target: UserRecord) => {
+    if (!window.confirm(t('adminStatus.confirmPromote', { username: target.username, email: target.email }))) return;
+    setPromotingTag(target.userTagId);
     setNotice(null);
     setError(null);
     try {
-      await axiosInstance.patch('/api/admin-status/users', { userTagId: user.userTagId });
+      await axiosInstance.patch('/api/admin-status/users', { userTagId: target.userTagId });
       setUsers((current) => current.map((entry) => (
-        entry.userTagId === user.userTagId ? { ...entry, role: 'ADMIN' } : entry
+        entry.userTagId === target.userTagId ? { ...entry, role: 'ADMIN' } : entry
       )));
-      setNotice(`Promoted ${user.username} to administrator.`);
+      setNotice(t('adminStatus.promotedNotice', { username: target.username }));
     } catch (requestError) {
       const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
         ? requestError.response?.data?.message
         : undefined;
-      setError(responseMessage ?? `Unable to promote ${user.username}.`);
+      setError(responseMessage ?? t('adminStatus.promoteError', { username: target.username }));
     } finally {
       setPromotingTag(null);
     }
   };
 
   if (authLoading) {
-    return <main className="p-6 text-on-surface-variant">Checking administrator access…</main>;
+    return <main className="p-6 text-on-surface-variant">{t('adminStatus.checkingAccess')}</main>;
   }
 
   if (!canAccess) {
@@ -114,9 +116,9 @@ export function AdminStatusPage() {
     <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-on-surface-variant">Schedule / Admin</p>
-          <h1 className="text-3xl font-semibold text-on-surface">Live status</h1>
-          <p className="mt-1 text-on-surface-variant">Service availability and registered users.</p>
+          <p className="text-sm text-on-surface-variant">{t('adminStatus.breadcrumb')}</p>
+          <h1 className="text-3xl font-semibold text-on-surface">{t('adminStatus.title')}</h1>
+          <p className="mt-1 text-on-surface-variant">{t('adminStatus.subtitle')}</p>
         </div>
         <button
           className="rounded-lg border border-outline px-4 py-2 text-sm font-medium hover:bg-surface-container-high disabled:opacity-50"
@@ -124,7 +126,7 @@ export function AdminStatusPage() {
           onClick={() => void refresh()}
           type="button"
         >
-          Refresh
+          {t('adminStatus.refresh')}
         </button>
       </header>
 
@@ -133,10 +135,10 @@ export function AdminStatusPage() {
 
       <section className="rounded-xl border border-outline bg-surface-container-low p-4 sm:p-6" aria-labelledby="service-status-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold text-on-surface" id="service-status-heading">Services</h2>
+          <h2 className="text-xl font-semibold text-on-surface" id="service-status-heading">{t('adminStatus.servicesTitle')}</h2>
         </div>
         {loading && !status ? (
-          <p className="text-on-surface-variant">Checking services…</p>
+          <p className="text-on-surface-variant">{t('adminStatus.checkingServices')}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {status?.services.map((service) => (
@@ -144,7 +146,7 @@ export function AdminStatusPage() {
                 <span className="font-medium text-on-surface">{service.name}</span>
                 <span className={`flex items-center gap-2 text-sm ${service.status === 'operational' ? 'text-primary' : 'text-error'}`}>
                   <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${service.status === 'operational' ? 'bg-primary' : 'bg-error'}`} />
-                  {service.status === 'operational' ? 'Available' : 'Unavailable'}
+                  {service.status === 'operational' ? t('adminStatus.available') : t('adminStatus.unavailable')}
                 </span>
               </li>
             ))}
@@ -152,7 +154,7 @@ export function AdminStatusPage() {
         )}
         {status?.checkedAt && (
           <p className="mt-4 text-xs text-on-surface-variant">
-            Last checked {new Date(status.checkedAt).toLocaleTimeString()}
+            {t('adminStatus.lastChecked', { time: new Date(status.checkedAt).toLocaleTimeString(i18n.language || undefined) })}
           </p>
         )}
       </section>
@@ -160,52 +162,56 @@ export function AdminStatusPage() {
       <section className="rounded-xl border border-outline bg-surface-container-low p-4 sm:p-6" aria-labelledby="user-list-heading">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-on-surface" id="user-list-heading">Users</h2>
-            <p className="text-sm text-on-surface-variant">{users.length} accounts from the auth user table</p>
+            <h2 className="text-xl font-semibold text-on-surface" id="user-list-heading">{t('adminStatus.usersTitle')}</h2>
+            <p className="text-sm text-on-surface-variant">{t('adminStatus.usersCount', { count: users.length })}</p>
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[720px] border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-outline text-on-surface-variant">
-                <th className="px-3 py-3 font-medium">Username</th>
-                <th className="px-3 py-3 font-medium">Email</th>
-                <th className="px-3 py-3 font-medium">User tag</th>
-                <th className="px-3 py-3 font-medium">Actions</th>
+                <th className="px-3 py-3 font-medium">{t('adminStatus.username')}</th>
+                <th className="px-3 py-3 font-medium">{t('adminStatus.email')}</th>
+                <th className="px-3 py-3 font-medium">{t('adminStatus.userTag')}</th>
+                <th className="px-3 py-3 font-medium">{t('adminStatus.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr className="border-b border-outline last:border-0" key={user.userTagId}>
-                  <td className="px-3 py-3 font-medium text-on-surface">{user.username}</td>
-                  <td className="px-3 py-3 text-on-surface-variant">{user.email}</td>
-                  <td className="px-3 py-3 font-mono text-xs text-on-surface-variant">{user.userTagId}</td>
+              {users.map((entry) => (
+                <tr className="border-b border-outline last:border-0" key={entry.userTagId}>
+                  <td className="px-3 py-3 font-medium text-on-surface">{entry.username}</td>
+                  <td className="px-3 py-3 text-on-surface-variant">{entry.email}</td>
+                  <td className="px-3 py-3 font-mono text-xs text-on-surface-variant">{entry.userTagId}</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-2">
-                      {user.role === 'USER' && (
+                      {entry.role === 'USER' && (
                         <button
                           className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                           disabled={deletingTag !== null || promotingTag !== null}
-                          onClick={() => void promoteUser(user)}
+                          onClick={() => void promoteUser(entry)}
                           type="button"
                         >
-                          {promotingTag === user.userTagId ? 'Promoting…' : 'Promote to admin'}
+                          {promotingTag === entry.userTagId ? t('adminStatus.promoting') : t('adminStatus.promote')}
                         </button>
                       )}
                       <button
                         className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={deletingTag !== null || promotingTag !== null || user.role === 'ADMIN'}
-                        onClick={() => void deleteUser(user)}
+                        disabled={deletingTag !== null || promotingTag !== null || entry.role === 'ADMIN'}
+                        onClick={() => void deleteUser(entry)}
                         type="button"
                       >
-                        {user.role === 'ADMIN' ? 'Administrator' : deletingTag === user.userTagId ? 'Deleting…' : 'Delete user'}
+                        {entry.role === 'ADMIN'
+                          ? t('adminStatus.administrator')
+                          : deletingTag === entry.userTagId
+                            ? t('adminStatus.deleting')
+                            : t('adminStatus.deleteUser')}
                       </button>
                     </div>
                   </td>
                 </tr>
               ))}
               {!loading && users.length === 0 && (
-                <tr><td className="px-3 py-6 text-center text-on-surface-variant" colSpan={4}>No users found.</td></tr>
+                <tr><td className="px-3 py-6 text-center text-on-surface-variant" colSpan={4}>{t('adminStatus.noUsers')}</td></tr>
               )}
             </tbody>
           </table>

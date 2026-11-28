@@ -1,8 +1,3 @@
-// social.service.ts
-// Friend requests, blocks, collective rename and member management.
-// Uses your real models (User.userId, Guild, Member, Friendship both ways) and your Kafka 'membership' topic.
-// Needs the FriendRequest and Block models (see social.schema-additions.prisma).
-
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 import { KafkaService } from './kafka.service';
@@ -11,7 +6,7 @@ import { PresenceReader } from './presence-reader.service';
 import { ChatService } from './chat.service';
 
 const OK = { ok: true };
-const MAX_MEMBERS = 20;   // same limit as ChatService
+const MAX_MEMBERS = 20;
 const s = (v: bigint | number | string | null | undefined) => (v == null ? undefined : String(v));
 
 @Injectable()
@@ -24,8 +19,6 @@ export class SocialService {
     private readonly chat: ChatService,
   ) {}
 
-  // ---------- helpers ----------
-
   private async uid(tag: string): Promise<bigint> {
     return (await this.userCheck.requireUser(tag)).userId;
   }
@@ -37,7 +30,6 @@ export class SocialService {
     return userId;
   }
 
-  // the shape of the roster / contacts users, so the frontend can reuse its components
   private async publicUsers(ids: bigint[]) {
     const users = await this.prisma.user.findMany({
       where: { userId: { in: ids } },
@@ -62,14 +54,12 @@ export class SocialService {
     }));
   }
 
-  // same 'membership' event as ChatService.publishMembership: the gateway sends MEMBERSHIP_UPDATE to these users
-  // and the frontend's resync() then fetches requests, blocks, contacts and collectives again
-  private async notify(userIds: bigint[]) {  
-    const ids = [...new Set(userIds)];  
-    await Promise.all(ids.map(id => this.kafka.publish('membership', `user:${id}`, {  
-        user_id: String(id),  
-    })));  
-  }  
+  private async notify(userIds: bigint[]) {
+    const ids = [...new Set(userIds)];
+    await Promise.all(ids.map(id => this.kafka.publish('membership', `user:${id}`, {
+        user_id: String(id),
+    })));
+  }
 
   // ---------- friend requests ----------
 
@@ -107,8 +97,9 @@ export class SocialService {
     let created;
     try {
       created = await this.prisma.friendRequest.create({ data: { fromId: me, toId: other } });
-    } catch {
-      throw new ConflictException('Request already sent');   // lost a race against the one-pending-per-pair index
+    } catch (err) {
+      if ((err as { code?: string })?.code === 'P2002') throw new ConflictException('Request already sent');
+      throw err;
     }
     await this.notify([me, other]);
     return { id: s(created.requestId), createdAt: created.createdAt.toISOString(), accepted: false };
@@ -119,11 +110,11 @@ export class SocialService {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), fromId: me, status: 'PENDING' } });
     if (!request) throw new NotFoundException('Request not found');
-    const { count } = await this.prisma.friendRequest.updateMany({  
-      where: { requestId: request.requestId, status: 'PENDING' },  
-      data: { status: 'CANCELLED', resolvedAt: new Date() },  
-    });  
-    if (count === 0) throw new ConflictException('Request already resolved');  
+    const { count } = await this.prisma.friendRequest.updateMany({
+      where: { requestId: request.requestId, status: 'PENDING' },
+      data: { status: 'CANCELLED', resolvedAt: new Date() },
+    });
+    if (count === 0) throw new ConflictException('Request already resolved');
     await this.notify([request.fromId, request.toId]);
     return OK;
   }
@@ -132,15 +123,37 @@ export class SocialService {
   // it is idempotent, so a retry after a failure is safe
   async acceptFriendRequest(tag: string, requestId: string) {
     const me = await this.uid(tag);
-    const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), toId: me, status: 'PENDING' } });
+    const reqId = parseId(requestId, 'requestId');
+    const request = await this.prisma.friendRequest.findFirst({ where: { requestId: reqId, toId: me, status: 'PENDING' } });
     if (!request) throw new NotFoundException('Request not found');
     if (await this.blockedEitherWay(request.fromId, me)) throw new ForbiddenException('You cannot accept this request');
-    await this.chat.addFriend(tag, String(request.fromId));
-    const { count } = await this.prisma.friendRequest.updateMany({  
-      where: { requestId: request.requestId, status: 'PENDING' },  
-      data: { status: 'ACCEPTED', resolvedAt: new Date() },  
-    });  
-    if (count === 0) throw new ConflictException('Request already resolved');  
+
+    const lo = request.fromId < me ? request.fromId : me;
+    const hi = request.fromId < me ? me : request.fromId;
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.friendRequest.updateMany({
+        where: { requestId: request.requestId, status: 'PENDING' },
+        data: { status: 'ACCEPTED', resolvedAt: new Date() },
+      });
+      if (count === 0) throw new ConflictException('Request already resolved');
+      await tx.friendship.upsert({
+        where: { userId_friendId: { userId: me, friendId: request.fromId } },
+        update: {},
+        create: { userId: me, friendId: request.fromId },
+      });
+      await tx.friendship.upsert({
+        where: { userId_friendId: { userId: request.fromId, friendId: me } },
+        update: {},
+        create: { userId: request.fromId, friendId: me },
+      });
+      const dm = await tx.directChannel.findUnique({ where: { userA_userB: { userA: lo, userB: hi } } });
+      if (!dm) {
+        const created = await tx.directChannel.create({ data: { userA: lo, userB: hi } });
+        await tx.directChannelMember.createMany({
+          data: [{ channelId: created.channelId, userId: lo }, { channelId: created.channelId, userId: hi }],
+        });
+      }
+    });
     await this.notify([request.fromId, me]);
     return OK;
   }
@@ -150,11 +163,11 @@ export class SocialService {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), toId: me, status: 'PENDING' } });
     if (!request) throw new NotFoundException('Request not found');
-    const { count } = await this.prisma.friendRequest.updateMany({  
-      where: { requestId: request.requestId, status: 'PENDING' },  
-      data: { status: 'DECLINED', resolvedAt: new Date() },  
-    });  
-    if (count === 0) throw new ConflictException('Request already resolved');  
+    const { count } = await this.prisma.friendRequest.updateMany({
+      where: { requestId: request.requestId, status: 'PENDING' },
+      data: { status: 'DECLINED', resolvedAt: new Date() },
+    });
+    if (count === 0) throw new ConflictException('Request already resolved');
     await this.notify([request.fromId, me]);
     return OK;
   }
@@ -235,58 +248,58 @@ export class SocialService {
     return this.shapeCollective(updated);
   }
 
-  
-  async removeCollectiveMember(tag: string, collectiveId: string, userId: string) {  
-    const { me, guild } = await this.ownedGuild(tag, collectiveId);  
-    const other = parseId(userId, 'userId');  
-    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');  
-    const existing = await this.prisma.member.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
-    if (!existing) throw new NotFoundException('Not a member');  
-    await this.prisma.$transaction([  
-      this.prisma.member.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } }),  
-      this.prisma.guild.update({ where: { guildId: guild.guildId }, data: { memberCount: { decrement: 1 } } }),  
-      // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)  
-      this.prisma.guildBan.upsert({  
-        where: { guildId_userId: { guildId: guild.guildId, userId: other } },  
-        create: { guildId: guild.guildId, userId: other, bannedById: me },  
-        update: { bannedById: me, createdAt: new Date() },  
-      }),  
-    ]);  
-    // the removed user is told too: their client fetches the collectives again and drops this one  
-    await this.notify([other, ...(await this.memberIds(guild.guildId))]);  
-    return OK;  
-  }  
-
-  async unbanCollectiveMember(tag: string, collectiveId: string, userId: string) {  
-    const { guild } = await this.ownedGuild(tag, collectiveId);  
-    const other = parseId(userId, 'userId');  
-    const ban = await this.prisma.guildBan.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
-    if (!ban) throw new NotFoundException('Not banned');  
-    await this.prisma.guildBan.delete({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
-    await this.notify(await this.memberIds(guild.guildId));  
-    return OK;  
+  async removeCollectiveMember(tag: string, collectiveId: string, userId: string) {
+    const { me, guild } = await this.ownedGuild(tag, collectiveId);
+    const other = parseId(userId, 'userId');
+    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be removed. Delete the collective instead.');
+    await this.prisma.$transaction(async (tx) => {
+      const removed = await tx.member.deleteMany({ where: { guildId: guild.guildId, userId: other } });
+      if (removed.count === 0) throw new NotFoundException('Not a member');
+      await tx.guild.updateMany({
+        where: { guildId: guild.guildId, memberCount: { gt: 0 } },
+        data: { memberCount: { decrement: 1 } },
+      });
+      // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)
+      await tx.guildBan.upsert({
+        where: { guildId_userId: { guildId: guild.guildId, userId: other } },
+        create: { guildId: guild.guildId, userId: other, bannedById: me },
+        update: { bannedById: me, createdAt: new Date() },
+      });
+    });
+    // the removed user is told too: their client fetches the collectives again and drops this one
+    await this.notify([other, ...(await this.memberIds(guild.guildId))]);
+    return OK;
   }
 
-  async getCollectiveBans(tag: string, collectiveId: string) {  
-    const { guild } = await this.ownedGuild(tag, collectiveId);  
-    const bans = await this.prisma.guildBan.findMany({  
-      where: { guildId: guild.guildId },  
-      orderBy: { createdAt: 'desc' },  
-    });  
-    const users = await this.publicUsers(bans.map(b => b.userId));  
-    return bans.flatMap(b => users.has(b.userId)  
-      ? [{ ...users.get(b.userId), createdAt: b.createdAt.toISOString(), reason: b.reason }]  
-      : []);  
-  }  
+  async unbanCollectiveMember(tag: string, collectiveId: string, userId: string) {
+    const { guild } = await this.ownedGuild(tag, collectiveId);
+    const other = parseId(userId, 'userId');
+    const removed = await this.prisma.guildBan.deleteMany({ where: { guildId: guild.guildId, userId: other } });
+    if (removed.count === 0) throw new NotFoundException('Not banned');
+    await this.notify(await this.memberIds(guild.guildId));
+    return OK;
+  }
 
-  async setCollectiveMute(tag: string, collectiveId: string, userId: string, muted: boolean) {  
-    const { guild } = await this.ownedGuild(tag, collectiveId);  
-    const other = parseId(userId, 'userId');  
-    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be muted');  
-    const member = await this.prisma.member.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });  
-    if (!member) throw new NotFoundException('Not a member');  
-    await this.prisma.member.update({ where: { guildId_userId: { guildId: guild.guildId, userId: other } }, data: { muted } });  
-    await this.notify(await this.memberIds(guild.guildId));  
-    return OK;  
-  }  
+  async getCollectiveBans(tag: string, collectiveId: string) {
+    const { guild } = await this.ownedGuild(tag, collectiveId);
+    const bans = await this.prisma.guildBan.findMany({
+      where: { guildId: guild.guildId },
+      orderBy: { createdAt: 'desc' },
+    });
+    const users = await this.publicUsers(bans.map(b => b.userId));
+    return bans.flatMap(b => users.has(b.userId)
+      ? [{ ...users.get(b.userId), createdAt: b.createdAt.toISOString(), reason: b.reason }]
+      : []);
+  }
+
+  async setCollectiveMute(tag: string, collectiveId: string, userId: string, muted: boolean) {
+    const { guild } = await this.ownedGuild(tag, collectiveId);
+    const other = parseId(userId, 'userId');
+    if (other === guild.ownerId) throw new BadRequestException('The owner cannot be muted');
+    const member = await this.prisma.member.findUnique({ where: { guildId_userId: { guildId: guild.guildId, userId: other } } });
+    if (!member) throw new NotFoundException('Not a member');
+    await this.prisma.member.update({ where: { guildId_userId: { guildId: guild.guildId, userId: other } }, data: { muted } });
+    await this.notify(await this.memberIds(guild.guildId));
+    return OK;
+  }
 }

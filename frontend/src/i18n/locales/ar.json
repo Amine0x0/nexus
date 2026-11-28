@@ -697,7 +697,14 @@
       "unban": "رفع الحظر",
       "noBans": "لا يوجد مستخدمون محظورون.",
       "singleUse": "الرمز صالح للاستخدام مرة واحدة. ينتهي بعد انضمام أول شخص يستخدمه. أنشئ رمزًا جديدًا لكل شخص تدعوه.",
-      "save": "حفظ"
+      "save": "حفظ",
+      "collectivesLabel": "المجموعات",
+      "directMessages": "الرسائل المباشرة",
+      "newRoom": "غرفة جديدة",
+      "renameCollective": "إعادة تسمية المجموعة",
+      "joinCodePlaceholder": "رمز الدعوة",
+      "namePlaceholder": "الاسم",
+      "topicPlaceholder": "الموضوع (اختياري)"
     },
     "channels": {
       "rooms": "الغرف",
@@ -721,7 +728,16 @@
       "statusLabel": "الحالة",
       "blocked": "المحظورون — {{count}}",
       "received": "الواردة — {{count}}",
-      "sent": "الصادرة — {{count}}"
+      "sent": "الصادرة — {{count}}",
+      "dms": "الرسائل",
+      "social": "التواصل",
+      "incomingCount": "الواردة ({{count}})",
+      "sentCount": "المُرسلة ({{count}})",
+      "blockedCount": "المحظورون ({{count}})",
+      "viewProfile": "عرض الملف الشخصي",
+      "deleteDm": "حذف المحادثة",
+      "viewMyProfile": "عرض ملفي الشخصي",
+      "closeSidebar": "إغلاق الشريط الجانبي"
     },
     "stage": {
       "selectRoom": "اختر غرفة",
@@ -752,7 +768,13 @@
       "newMessages_zero": "لا رسائل جديدة",
       "newMessages_two": "رسالتان جديدتان",
       "newMessages_few": "{{count}} رسائل جديدة",
-      "newMessages_many": "{{count}} رسالة جديدة"
+      "newMessages_many": "{{count}} رسالة جديدة",
+      "loadOlder": "تحميل الرسائل الأقدم",
+      "filterPlaceholder": "تصفية الرسائل في هذه الغرفة…",
+      "edited": "(معدّلة)",
+      "emptyHint": "اختر غرفة أو محادثة لبدء الدردشة.",
+      "hideSidebar": "إخفاء الشريط الجانبي",
+      "showSidebar": "إظهار الشريط الجانبي"
     },
     "composer": {
       "placeholder": "مراسلة {{room}}",
@@ -772,7 +794,16 @@
       "messageAria": "رسالة",
       "escapeTo": "هروب لـ",
       "enterTo": "إدخال لـ",
-      "removeFile": "إزالة {{name}}"
+      "removeFile": "إزالة {{name}}",
+      "attachMax": "إرفاق ملفات (بحد أقصى 5، 100 م.ب لكل ملف)",
+      "fileTooLarge": "يتجاوز {{name}} حد 100 ميجابايت",
+      "uploadingProgress_one": "جارٍ رفع ملف واحد ({{size}})…",
+      "uploadingProgress_other": "جارٍ رفع {{count}} ملفات ({{size}})…",
+      "processingUpload": "جارٍ المعالجة على الخادم…",
+      "replyingInline": "ردًا على",
+      "fileTypeNotAllowed": "{{name}}: نوع الملف غير مسموح به",
+      "fileEmpty": "{{name}}: الملف فارغ",
+      "tooManyFiles": "يمكنك إرفاق 5 ملفات كحد أقصى في كل رسالة"
     },
     "message": {
       "jumpOriginal": "الانتقال إلى الرسالة الأصلية",
@@ -798,7 +829,14 @@
       "empty": "يظهر الأعضاء عند فتح غرفة.",
       "openProfile": "فتح الملف الشخصي لـ {{name}}",
       "you": "أنت",
-      "removeMember": "إزالة {{name}} من المجموعة"
+      "removeMember": "إزالة {{name}} من المجموعة",
+      "membersCount": "الأعضاء ({{count}})",
+      "bansCount": "المحظورون ({{count}})",
+      "membersTab": "الأعضاء",
+      "bansTab": "المحظورون",
+      "showMembers": "إظهار الأعضاء",
+      "hideMembers": "إخفاء الأعضاء",
+      "closeMembers": "إغلاق قائمة الأعضاء"
     },
     "profileModal": {
       "role": "الدور",
@@ -816,7 +854,9 @@
       "block": "حظر",
       "unblock": "إلغاء الحظر",
       "blockConfirm": "هل تريد حظر {{name}}؟ ستُزال الصداقة والطلبات المعلقة. لن يتمكن هذا الشخص من مراسلتك أو إرسال طلبات إليك.",
-      "unblockUser": "إلغاء حظر {{name}}"
+      "unblockUser": "إلغاء حظر {{name}}",
+      "memberFallback": "عضو",
+      "none": "لا شيء"
     },
     "auth": {
       "title": "يرجى تسجيل الدخول",
@@ -871,6 +911,37 @@
     "retrying": "جارٍ تجهيز مساحة عملك…",
     "checking": "جارٍ التحقق مجددًا…",
     "retry": "إعادة المحاولة"
+  },
+  "adminStatus": {
+    "checkingAccess": "جارٍ التحقق من صلاحيات المسؤول…",
+    "breadcrumb": "الجدول / الإدارة",
+    "title": "الحالة المباشرة",
+    "subtitle": "توافر الخدمات والمستخدمون المسجلون.",
+    "refresh": "تحديث",
+    "loadError": "تعذّر تحميل صفحة حالة الإدارة.",
+    "servicesTitle": "الخدمات",
+    "checkingServices": "جارٍ فحص الخدمات…",
+    "available": "متاح",
+    "unavailable": "غير متاح",
+    "lastChecked": "آخر فحص في {{time}}",
+    "usersTitle": "المستخدمون",
+    "usersCount": "{{count}} حسابات في جدول المصادقة",
+    "username": "اسم المستخدم",
+    "email": "البريد الإلكتروني",
+    "userTag": "وسم المستخدم",
+    "actions": "الإجراءات",
+    "promote": "ترقية إلى مسؤول",
+    "promoting": "جارٍ الترقية…",
+    "administrator": "مسؤول",
+    "deleteUser": "حذف المستخدم",
+    "deleting": "جارٍ الحذف…",
+    "noUsers": "لم يتم العثور على مستخدمين.",
+    "confirmDelete": "هل تريد حذف {{username}} ({{email}}) وبياناته؟",
+    "deletedNotice": "تم حذف {{username}}.",
+    "deleteError": "تعذّر حذف {{username}}.",
+    "confirmPromote": "هل تريد ترقية {{username}} ({{email}}) إلى مسؤول؟",
+    "promotedNotice": "تمت ترقية {{username}} إلى مسؤول.",
+    "promoteError": "تعذّر ترقية {{username}}."
   },
   "seederOutage": {
     "title": "خدمة الحسابات غير متاحة",

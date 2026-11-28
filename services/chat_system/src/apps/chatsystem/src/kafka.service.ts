@@ -1,14 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Kafka, logLevel, Partitioners } from 'kafkajs';
 
-/**
- * Stateless API tier only ever PRODUCES (spec: REST writes -> Kafka ->
- * Gateways consume and fan out). If Kafka is down the app keeps serving
- * HTTP and degrades to no real-time pushes.
- */
-
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));  
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
@@ -24,20 +17,18 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private connected = false;
   private connecting?: Promise<void>;
 
-  
-  async onModuleInit() {  
-      for (let i = 1; ; i++) {  
-          try {  
-              await this.ensureConnected();  
-              this.log.log('producer connected');  
-              return;  
-          } catch (e) {  
-              if (i >= 20) throw e;   // crash -> docker restart  
-              this.log.warn(`Kafka connect retry ${i}/20: ${(e as Error).message}`);  
-              await sleep(2000);  
-          }  
-      }  
-  }  
+  async onModuleInit() {
+      for (let i = 1; i <= 5; i++) {
+          try {
+              await this.ensureConnected();
+              this.log.log('producer connected');
+              return;
+          } catch (e) {
+              this.log.warn(`Kafka connect retry ${i}/5: ${(e as Error).message}`);
+              if (i < 5) await sleep(2000);
+          }
+      }
+  }
   async publish(topic: string, key: string, value: unknown) {
     try {
       await this.ensureConnected();

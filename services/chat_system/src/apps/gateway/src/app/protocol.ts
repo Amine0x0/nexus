@@ -6,7 +6,7 @@ export enum Op {
   TYPING = 8,
   HELLO = 10,
   ACK = 11,
-  HEARTBEAT_ACK = 12, // not in spec: lets client detect dead link
+  HEARTBEAT_ACK = 12,
 }
 
 export enum Close {
@@ -27,14 +27,12 @@ export const Evt = {
   PRESENCE_UPDATE: 'PRESENCE_UPDATE',
   TYPING_START: 'TYPING_START',
   MEMBERSHIP_UPDATE: 'MEMBERSHIP_UPDATE',
-  VOICE_STATE_UPDATE: 'VOICE_STATE_UPDATE',
 } as const;
 
 export type Status = 'online' | 'idle' | 'dnd' | 'offline';
 
 export const ID_RE = /^\d{1,19}$/;
 
-/** Serialize once, share the string across all recipients. */
 export const frame = (op: Op, d?: unknown, t?: string) =>
   JSON.stringify({ op, t, d });
 

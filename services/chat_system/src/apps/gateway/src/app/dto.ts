@@ -32,7 +32,7 @@ export class HistoryDto {
   @Matches(ID) channelId: string;
 
   @IsOptional() @Matches(ID)
-  before?: string; // messageId cursor
+  before?: string;
 
   @IsOptional() @IsInt() @Min(1) @Max(100)
   limit?: number;
