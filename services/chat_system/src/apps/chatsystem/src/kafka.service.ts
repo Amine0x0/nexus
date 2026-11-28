@@ -18,15 +18,14 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private connecting?: Promise<void>;
 
   async onModuleInit() {
-      for (let i = 1; ; i++) {
+      for (let i = 1; i <= 5; i++) {
           try {
               await this.ensureConnected();
               this.log.log('producer connected');
               return;
           } catch (e) {
-              if (i >= 20) throw e;
-              this.log.warn(`Kafka connect retry ${i}/20: ${(e as Error).message}`);
-              await sleep(2000);
+              this.log.warn(`Kafka connect retry ${i}/5: ${(e as Error).message}`);
+              if (i < 5) await sleep(2000);
           }
       }
   }

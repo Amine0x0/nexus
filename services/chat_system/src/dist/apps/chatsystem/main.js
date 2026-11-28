@@ -1,19 +1,19 @@
 (() => {
 "use strict";
 var __webpack_modules__ = ({
-"./apps/chatsystem/src/app.controller.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+5(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppController: () => (AppController)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _social_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
-/* import */ var _nestjs_platform_express__rspack_import_2 = __webpack_require__("@nestjs/platform-express");
+/* import */ var _social_service__rspack_import_1 = __webpack_require__(6);
+/* import */ var _nestjs_platform_express__rspack_import_2 = __webpack_require__(23);
 /* import */ var _nestjs_platform_express__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_platform_express__rspack_import_2);
-/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
-/* import */ var _user_tag_decorator__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/user-tag.decorator.ts");
-/* import */ var _dto_collectives_dto__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/dto/collectives.dto.ts");
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__(19);
+/* import */ var _user_tag_decorator__rspack_import_4 = __webpack_require__(24);
+/* import */ var _dto_collectives_dto__rspack_import_5 = __webpack_require__(25);
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -394,7 +394,7 @@ _ts_decorate([
         }
     ], {
         limits: {
-            fileSize: 10 * 1024 * 1024,
+            fileSize: 100 * 1024 * 1024,
             files: 5
         }
     })),
@@ -677,23 +677,23 @@ AppController = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/app.module.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+4(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AppModule: () => (AppModule)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _app_controller__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/app.controller.ts");
-/* import */ var _chat_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
-/* import */ var _kafka_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
-/* import */ var _prisma_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
-/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/request-logging.interceptor.ts");
-/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
-/* import */ var _social_service__rspack_import_9 = __webpack_require__("./apps/chatsystem/src/social.service.ts");
+/* import */ var _app_controller__rspack_import_2 = __webpack_require__(5);
+/* import */ var _chat_service__rspack_import_3 = __webpack_require__(19);
+/* import */ var _kafka_service__rspack_import_4 = __webpack_require__(14);
+/* import */ var _prisma_service__rspack_import_5 = __webpack_require__(7);
+/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__(16);
+/* import */ var _request_logging_interceptor__rspack_import_7 = __webpack_require__(28);
+/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__(17);
+/* import */ var _social_service__rspack_import_9 = __webpack_require__(6);
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -742,15 +742,15 @@ AppModule = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/auth-check.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+16(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserCheckService: () => (UserCheckService),
   parseId: () => (parseId)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__(7);
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -782,11 +782,12 @@ function _ts_metadata(metadataKey, metadataValue) {
 }
 
 
+const MAX_BIGINT = 9223372036854775807n;
 function parseId(value, name = 'id') {
-    if (!/^\d+$/.test(value ?? '')) throw new _nestjs_common__rspack_import_0.BadRequestException(`Invalid ${name}`);
-    {
-        return BigInt(value);
-    }
+    if (!/^\d{1,19}$/.test(value ?? '')) throw new _nestjs_common__rspack_import_0.BadRequestException(`Invalid ${name}`);
+    const id = BigInt(value);
+    if (id < 1n || id > MAX_BIGINT) throw new _nestjs_common__rspack_import_0.BadRequestException(`Invalid ${name}`);
+    return id;
 }
 class UserCheckService {
     async requireUser(userTagId) {
@@ -818,23 +819,24 @@ UserCheckService = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/chat.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+19(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   ChatService: () => (ChatService)
 });
-/* import */ var crypto__rspack_import_0 = __webpack_require__("crypto");
+/* import */ var crypto__rspack_import_0 = __webpack_require__(20);
 /* import */ var crypto__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_0);
-/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_1 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_1);
-/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__("node:fs/promises");
+/* import */ var node_fs_promises__rspack_import_2 = __webpack_require__(21);
 /* import */ var node_fs_promises__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(node_fs_promises__rspack_import_2);
-/* import */ var node_path__rspack_import_3 = __webpack_require__("node:path");
+/* import */ var node_path__rspack_import_3 = __webpack_require__(22);
 /* import */ var node_path__rspack_import_3_default = /*#__PURE__*/__webpack_require__.n(node_path__rspack_import_3);
-/* import */ var _prisma_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
-/* import */ var _kafka_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
-/* import */ var _auth_check_service__rspack_import_6 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
-/* import */ var _presence_reader_service__rspack_import_7 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
+/* import */ var _generated_prisma_client__rspack_import_4 = __webpack_require__(9);
+/* import */ var _prisma_service__rspack_import_5 = __webpack_require__(7);
+/* import */ var _kafka_service__rspack_import_6 = __webpack_require__(14);
+/* import */ var _auth_check_service__rspack_import_7 = __webpack_require__(16);
+/* import */ var _presence_reader_service__rspack_import_8 = __webpack_require__(17);
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -872,6 +874,7 @@ function _ts_metadata(metadataKey, metadataValue) {
 
 
 
+
 class chat_service_log {
     log(param) {
         this.logger.log(param);
@@ -895,7 +898,7 @@ const TOPICS = {
     presence: 'presence'
 };
 const s = (v)=>v == null ? undefined : String(v);
-/** BigInt-safe shaping of a Message row for the wire. Never include userTagId. */ const shapeMessage = (m)=>({
+const shapeMessage = (m)=>({
         id: s(m.messageId),
         channelId: s(m.channelId ?? m.dmChannelId),
         senderId: s(m.authorId),
@@ -930,11 +933,7 @@ const s = (v)=>v == null ? undefined : String(v);
             }))
     });
 class ChatService {
-    // ---------- identity helpers ----------
-    /**
-   * Caller identity. Input = userTagId (secret hash from client).
-   * Output = internal numeric User.userId. 401 on fail.
-   */ async uid(userTagId) {
+    async uid(userTagId) {
         return (await this.userCheck.requireUser(userTagId)).userId;
     }
     async getMe(userTagId) {
@@ -962,8 +961,8 @@ class ChatService {
             maxMembers: 20
         };
     }
-    /** Target user (public numeric id, not the caller): 400 / 404. */ async targetUser(id, name = 'id') {
-        const uid = (0,_auth_check_service__rspack_import_6.parseId)(id, name);
+    async targetUser(id, name = 'id') {
+        const uid = (0,_auth_check_service__rspack_import_7.parseId)(id, name);
         const u = await this.prisma.user.findUnique({
             where: {
                 userId: uid
@@ -994,15 +993,17 @@ class ChatService {
             }));
     }
     async getUser(id, userTagId) {
-        const uid = (0,_auth_check_service__rspack_import_6.parseId)(id, 'id');
-        const callerId = await this.uid(userTagId);
-        if (uid !== callerId) throw new _nestjs_common__rspack_import_1.ForbiddenException('Cannot read another user');
+        const uid = (0,_auth_check_service__rspack_import_7.parseId)(id, 'id');
+        await this.uid(userTagId);
         const user = await this.prisma.user.findUnique({
             where: {
                 userId: uid
             }
         });
         if (!user) throw new _nestjs_common__rspack_import_1.NotFoundException('User not found');
+        const statuses = await this.presenceReader.statuses([
+            uid
+        ]);
         return {
             id: s(user.userId),
             name: user.username,
@@ -1011,12 +1012,12 @@ class ChatService {
             roleTitle: user.roleTitle,
             currentActivity: user.currentActivity,
             subject: user.currentActivity,
-            status: user.lastPresence ?? 'offline'
+            status: statuses.get(String(uid)) ?? 'offline'
         };
     }
-    /** Caller must be the user being edited. */ async updateUser(id, userTagId, data) {
+    async updateUser(id, userTagId, data) {
         const callerId = await this.uid(userTagId);
-        const targetId = (0,_auth_check_service__rspack_import_6.parseId)(id, 'id');
+        const targetId = (0,_auth_check_service__rspack_import_7.parseId)(id, 'id');
         if (callerId !== targetId) throw new _nestjs_common__rspack_import_1.ForbiddenException('Cannot edit another user');
         await this.prisma.user.update({
             where: {
@@ -1032,7 +1033,7 @@ class ChatService {
         return this.getUser(String(targetId), userTagId);
     }
     // ---------- guilds ("collectives") ----------
-    /** every channel in a guild that isn't a category, with last message info */ guildChannels(guildId) {
+    guildChannels(guildId) {
         return this.prisma.channel.findMany({
             where: {
                 guildId,
@@ -1112,14 +1113,7 @@ class ChatService {
                 guildId: 'asc'
             }
         });
-        const out = [];
-        for (const g of guilds){
-            const channels = await this.guildChannels(g.guildId);
-            out.push({
-                ...this.shapeCollective(g)
-            });
-        }
-        return out;
+        return guilds.map((g)=>this.shapeCollective(g));
     }
     async createCollective(userTagId, name) {
         const uid = await this.uid(userTagId);
@@ -1154,7 +1148,7 @@ class ChatService {
     }
     async getCollectiveRooms(collectiveId, userTagId) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
         const guild = await this.prisma.guild.findUnique({
             where: {
                 guildId: gid
@@ -1175,7 +1169,7 @@ class ChatService {
     }
     async createCollectiveRoom(collectiveId, userTagId, data) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
         const guild = await this.prisma.guild.findUnique({
             where: {
                 guildId: gid
@@ -1214,30 +1208,50 @@ class ChatService {
     }
     async deleteCollective(collectiveId, userTagId) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
-        const guild = await this.prisma.guild.findUnique({
-            where: {
-                guildId: gid
-            },
-            select: {
-                ownerId: true
-            }
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
+        const { members, files } = await this.prisma.$transaction(async (tx)=>{
+            const guild = await tx.guild.findUnique({
+                where: {
+                    guildId: gid
+                },
+                select: {
+                    ownerId: true
+                }
+            });
+            if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
+            if (guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can delete this collective');
+            const members = await tx.member.findMany({
+                where: {
+                    guildId: gid
+                },
+                select: {
+                    userId: true
+                }
+            });
+            const files = await tx.file.findMany({
+                where: {
+                    message: {
+                        channel: {
+                            guildId: gid
+                        }
+                    }
+                },
+                select: {
+                    path: true
+                }
+            });
+            const deleted = await tx.guild.deleteMany({
+                where: {
+                    guildId: gid
+                }
+            });
+            if (deleted.count === 0) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
+            return {
+                members,
+                files
+            };
         });
-        if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
-        if (guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can delete this collective');
-        const members = await this.prisma.member.findMany({
-            where: {
-                guildId: gid
-            },
-            select: {
-                userId: true
-            }
-        });
-        await this.prisma.guild.delete({
-            where: {
-                guildId: gid
-            }
-        });
+        for (const f of files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
         await this.publishMembership(members.map((m)=>m.userId));
         return {
             ok: true
@@ -1245,35 +1259,39 @@ class ChatService {
     }
     async leaveCollective(collectiveId, userTagId) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
-        const guild = await this.prisma.guild.findUnique({
-            where: {
-                guildId: gid
-            }
-        });
-        if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
-        await this.assertMember(gid, uid);
-        if (guild.ownerId === uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('The owner cannot leave. Delete the collective instead.');
-        await this.prisma.$transaction([
-            this.prisma.member.delete({
-                where: {
-                    guildId_userId: {
-                        guildId: gid,
-                        userId: uid
-                    }
-                }
-            }),
-            this.prisma.guild.update({
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
+        await this.prisma.$transaction(async (tx)=>{
+            const guild = await tx.guild.findUnique({
                 where: {
                     guildId: gid
+                },
+                select: {
+                    ownerId: true
+                }
+            });
+            if (!guild) throw new _nestjs_common__rspack_import_1.NotFoundException('Collective not found');
+            if (guild.ownerId === uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('The owner cannot leave. Delete the collective instead.');
+            const removed = await tx.member.deleteMany({
+                where: {
+                    guildId: gid,
+                    userId: uid
+                }
+            });
+            if (removed.count === 0) throw new _nestjs_common__rspack_import_1.ForbiddenException('Not a member of this collective');
+            await tx.guild.updateMany({
+                where: {
+                    guildId: gid,
+                    memberCount: {
+                        gt: 0
+                    }
                 },
                 data: {
                     memberCount: {
                         decrement: 1
                     }
                 }
-            })
-        ]);
+            });
+        });
         let memberIds = [];
         try {
             const members = await this.prisma.member.findMany({
@@ -1298,32 +1316,53 @@ class ChatService {
     }
     async deleteRoom(roomId, userTagId) {
         const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
-        const room = await this.prisma.channel.findUnique({
-            where: {
-                channelId: cid
-            }
+        const cid = (0,_auth_check_service__rspack_import_7.parseId)(roomId, 'roomId');
+        const { members, files } = await this.prisma.$transaction(async (tx)=>{
+            const room = await tx.channel.findUnique({
+                where: {
+                    channelId: cid
+                }
+            });
+            if (!room) throw new _nestjs_common__rspack_import_1.ForbiddenException('No access');
+            const guild = await tx.guild.findUnique({
+                where: {
+                    guildId: room.guildId
+                },
+                select: {
+                    ownerId: true
+                }
+            });
+            if (!guild || guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can delete this room');
+            const members = await tx.member.findMany({
+                where: {
+                    guildId: room.guildId
+                },
+                select: {
+                    userId: true
+                }
+            });
+            const files = await tx.file.findMany({
+                where: {
+                    message: {
+                        channelId: cid
+                    }
+                },
+                select: {
+                    path: true
+                }
+            });
+            const deleted = await tx.channel.deleteMany({
+                where: {
+                    channelId: cid
+                }
+            });
+            if (deleted.count === 0) throw new _nestjs_common__rspack_import_1.ForbiddenException('No access');
+            return {
+                members,
+                files
+            };
         });
-        if (!room) throw new _nestjs_common__rspack_import_1.ForbiddenException('No access');
-        const guild = await this.prisma.guild.findUnique({
-            where: {
-                guildId: room.guildId
-            }
-        });
-        if (!guild || guild.ownerId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('Only the owner can delete this room');
-        const members = await this.prisma.member.findMany({
-            where: {
-                guildId: room.guildId
-            },
-            select: {
-                userId: true
-            }
-        });
-        await this.prisma.channel.delete({
-            where: {
-                channelId: cid
-            }
-        });
+        for (const f of files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
         await this.publishMembership(members.map((m)=>m.userId));
         return {
             ok: true
@@ -1386,7 +1425,7 @@ class ChatService {
     // }
     async createInvite(collectiveId, userTagId) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
         await this.assertMember(gid, uid);
         const guild = await this.prisma.guild.findUniqueOrThrow({
             where: {
@@ -1408,7 +1447,7 @@ class ChatService {
     }
     async Direct_removeMember(collectiveId, targetUserId, userTagId) {
         const uid = await this.uid(userTagId);
-        const gid = (0,_auth_check_service__rspack_import_6.parseId)(collectiveId, 'collectiveId');
+        const gid = (0,_auth_check_service__rspack_import_7.parseId)(collectiveId, 'collectiveId');
         const target = await this.targetUser(targetUserId, 'userId');
         const guild = await this.prisma.guild.findUnique({
             where: {
@@ -1657,8 +1696,8 @@ class ChatService {
     }
     async getRoomMessages(roomId, userTagId, limit = 50, before) {
         const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
-        const beforeId = before ? (0,_auth_check_service__rspack_import_6.parseId)(before, 'before') : undefined;
+        const cid = (0,_auth_check_service__rspack_import_7.parseId)(roomId, 'roomId');
+        const beforeId = before ? (0,_auth_check_service__rspack_import_7.parseId)(before, 'before') : undefined;
         const resolved = await this.assertCanReadChannel(cid, uid);
         const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
         // owner-muted members: their messages are hidden from everyone in this collective  
@@ -1713,7 +1752,7 @@ class ChatService {
     }
     /** Public entry: caller identified by userTagId. */ async createRoomMessage(roomId, userTagId, content, replyToId, files = []) {
         const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
+        const cid = (0,_auth_check_service__rspack_import_7.parseId)(roomId, 'roomId');
         return this.postMessage(uid, cid, content, replyToId, files);
     }
     /** Internal: identity already verified. validate -> persist -> publish to Kafka. */ async postMessage(uid, cid, content, replyToId, files = []) {
@@ -1736,7 +1775,7 @@ class ChatService {
             });
             if (member?.muted) throw new _nestjs_common__rspack_import_1.ForbiddenException('You are muted in this collective');
         }
-        const replyId = replyToId ? (0,_auth_check_service__rspack_import_6.parseId)(replyToId, 'replyToId') : undefined;
+        const replyId = replyToId ? (0,_auth_check_service__rspack_import_7.parseId)(replyToId, 'replyToId') : undefined;
         if (replyId) {
             const original = await this.prisma.message.findUnique({
                 where: {
@@ -1749,9 +1788,6 @@ class ChatService {
             });
             if (!original || (original.channelId ?? original.dmChannelId) !== cid) throw new _nestjs_common__rspack_import_1.BadRequestException('Reply must belong to this channel');
         }
-        await (0,node_fs_promises__rspack_import_2.mkdir)(this.uploadDir, {
-            recursive: true
-        });
         const stored = files.map((file)=>this.validateUpload(file));
         try {
             await (0,node_fs_promises__rspack_import_2.mkdir)(this.uploadDir, {
@@ -1792,14 +1828,16 @@ class ChatService {
             return shapeMessage(message);
         } catch (err) {
             await Promise.allSettled(stored.map((f)=>(0,node_fs_promises__rspack_import_2.unlink)(f.path)));
-            if (err instanceof _nestjs_common__rspack_import_1.BadRequestException || err instanceof _nestjs_common__rspack_import_1.ForbiddenException || err instanceof _nestjs_common__rspack_import_1.NotFoundException) throw err;
+            if (err instanceof _nestjs_common__rspack_import_1.HttpException || err instanceof _generated_prisma_client__rspack_import_4.Prisma.PrismaClientKnownRequestError || err instanceof _generated_prisma_client__rspack_import_4.Prisma.PrismaClientUnknownRequestError || err instanceof _generated_prisma_client__rspack_import_4.Prisma.PrismaClientInitializationError || err instanceof _generated_prisma_client__rspack_import_4.Prisma.PrismaClientValidationError || err instanceof _generated_prisma_client__rspack_import_4.Prisma.PrismaClientRustPanicError) {
+                throw err;
+            }
             console.error('postMessage failed:', err);
             throw new _nestjs_common__rspack_import_1.ServiceUnavailableException('Message could not be sent');
         }
     }
     async editMessage(messageId, userTagId, content) {
         const uid = await this.uid(userTagId);
-        const mid = (0,_auth_check_service__rspack_import_6.parseId)(messageId, 'messageId');
+        const mid = (0,_auth_check_service__rspack_import_7.parseId)(messageId, 'messageId');
         const text = String(content ?? '').trim();
         if (!text) throw new _nestjs_common__rspack_import_1.BadRequestException('Empty message');
         if (text.length > 4000) throw new _nestjs_common__rspack_import_1.BadRequestException('Message too long');
@@ -1832,27 +1870,34 @@ class ChatService {
     }
     async deleteMessage(messageId, userTagId) {
         const uid = await this.uid(userTagId);
-        const mid = (0,_auth_check_service__rspack_import_6.parseId)(messageId, 'messageId');
-        const message = await this.prisma.message.findUnique({
-            where: {
-                messageId: mid
-            },
-            include: {
-                files: true
-            }
+        const mid = (0,_auth_check_service__rspack_import_7.parseId)(messageId, 'messageId');
+        const { files, channelId } = await this.prisma.$transaction(async (tx)=>{
+            const message = await tx.message.findUnique({
+                where: {
+                    messageId: mid
+                },
+                include: {
+                    files: true
+                }
+            });
+            if (!message) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
+            if (message.authorId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('You can only delete your own messages');
+            const deleted = await tx.message.deleteMany({
+                where: {
+                    messageId: mid,
+                    authorId: uid
+                }
+            });
+            if (deleted.count === 0) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
+            return {
+                files: message.files,
+                channelId: message.channelId ?? message.dmChannelId
+            };
         });
-        if (!message) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
-        if (message.authorId !== uid) throw new _nestjs_common__rspack_import_1.ForbiddenException('You can only delete your own messages');
-        await this.prisma.message.delete({
-            where: {
-                messageId: mid
-            }
-        });
-        // remove the blobs from disk — File rows are cascade-deleted, files are not  
-        for (const f of message.files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
-        const messageChannelId = message.channelId ?? message.dmChannelId;
-        void this.kafka.publish(TOPICS.messages, `channel:${messageChannelId}`, {
-            channel_id: String(messageChannelId),
+        // remove the blobs from disk — File rows are cascade-deleted, files are not
+        for (const f of files)await (0,node_fs_promises__rspack_import_2.unlink)(f.path).catch(()=>{});
+        void this.kafka.publish(TOPICS.messages, `channel:${channelId}`, {
+            channel_id: String(channelId),
             message_id: String(mid),
             type: 'MESSAGE_DELETE',
             timestamp: new Date().toISOString()
@@ -1860,6 +1905,27 @@ class ChatService {
         return {
             ok: true
         };
+    }
+    matchesFileSignature(extension, buf) {
+        if (extension === 'txt' || extension === 'md') return !buf.subarray(0, 8192).includes(0);
+        if (extension === 'png') return buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([
+            0x89,
+            0x50,
+            0x4e,
+            0x47,
+            0x0d,
+            0x0a,
+            0x1a,
+            0x0a
+        ]));
+        if (extension === 'jpg' || extension === 'jpeg') return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+        if (extension === 'gif') return buf.length >= 6 && (buf.subarray(0, 6).toString('ascii') === 'GIF87a' || buf.subarray(0, 6).toString('ascii') === 'GIF89a');
+        if (extension === 'webp') return buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+        if (extension === 'pdf') return buf.length >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-';
+        if (extension === 'zip' || extension === 'docx' || extension === 'xlsx' || extension === 'pptx') {
+            return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07);
+        }
+        return false;
     }
     validateUpload(file) {
         const allowed = {
@@ -1876,13 +1942,18 @@ class ChatService {
             xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
         };
-        const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
+        const safeName = String(file.originalname ?? 'file').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 255) || 'file';
+        const extension = safeName.includes('.') ? safeName.split('.').pop()?.toLowerCase() ?? '' : '';
         const type = Object.hasOwn(allowed, extension) ? allowed[extension] : undefined;
-        if (typeof type !== 'string') throw new _nestjs_common__rspack_import_1.BadRequestException(`${file.originalname}: this file type is not allowed`);
-        if (file.size > 10 * 1024 * 1024) throw new _nestjs_common__rspack_import_1.BadRequestException(`${file.originalname}: file is too large`);
+        if (typeof type !== 'string') throw new _nestjs_common__rspack_import_1.BadRequestException(`${safeName}: this file type is not allowed`);
+        if (!file.size || file.size <= 0 || !file.buffer?.length) throw new _nestjs_common__rspack_import_1.BadRequestException(`${safeName}: file is empty`);
+        if (file.size > 100 * 1024 * 1024) throw new _nestjs_common__rspack_import_1.BadRequestException(`${safeName}: file exceeds the 100 MB limit`);
+        if (!this.matchesFileSignature(extension, file.buffer)) {
+            throw new _nestjs_common__rspack_import_1.BadRequestException(`${safeName}: file content does not match .${extension}`);
+        }
         const id = (0,crypto__rspack_import_0.randomBytes)(16).toString('hex');
         return {
-            name: file.originalname,
+            name: safeName,
             size: file.size,
             type,
             path: (0,node_path__rspack_import_3.join)(this.uploadDir, id)
@@ -1890,7 +1961,7 @@ class ChatService {
     }
     async getFile(fileId, userTagId) {
         const uid = await this.uid(userTagId);
-        const id = (0,_auth_check_service__rspack_import_6.parseId)(fileId, 'fileId');
+        const id = (0,_auth_check_service__rspack_import_7.parseId)(fileId, 'fileId');
         const file = await this.prisma.file.findUnique({
             where: {
                 fileId: id
@@ -1912,7 +1983,7 @@ class ChatService {
             'hasOwnProperty',
             'valueOf'
         ].includes(emoji)) throw new _nestjs_common__rspack_import_1.BadRequestException('Invalid reaction');
-        const mid = (0,_auth_check_service__rspack_import_6.parseId)(messageId, 'messageId');
+        const mid = (0,_auth_check_service__rspack_import_7.parseId)(messageId, 'messageId');
         const message = await this.prisma.message.findUnique({
             where: {
                 messageId: mid
@@ -1921,32 +1992,35 @@ class ChatService {
         if (!message) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
         const channelId = message.channelId ?? message.dmChannelId;
         await this.assertCanReadChannel(channelId, uid);
-        const existing = await this.prisma.reaction.findUnique({
-            where: {
-                messageId_userId_emoji: {
+        const updated = await this.prisma.$transaction(async (tx)=>{
+            const removed = await tx.reaction.deleteMany({
+                where: {
                     messageId: mid,
                     userId: uid,
                     emoji
                 }
+            });
+            if (removed.count === 0) {
+                try {
+                    await tx.reaction.create({
+                        data: {
+                            messageId: mid,
+                            userId: uid,
+                            emoji
+                        }
+                    });
+                } catch (err) {
+                    if (err?.code !== 'P2002') throw err;
+                }
             }
-        });
-        if (existing) await this.prisma.reaction.delete({
-            where: {
-                reactionId: existing.reactionId
-            }
-        });
-        else await this.prisma.reaction.create({
-            data: {
-                messageId: mid,
-                userId: uid,
-                emoji
-            }
-        });
-        const updated = await this.prisma.message.findUniqueOrThrow({
-            where: {
-                messageId: mid
-            },
-            include: this.messageInclude
+            const next = await tx.message.findUnique({
+                where: {
+                    messageId: mid
+                },
+                include: this.messageInclude
+            });
+            if (!next) throw new _nestjs_common__rspack_import_1.NotFoundException('Message not found');
+            return next;
         });
         void this.kafka.publish(TOPICS.messages, `channel:${channelId}`, {
             channel_id: String(channelId),
@@ -1959,7 +2033,7 @@ class ChatService {
     // ---------- roster / presence ----------
     async getRoomMembers(roomId, userTagId) {
         const uid = await this.uid(userTagId);
-        const cid = (0,_auth_check_service__rspack_import_6.parseId)(roomId, 'roomId');
+        const cid = (0,_auth_check_service__rspack_import_7.parseId)(roomId, 'roomId');
         const channel = await this.assertGuildChannel(cid, uid);
         const members = await this.prisma.member.findMany({
             where: {
@@ -2036,87 +2110,113 @@ class ChatService {
                 }
             }
         });
+        if (!friendships.length) return [];
         const statuses = await this.presenceReader.statuses(friendships.map((f)=>f.friendId));
-        const out = [];
-        for (const f of friendships){
+        const pairs = friendships.map((f)=>({
+                userA: uid < f.friendId ? uid : f.friendId,
+                userB: uid < f.friendId ? f.friendId : uid
+            }));
+        const dms = await this.prisma.directChannel.findMany({
+            where: {
+                OR: pairs
+            }
+        });
+        const dmByPair = new Map(dms.map((dm)=>[
+                `${dm.userA}:${dm.userB}`,
+                dm
+            ]));
+        const dmIds = dms.map((dm)=>dm.channelId);
+        const readStates = dmIds.length ? await this.prisma.directChannelMember.findMany({
+            where: {
+                channelId: {
+                    in: dmIds
+                },
+                userId: uid
+            },
+            select: {
+                channelId: true,
+                lastReadMessageId: true
+            }
+        }) : [];
+        const readMap = new Map(readStates.map((r)=>[
+                r.channelId,
+                r.lastReadMessageId ?? 0n
+            ]));
+        const dmMeta = new Map();
+        for(let i = 0; i < dmIds.length; i += 4){
+            const batch = dmIds.slice(i, i + 4);
+            await Promise.all(batch.map(async (channelId)=>{
+                const lastReadId = readMap.get(channelId) ?? 0n;
+                const [last, unread] = await Promise.all([
+                    this.prisma.message.findFirst({
+                        where: {
+                            dmChannelId: channelId
+                        },
+                        orderBy: {
+                            messageId: 'desc'
+                        },
+                        include: {
+                            author: {
+                                select: {
+                                    username: true
+                                }
+                            }
+                        }
+                    }),
+                    this.prisma.message.count({
+                        where: {
+                            dmChannelId: channelId,
+                            authorId: {
+                                not: uid
+                            },
+                            messageId: {
+                                gt: lastReadId
+                            }
+                        }
+                    })
+                ]);
+                dmMeta.set(channelId, {
+                    last,
+                    unread
+                });
+            }));
+        }
+        return friendships.map((f)=>{
             const lo = uid < f.friendId ? uid : f.friendId;
             const hi = uid < f.friendId ? f.friendId : uid;
-            const dm = await this.prisma.directChannel.findUnique({
-                where: {
-                    userA_userB: {
-                        userA: lo,
-                        userB: hi
-                    }
-                }
-            });
+            const dm = dmByPair.get(`${lo}:${hi}`);
+            const status = statuses.get(String(f.friendId)) ?? 'offline';
             if (!dm) {
-                out.push({
+                return {
                     partnerId: s(f.friendId),
                     id: s(f.friendId),
                     name: f.friend.username,
                     username: f.friend.username,
                     avatarUrl: f.friend.avatarUrl,
                     roleTitle: f.friend.roleTitle,
-                    status: statuses.get(String(f.friendId)) ?? 'offline',
+                    status,
                     channelId: null,
                     lastMessage: null,
                     lastActiveLabel: '',
                     unreadCount: 0
-                });
-                continue;
+                };
             }
-            const readState = await this.prisma.directChannelMember.findUnique({
-                where: {
-                    channelId_userId: {
-                        channelId: dm.channelId,
-                        userId: uid
-                    }
-                },
-                select: {
-                    lastReadMessageId: true
-                }
-            });
-            const last = await this.prisma.message.findFirst({
-                where: {
-                    dmChannelId: dm.channelId
-                },
-                orderBy: {
-                    messageId: 'desc'
-                },
-                include: {
-                    author: {
-                        select: {
-                            username: true
-                        }
-                    }
-                }
-            });
-            const unread = await this.prisma.message.count({
-                where: {
-                    dmChannelId: dm.channelId,
-                    authorId: {
-                        not: uid
-                    },
-                    messageId: {
-                        gt: readState?.lastReadMessageId ?? 0n
-                    }
-                }
-            });
-            out.push({
+            const meta = dmMeta.get(dm.channelId);
+            const last = meta?.last ?? null;
+            return {
                 partnerId: s(f.friendId),
                 id: s(f.friendId),
                 name: f.friend.username,
                 username: f.friend.username,
                 avatarUrl: f.friend.avatarUrl,
                 roleTitle: f.friend.roleTitle,
-                status: statuses.get(String(f.friendId)) ?? 'offline',
+                status,
                 channelId: s(dm.channelId),
                 lastMessage: last ? `${last.authorId === uid ? 'You' : last.author.username}: ${last.content}` : null,
                 lastActiveLabel: last ? shortAgo(last.createdAt) : '',
-                unreadCount: unread
-            });
-        }
-        return out;
+                unreadCount: meta?.unread ?? 0
+            };
+        });
     }
     async getDirectMessageHistory(userTagId, partnerId) {
         const logger = new chat_service_log('getDirectMessageHistory');
@@ -2348,11 +2448,12 @@ class ChatService {
                 await (0,node_fs_promises__rspack_import_2.unlink)(file.path).catch(()=>{});
             }
         }
-        await this.prisma.directChannel.delete({
+        const removed = await this.prisma.directChannel.deleteMany({
             where: {
                 channelId: dm.channelId
             }
         });
+        if (removed.count === 0) return;
         void this.kafka.publish(TOPICS.messages, `channel:${dm.channelId}`, {
             channel_id: String(dm.channelId),
             type: 'DM_DELETED',
@@ -2388,7 +2489,7 @@ class ChatService {
         this.kafka = kafka;
         this.userCheck = userCheck;
         this.presenceReader = presenceReader;
-        this.uploadDir = process.env.UPLOAD_DIR ?? (0,node_path__rspack_import_3.join)(process.cwd(), 'data', 'uploads');
+        this.uploadDir = (0,node_path__rspack_import_3.resolve)(process.env.UPLOAD_DIR ?? (0,node_path__rspack_import_3.join)(process.cwd(), 'data', 'uploads'));
         this.messageInclude = {
             author: {
                 select: {
@@ -2414,16 +2515,16 @@ ChatService = _ts_decorate([
     (0,_nestjs_common__rspack_import_1.Injectable)(),
     _ts_metadata("design:type", Function),
     _ts_metadata("design:paramtypes", [
-        typeof _prisma_service__rspack_import_4.PrismaService === "undefined" ? Object : _prisma_service__rspack_import_4.PrismaService,
-        typeof _kafka_service__rspack_import_5.KafkaService === "undefined" ? Object : _kafka_service__rspack_import_5.KafkaService,
-        typeof _auth_check_service__rspack_import_6.UserCheckService === "undefined" ? Object : _auth_check_service__rspack_import_6.UserCheckService,
-        typeof _presence_reader_service__rspack_import_7.PresenceReader === "undefined" ? Object : _presence_reader_service__rspack_import_7.PresenceReader
+        typeof _prisma_service__rspack_import_5.PrismaService === "undefined" ? Object : _prisma_service__rspack_import_5.PrismaService,
+        typeof _kafka_service__rspack_import_6.KafkaService === "undefined" ? Object : _kafka_service__rspack_import_6.KafkaService,
+        typeof _auth_check_service__rspack_import_7.UserCheckService === "undefined" ? Object : _auth_check_service__rspack_import_7.UserCheckService,
+        typeof _presence_reader_service__rspack_import_8.PresenceReader === "undefined" ? Object : _presence_reader_service__rspack_import_8.PresenceReader
     ])
 ], ChatService);
 
 
 },
-"./apps/chatsystem/src/dto/collectives.dto.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+25(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   CodeParam: () => (CodeParam),
@@ -2443,9 +2544,9 @@ __webpack_require__.d(__webpack_exports__, {
   UpdateUserDto: () => (UpdateUserDto),
   UserIdParam: () => (UserIdParam)
 });
-/* import */ var class_validator__rspack_import_0 = __webpack_require__("class-validator");
+/* import */ var class_validator__rspack_import_0 = __webpack_require__(26);
 /* import */ var class_validator__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(class_validator__rspack_import_0);
-/* import */ var class_transformer__rspack_import_1 = __webpack_require__("class-transformer");
+/* import */ var class_transformer__rspack_import_1 = __webpack_require__(27);
 /* import */ var class_transformer__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(class_transformer__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2755,14 +2856,14 @@ _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/kafka.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+14(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   KafkaService: () => (KafkaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var kafkajs__rspack_import_1 = __webpack_require__("kafkajs");
+/* import */ var kafkajs__rspack_import_1 = __webpack_require__(15);
 /* import */ var kafkajs__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(kafkajs__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2793,15 +2894,14 @@ function _ts_decorate(decorators, target, key, desc) {
 const sleep = (ms)=>new Promise((r)=>setTimeout(r, ms));
 class KafkaService {
     async onModuleInit() {
-        for(let i = 1;; i++){
+        for(let i = 1; i <= 5; i++){
             try {
                 await this.ensureConnected();
                 this.log.log('producer connected');
                 return;
             } catch (e) {
-                if (i >= 20) throw e;
-                this.log.warn(`Kafka connect retry ${i}/20: ${e.message}`);
-                await sleep(2000);
+                this.log.warn(`Kafka connect retry ${i}/5: ${e.message}`);
+                if (i < 5) await sleep(2000);
             }
         }
     }
@@ -2857,14 +2957,14 @@ KafkaService = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/multer-exception.filter.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+31(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   MulterExceptionFilter: () => (MulterExceptionFilter)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var multer__rspack_import_1 = __webpack_require__("multer");
+/* import */ var multer__rspack_import_1 = __webpack_require__(32);
 /* import */ var multer__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(multer__rspack_import_1);
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -2884,10 +2984,11 @@ function _ts_decorate(decorators, target, key, desc) {
 class MulterExceptionFilter {
     catch(exception, host) {
         const res = host.switchToHttp().getResponse();
-        const status = new _nestjs_common__rspack_import_0.BadRequestException(exception.code === 'LIMIT_FILE_SIZE' ? 'File is too large' : 'Invalid upload').getStatus();
+        const msg = exception.code === 'LIMIT_FILE_SIZE' ? 'File exceeds the 100 MB limit' : exception.code === 'LIMIT_FILE_COUNT' || exception.code === 'LIMIT_UNEXPECTED_FILE' ? 'A message can contain at most 5 files' : 'Invalid upload';
+        const status = new _nestjs_common__rspack_import_0.BadRequestException(msg).getStatus();
         res.status(status).json({
             statusCode: status,
-            message: 'Invalid upload'
+            message: msg
         });
     }
 }
@@ -2897,14 +2998,14 @@ MulterExceptionFilter = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/presence-reader.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+17(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PresenceReader: () => (PresenceReader)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var ioredis__rspack_import_1 = __webpack_require__("ioredis");
+/* import */ var ioredis__rspack_import_1 = __webpack_require__(18);
 /* import */ var ioredis__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(ioredis__rspack_import_1);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -2929,6 +3030,11 @@ function _ts_decorate(decorators, target, key, desc) {
         }
     }
     return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function _ts_metadata(metadataKey, metadataValue) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") {
+        return Reflect.metadata(metadataKey, metadataValue);
+    }
 }
 
 
@@ -2973,22 +3079,27 @@ class PresenceReader {
         _define_property(this, "redis", new ioredis__rspack_import_1.Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
             maxRetriesPerRequest: 3
         }));
+        this.redis.on('error', (err)=>console.error('Redis error:', err.message));
     }
 }
 PresenceReader = _ts_decorate([
-    (0,_nestjs_common__rspack_import_0.Injectable)()
+    (0,_nestjs_common__rspack_import_0.Injectable)(),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [])
 ], PresenceReader);
 
 
 },
-"./apps/chatsystem/src/prisma-exception.filter.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+30(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PrismaExceptionFilter: () => (PrismaExceptionFilter)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _generated_prisma_client__rspack_import_1 = __webpack_require__("./generated/prisma/client.ts");
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
+/* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
+/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__(9);
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -3013,6 +3124,12 @@ function _ts_decorate(decorators, target, key, desc) {
     }
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 }
+function _ts_metadata(metadataKey, metadataValue) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") {
+        return Reflect.metadata(metadataKey, metadataValue);
+    }
+}
+
 
 
 const KNOWN_ERROR_MAP = {
@@ -3024,6 +3141,10 @@ const KNOWN_ERROR_MAP = {
         _nestjs_common__rspack_import_0.HttpStatus.CONFLICT,
         'Operation conflicts with related data'
     ],
+    P2020: [
+        _nestjs_common__rspack_import_0.HttpStatus.BAD_REQUEST,
+        'Value out of range'
+    ],
     P2025: [
         _nestjs_common__rspack_import_0.HttpStatus.NOT_FOUND,
         'Record not found'
@@ -3033,17 +3154,48 @@ const KNOWN_ERROR_MAP = {
         'Concurrent update conflict, please retry'
     ]
 };
-class PrismaExceptionFilter {
+const PG_CONFLICT_CODES = new Set([
+    '23505',
+    '23503',
+    '40001',
+    '40P01'
+]);
+const PG_BAD_REQUEST_CODES = new Set([
+    '22P02',
+    '22003'
+]);
+const TRANSIENT_CODES = new Set([
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'EPIPE',
+    'ENOTFOUND'
+]);
+const DB_UNAVAILABLE_RE = /server_login_retry|server login has been failing|connection terminated|timeout exceeded when trying to connect|too many clients|sorry, too many clients|the database system is starting up|database.*unavailable|p2024/i;
+function pgErrorCode(err) {
+    if (!err || typeof err !== 'object') return undefined;
+    const e = err;
+    if (typeof e.code === 'string') return e.code;
+    if (e.cause && typeof e.cause === 'object' && typeof e.cause.code === 'string') {
+        return e.cause.code;
+    }
+    return undefined;
+}
+class PrismaExceptionFilter extends _nestjs_core__rspack_import_1.BaseExceptionFilter {
     catch(exception, host) {
+        if (exception instanceof _nestjs_common__rspack_import_0.HttpException) {
+            super.catch(exception, host);
+            return;
+        }
         const res = host.switchToHttp().getResponse();
-        if (exception instanceof _generated_prisma_client__rspack_import_1.Prisma.PrismaClientValidationError) {
+        if (exception instanceof _generated_prisma_client__rspack_import_2.Prisma.PrismaClientValidationError) {
             res.status(_nestjs_common__rspack_import_0.HttpStatus.BAD_REQUEST).json({
                 statusCode: _nestjs_common__rspack_import_0.HttpStatus.BAD_REQUEST,
                 message: 'Invalid query parameters'
             });
             return;
         }
-        if (exception instanceof _generated_prisma_client__rspack_import_1.Prisma.PrismaClientKnownRequestError) {
+        if (exception instanceof _generated_prisma_client__rspack_import_2.Prisma.PrismaClientKnownRequestError) {
             const mapped = KNOWN_ERROR_MAP[exception.code];
             if (mapped) {
                 const [status, message] = mapped;
@@ -3054,9 +3206,38 @@ class PrismaExceptionFilter {
                 return;
             }
             this.logger.warn(`Prisma ${exception.code}: ${exception.message}`);
-        } else {
-            this.logger.warn(`Prisma error (${exception.name}): ${exception.message}`);
+            this.sendDbUnavailable(res);
+            return;
         }
+        if (exception instanceof _generated_prisma_client__rspack_import_2.Prisma.PrismaClientUnknownRequestError || exception instanceof _generated_prisma_client__rspack_import_2.Prisma.PrismaClientInitializationError || exception instanceof _generated_prisma_client__rspack_import_2.Prisma.PrismaClientRustPanicError) {
+            this.logger.warn(`Prisma error (${exception.name}): ${exception.message}`);
+            this.sendDbUnavailable(res);
+            return;
+        }
+        const code = pgErrorCode(exception);
+        const msg = exception instanceof Error ? exception.message : '';
+        if (code && PG_BAD_REQUEST_CODES.has(code)) {
+            res.status(_nestjs_common__rspack_import_0.HttpStatus.BAD_REQUEST).json({
+                statusCode: _nestjs_common__rspack_import_0.HttpStatus.BAD_REQUEST,
+                message: 'Invalid database value'
+            });
+            return;
+        }
+        if (code && PG_CONFLICT_CODES.has(code)) {
+            res.status(_nestjs_common__rspack_import_0.HttpStatus.CONFLICT).json({
+                statusCode: _nestjs_common__rspack_import_0.HttpStatus.CONFLICT,
+                message: 'Concurrent update conflict, please retry'
+            });
+            return;
+        }
+        if (code && (TRANSIENT_CODES.has(code) || code.startsWith('08') || code.startsWith('53') || code.startsWith('57')) || DB_UNAVAILABLE_RE.test(msg)) {
+            this.logger.warn(`DB driver error (${code ?? 'unknown'}): ${msg}`);
+            this.sendDbUnavailable(res);
+            return;
+        }
+        super.catch(exception, host);
+    }
+    sendDbUnavailable(res) {
         res.setHeader?.('Retry-After', '5');
         res.status(_nestjs_common__rspack_import_0.HttpStatus.SERVICE_UNAVAILABLE).json({
             statusCode: _nestjs_common__rspack_import_0.HttpStatus.SERVICE_UNAVAILABLE,
@@ -3065,26 +3246,41 @@ class PrismaExceptionFilter {
             message: 'Database temporarily unavailable'
         });
     }
-    constructor(){
-        _define_property(this, "logger", new _nestjs_common__rspack_import_0.Logger(PrismaExceptionFilter.name));
+    constructor(applicationRef){
+        super(applicationRef), _define_property(this, "logger", new _nestjs_common__rspack_import_0.Logger(PrismaExceptionFilter.name));
     }
 }
 PrismaExceptionFilter = _ts_decorate([
-    (0,_nestjs_common__rspack_import_0.Catch)(_generated_prisma_client__rspack_import_1.Prisma.PrismaClientKnownRequestError, _generated_prisma_client__rspack_import_1.Prisma.PrismaClientUnknownRequestError, _generated_prisma_client__rspack_import_1.Prisma.PrismaClientInitializationError, _generated_prisma_client__rspack_import_1.Prisma.PrismaClientValidationError, _generated_prisma_client__rspack_import_1.Prisma.PrismaClientRustPanicError)
+    (0,_nestjs_common__rspack_import_0.Catch)(),
+    _ts_metadata("design:type", Function),
+    _ts_metadata("design:paramtypes", [
+        typeof _nestjs_common__rspack_import_0.HttpServer === "undefined" ? Object : _nestjs_common__rspack_import_0.HttpServer
+    ])
 ], PrismaExceptionFilter);
 
 
 },
-"./apps/chatsystem/src/prisma.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+7(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   PrismaService: () => (PrismaService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__("@prisma/adapter-pg");
+/* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__(8);
 /* import */ var _prisma_adapter_pg__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_prisma_adapter_pg__rspack_import_1);
-/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__("./generated/prisma/client.ts");
+/* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__(9);
+function _define_property(obj, key, value) {
+    if (key in obj) {
+        Object.defineProperty(obj, key, {
+            value: value,
+            enumerable: true,
+            configurable: true,
+            writable: true
+        });
+    } else obj[key] = value;
+    return obj;
+}
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -3106,9 +3302,18 @@ function _ts_metadata(metadataKey, metadataValue) {
 
 
 
+const dbLog = new _nestjs_common__rspack_import_0.Logger('PrismaService');
 class PrismaService extends _generated_prisma_client__rspack_import_2.PrismaClient {
-    onModuleInit() {
-        return this.$connect();
+    async onModuleInit() {
+        for(let i = 1; i <= 5; i++){
+            try {
+                await this.$connect();
+                return;
+            } catch (e) {
+                this.log.warn(`DB connect attempt ${i}/5 failed: ${e.message}`);
+                if (i < 5) await new Promise((r)=>setTimeout(r, 2000));
+            }
+        }
     }
     onModuleDestroy() {
         return this.$disconnect();
@@ -3116,9 +3321,15 @@ class PrismaService extends _generated_prisma_client__rspack_import_2.PrismaClie
     constructor(){
         super({
             adapter: new _prisma_adapter_pg__rspack_import_1.PrismaPg({
-                connectionString: process.env.DATABASE_URL ?? process.env.CHAT_DATABASE_URL
+                connectionString: process.env.DATABASE_URL ?? process.env.CHAT_DATABASE_URL,
+                max: Math.max(1, Number(process.env.DB_POOL_MAX ?? 10) || 10),
+                connectionTimeoutMillis: 5000,
+                idleTimeoutMillis: 30000
+            }, {
+                onPoolError: (err)=>dbLog.warn(`PG pool error: ${err.message}`),
+                onConnectionError: (err)=>dbLog.warn(`PG connection error: ${err.message}`)
             })
-        });
+        }), _define_property(this, "log", dbLog);
     }
 }
 PrismaService = _ts_decorate([
@@ -3129,16 +3340,16 @@ PrismaService = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/request-logging.interceptor.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+28(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   RequestLoggingInterceptor: () => (RequestLoggingInterceptor)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__("rxjs/operators");
+/* import */ var rxjs_operators__rspack_import_1 = __webpack_require__(29);
 /* import */ var rxjs_operators__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(rxjs_operators__rspack_import_1);
-/* import */ var crypto__rspack_import_2 = __webpack_require__("crypto");
+/* import */ var crypto__rspack_import_2 = __webpack_require__(20);
 /* import */ var crypto__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(crypto__rspack_import_2);
 function _define_property(obj, key, value) {
     if (key in obj) {
@@ -3224,18 +3435,18 @@ RequestLoggingInterceptor = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/social.service.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+6(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   SocialService: () => (SocialService)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
-/* import */ var _prisma_service__rspack_import_1 = __webpack_require__("./apps/chatsystem/src/prisma.service.ts");
-/* import */ var _kafka_service__rspack_import_2 = __webpack_require__("./apps/chatsystem/src/kafka.service.ts");
-/* import */ var _auth_check_service__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/auth-check.service.ts");
-/* import */ var _presence_reader_service__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/presence-reader.service.ts");
-/* import */ var _chat_service__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/chat.service.ts");
+/* import */ var _prisma_service__rspack_import_1 = __webpack_require__(7);
+/* import */ var _kafka_service__rspack_import_2 = __webpack_require__(14);
+/* import */ var _auth_check_service__rspack_import_3 = __webpack_require__(16);
+/* import */ var _presence_reader_service__rspack_import_4 = __webpack_require__(17);
+/* import */ var _chat_service__rspack_import_5 = __webpack_require__(19);
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -3446,8 +3657,9 @@ class SocialService {
                     toId: other
                 }
             });
-        } catch  {
-            throw new _nestjs_common__rspack_import_0.ConflictException('Request already sent'); // lost a race against the one-pending-per-pair index
+        } catch (err) {
+            if (err?.code === 'P2002') throw new _nestjs_common__rspack_import_0.ConflictException('Request already sent');
+            throw err;
         }
         await this.notify([
             me,
@@ -3491,27 +3703,85 @@ class SocialService {
     // it is idempotent, so a retry after a failure is safe
     async acceptFriendRequest(tag, requestId) {
         const me = await this.uid(tag);
+        const reqId = (0,_auth_check_service__rspack_import_3.parseId)(requestId, 'requestId');
         const request = await this.prisma.friendRequest.findFirst({
             where: {
-                requestId: (0,_auth_check_service__rspack_import_3.parseId)(requestId, 'requestId'),
+                requestId: reqId,
                 toId: me,
                 status: 'PENDING'
             }
         });
         if (!request) throw new _nestjs_common__rspack_import_0.NotFoundException('Request not found');
         if (await this.blockedEitherWay(request.fromId, me)) throw new _nestjs_common__rspack_import_0.ForbiddenException('You cannot accept this request');
-        await this.chat.addFriend(tag, String(request.fromId));
-        const { count } = await this.prisma.friendRequest.updateMany({
-            where: {
-                requestId: request.requestId,
-                status: 'PENDING'
-            },
-            data: {
-                status: 'ACCEPTED',
-                resolvedAt: new Date()
+        const lo = request.fromId < me ? request.fromId : me;
+        const hi = request.fromId < me ? me : request.fromId;
+        await this.prisma.$transaction(async (tx)=>{
+            const { count } = await tx.friendRequest.updateMany({
+                where: {
+                    requestId: request.requestId,
+                    status: 'PENDING'
+                },
+                data: {
+                    status: 'ACCEPTED',
+                    resolvedAt: new Date()
+                }
+            });
+            if (count === 0) throw new _nestjs_common__rspack_import_0.ConflictException('Request already resolved');
+            await tx.friendship.upsert({
+                where: {
+                    userId_friendId: {
+                        userId: me,
+                        friendId: request.fromId
+                    }
+                },
+                update: {},
+                create: {
+                    userId: me,
+                    friendId: request.fromId
+                }
+            });
+            await tx.friendship.upsert({
+                where: {
+                    userId_friendId: {
+                        userId: request.fromId,
+                        friendId: me
+                    }
+                },
+                update: {},
+                create: {
+                    userId: request.fromId,
+                    friendId: me
+                }
+            });
+            const dm = await tx.directChannel.findUnique({
+                where: {
+                    userA_userB: {
+                        userA: lo,
+                        userB: hi
+                    }
+                }
+            });
+            if (!dm) {
+                const created = await tx.directChannel.create({
+                    data: {
+                        userA: lo,
+                        userB: hi
+                    }
+                });
+                await tx.directChannelMember.createMany({
+                    data: [
+                        {
+                            channelId: created.channelId,
+                            userId: lo
+                        },
+                        {
+                            channelId: created.channelId,
+                            userId: hi
+                        }
+                    ]
+                });
             }
         });
-        if (count === 0) throw new _nestjs_common__rspack_import_0.ConflictException('Request already resolved');
         await this.notify([
             request.fromId,
             me
@@ -3706,36 +3976,29 @@ class SocialService {
         const { me, guild } = await this.ownedGuild(tag, collectiveId);
         const other = (0,_auth_check_service__rspack_import_3.parseId)(userId, 'userId');
         if (other === guild.ownerId) throw new _nestjs_common__rspack_import_0.BadRequestException('The owner cannot be removed. Delete the collective instead.');
-        const existing = await this.prisma.member.findUnique({
-            where: {
-                guildId_userId: {
+        await this.prisma.$transaction(async (tx)=>{
+            const removed = await tx.member.deleteMany({
+                where: {
                     guildId: guild.guildId,
                     userId: other
                 }
-            }
-        });
-        if (!existing) throw new _nestjs_common__rspack_import_0.NotFoundException('Not a member');
-        await this.prisma.$transaction([
-            this.prisma.member.delete({
+            });
+            if (removed.count === 0) throw new _nestjs_common__rspack_import_0.NotFoundException('Not a member');
+            await tx.guild.updateMany({
                 where: {
-                    guildId_userId: {
-                        guildId: guild.guildId,
-                        userId: other
+                    guildId: guild.guildId,
+                    memberCount: {
+                        gt: 0
                     }
-                }
-            }),
-            this.prisma.guild.update({
-                where: {
-                    guildId: guild.guildId
                 },
                 data: {
                     memberCount: {
                         decrement: 1
                     }
                 }
-            }),
+            });
             // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)
-            this.prisma.guildBan.upsert({
+            await tx.guildBan.upsert({
                 where: {
                     guildId_userId: {
                         guildId: guild.guildId,
@@ -3751,8 +4014,8 @@ class SocialService {
                     bannedById: me,
                     createdAt: new Date()
                 }
-            })
-        ]);
+            });
+        });
         // the removed user is told too: their client fetches the collectives again and drops this one
         await this.notify([
             other,
@@ -3763,23 +4026,13 @@ class SocialService {
     async unbanCollectiveMember(tag, collectiveId, userId) {
         const { guild } = await this.ownedGuild(tag, collectiveId);
         const other = (0,_auth_check_service__rspack_import_3.parseId)(userId, 'userId');
-        const ban = await this.prisma.guildBan.findUnique({
+        const removed = await this.prisma.guildBan.deleteMany({
             where: {
-                guildId_userId: {
-                    guildId: guild.guildId,
-                    userId: other
-                }
+                guildId: guild.guildId,
+                userId: other
             }
         });
-        if (!ban) throw new _nestjs_common__rspack_import_0.NotFoundException('Not banned');
-        await this.prisma.guildBan.delete({
-            where: {
-                guildId_userId: {
-                    guildId: guild.guildId,
-                    userId: other
-                }
-            }
-        });
+        if (removed.count === 0) throw new _nestjs_common__rspack_import_0.NotFoundException('Not banned');
         await this.notify(await this.memberIds(guild.guildId));
         return OK;
     }
@@ -3856,12 +4109,12 @@ SocialService = _ts_decorate([
 
 
 },
-"./apps/chatsystem/src/user-tag.decorator.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+24(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   UserTag: () => (UserTag)
 });
-/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_0 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_0);
 
 const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data, ctx)=>{
@@ -3876,7 +4129,7 @@ const UserTag = (0,_nestjs_common__rspack_import_0.createParamDecorator)((_data,
 
 
 },
-"./generated/prisma/client.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+9(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   $Enums: () => (/* reexport module object */ _enums__rspack_import_2),
@@ -3885,9 +4138,9 @@ __webpack_require__.d(__webpack_exports__, {
   Prisma: () => (/* reexport module object */ _internal_prismaNamespace__rspack_import_1),
   PrismaClient: () => (PrismaClient)
 });
-/* import */ var _internal_class__rspack_import_0 = __webpack_require__("./generated/prisma/internal/class.ts");
-/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__("./generated/prisma/internal/prismaNamespace.ts");
-/* import */ var _enums__rspack_import_2 = __webpack_require__("./generated/prisma/enums.ts");
+/* import */ var _internal_class__rspack_import_0 = __webpack_require__(10);
+/* import */ var _internal_prismaNamespace__rspack_import_1 = __webpack_require__(12);
+/* import */ var _enums__rspack_import_2 = __webpack_require__(13);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
 /*
@@ -3918,7 +4171,7 @@ __webpack_require__.d(__webpack_exports__, {
 
 
 },
-"./generated/prisma/enums.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+13(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   ChannelType: () => (ChannelType),
@@ -3944,12 +4197,12 @@ const FriendRequestStatus = {
 
 
 },
-"./generated/prisma/internal/class.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+10(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   getPrismaClientClass: () => (getPrismaClientClass)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(11);
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -3982,14 +4235,14 @@ config.parameterizationSchema = {
     graph: "ngmcAfABGAkAAPYDACAKAADMAwAgEQAA9wMAIBkAAPUDACAbAAD4AwAgHAAA-AMAIB0AAMsDACAeAAD5AwAgIQAA-gMAICIAAPoDACAlAAD7AwAgJgAA-wMAICcAAPwDACAoAAD8AwAgoQIAAPIDADCiAgAAZAAQowIAAPIDADClAgQAAAAB7gIBAAAAAe8CAQAAAAHwAgEA8wMAIfECAQDzAwAh8gIBAPMDACHzAgEA8wMAIQEAAAABACAOAwAA_wMAIAkAAPYDACATAACfBAAgFAAAoQQAIBYAAPkDACAYAAD8AwAgoQIAAKAEADCiAgAAAwAQowIAAKAEADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhBwMAAPsHACAJAAD0BwAgEwAAgQgAIBQAAIIIACAWAAD3BwAgGAAA-gcAIOsCAACiBAAgDgMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAAAAAcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhAwAAAAMAIAEAAAQAMAIAAAUAIBAEAACHBAAgBQAAmQQAIAYAAJ8EACAKAADMAwAgoQIAAJ0EADCiAgAABwAQowIAAJ0EADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhBwQAAPwHACAFAAD_BwAgBgAAgQgAIAoAAIUFACDkAgAAogQAIOUCAACiBAAg6AIAAKIEACAQBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAAAAAbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhAwAAAAcAIAEAAAgAMAIAAAkAIAEAAAAHACADAAAABwAgAQAACAAwAgAACQAgEwcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQwHAAD_BwAgDAAA_gcAIA0AAPsHACAOAAD9BwAgDwAAhQUAIBEAAPUHACASAACACAAgpAIAAKIEACDQAgAAogQAINMCAACiBAAg1AIAAKIEACDVAgAAogQAIBMHAACZBAAgDAAAmgQAIA0AAP8DACAOAACbBAAgDwAAzAMAIBEAAPcDACASAACcBAAgoQIAAJcEADCiAgAADQAQowIAAJcEADCkAgQAjwQAIbECQADKAwAhyQIEAAAAAdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQMAAAANACABAAAOADACAAAPACABAAAABwAgCQkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIQEAAAASACAIBwAAlgQAIAgAAP8DACChAgAAlQQAMKICAAAUABCjAgAAlQQAMKQCBADJAwAhpQIEAMkDACGmAgQAjwQAIQMHAAD-BwAgCAAA-wcAIKYCAACiBAAgCQcAAJYEACAIAAD_AwAgoQIAAJUEADCiAgAAFAAQowIAAJUEADCkAgQAyQMAIaUCBADJAwAhpgIEAI8EACH4AgAAlAQAIAMAAAAUACABAAAVADACAAAWACADAAAADQAgAQAADgAwAgAADwAgAQAAABQAIAEAAAANACABAAAADQAgAwAAAA0AIAEAAA4AMAIAAA8AIAoIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAMkDACHPAgEA9AMAIQIIAAD7BwAgEAAA_QcAIAsIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAAAAAc8CAQD0AwAh9wIAAJIEACADAAAAHQAgAQAAHgAwAgAAHwAgChAAAJEEACChAgAAkAQAMKICAAAhABCjAgAAkAQAMMgCBADJAwAhyQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQEQAAD9BwAgChAAAJEEACChAgAAkAQAMKICAAAhABCjAgAAkAQAMMgCBAAAAAHJAgQAyQMAIcoCAQD0AwAhywICAIoEACHMAgEA9AMAIc0CAQD0AwAhAwAAACEAIAEAACIAMAIAACMAIAEAAAANACABAAAAHQAgAQAAACEAIAEAAAAHACABAAAADQAgDAQAAIcEACAIAAD_AwAgoQIAAIwEADCiAgAAKgAQowIAAIwEADClAgQAyQMAIbcCBADJAwAh3wIBAPMDACHgAgAAjQQAIOECIACOBAAh4gJAAMoDACHjAgQAjwQAIQQEAAD8BwAgCAAA-wcAIN8CAACiBAAg4wIAAKIEACANBAAAhwQAIAgAAP8DACChAgAAjAQAMKICAAAqABCjAgAAjAQAMKUCBADJAwAhtwIEAMkDACHfAgEA8wMAIeACAACNBAAg4QIgAI4EACHiAkAAygMAIeMCBACPBAAh9gIAAIsEACADAAAAKgAgAQAAKwAwAgAALAAgCQQAAIcEACChAgAAiQQAMKICAAAuABCjAgAAiQQAMLcCBADJAwAhygIBAPQDACHcAgQAyQMAId0CBADJAwAh3gICAIoEACEBBAAA_AcAIAkEAACHBAAgoQIAAIkEADCiAgAALgAQowIAAIkEADC3AgQAyQMAIcoCAQD0AwAh3AIEAAAAAd0CBADJAwAh3gICAIoEACEDAAAALgAgAQAALwAwAgAAMAAgDAQAAIcEACAVAAD_AwAgoQIAAIgEADCiAgAAMgAQowIAAIgEADCxAkAAygMAIbYCBADJAwAhtwIEAMkDACG4AgEA9AMAIbkCBADJAwAhugJAAIIEACG7AkAAggQAIQQEAAD8BwAgFQAA-wcAILoCAACiBAAguwIAAKIEACAMBAAAhwQAIBUAAP8DACChAgAAiAQAMKICAAAyABCjAgAAiAQAMLECQADKAwAhtgIEAAAAAbcCBADJAwAhuAIBAAAAAbkCBADJAwAhugJAAIIEACG7AkAAggQAIQMAAAAyACABAAAzADACAAA0ACALBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhBAQAAPwHACAIAAD7BwAgFwAA-wcAIOoCAACiBAAgDAQAAIcEACAIAAD_AwAgFwAA_wMAIKECAACGBAAwogIAADYAEKMCAACGBAAwpQIEAMkDACGxAkAAygMAIbcCBADJAwAh6QIEAMkDACHqAgEA8wMAIfYCAACFBAAgAwAAADYAIAEAADcAMAIAADgAIAEAAAAHACABAAAAKgAgAQAAAC4AIAEAAAAyACABAAAANgAgAwAAACoAIAEAACsAMAIAACwAIAMAAAANACABAAAOADACAAAPACADAAAAHQAgAQAAHgAwAgAAHwAgCAgAAP8DACAaAAD_AwAgoQIAAIQEADCiAgAAQgAQowIAAIQEADClAgQAyQMAIbECQADKAwAhxwIEAMkDACECCAAA-wcAIBoAAPsHACAJCAAA_wMAIBoAAP8DACChAgAAhAQAMKICAABCABCjAgAAhAQAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIfUCAACDBAAgAwAAAEIAIAEAAEMAMAIAAEQAIAMAAABCACABAABDADACAABEACADAAAAFAAgAQAAFQAwAgAAFgAgAwAAADIAIAEAADMAMAIAADQAIAsfAAD_AwAgIAAA_wMAIKECAACABAAwogIAAEkAEKMCAACABAAwsQJAAMoDACHBAgQAyQMAIcICBADJAwAhwwIEAMkDACHFAgAAgQTFAiLGAkAAggQAIQMfAAD7BwAgIAAA-wcAIMYCAACiBAAgCx8AAP8DACAgAAD_AwAgoQIAAIAEADCiAgAASQAQowIAAIAEADCxAkAAygMAIcECBAAAAAHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACEDAAAASQAgAQAASgAwAgAASwAgAwAAAEkAIAEAAEoAMAIAAEsAIAgjAAD_AwAgJAAA_wMAIKECAAD-AwAwogIAAE4AEKMCAAD-AwAwsQJAAMoDACG_AgQAyQMAIcACBADJAwAhAiMAAPsHACAkAAD7BwAgCSMAAP8DACAkAAD_AwAgoQIAAP4DADCiAgAATgAQowIAAP4DADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACH0AgAA_QMAIAMAAABOACABAABPADACAABQACADAAAATgAgAQAATwAwAgAAUAAgAwAAADYAIAEAADcAMAIAADgAIAMAAAA2ACABAAA3ADACAAA4ACABAAAAAwAgAQAAACoAIAEAAAANACABAAAAHQAgAQAAAEIAIAEAAABCACABAAAAFAAgAQAAADIAIAEAAABJACABAAAASQAgAQAAAE4AIAEAAABOACABAAAANgAgAQAAADYAIAEAAAABACAYCQAA9gMAIAoAAMwDACARAAD3AwAgGQAA9QMAIBsAAPgDACAcAAD4AwAgHQAAywMAIB4AAPkDACAhAAD6AwAgIgAA-gMAICUAAPsDACAmAAD7AwAgJwAA_AMAICgAAPwDACChAgAA8gMAMKICAABkABCjAgAA8gMAMKUCBADJAwAh7gIBAPMDACHvAgEA9AMAIfACAQDzAwAh8QIBAPMDACHyAgEA8wMAIfMCAQDzAwAhEwkAAPQHACAKAACFBQAgEQAA9QcAIBkAAPMHACAbAAD2BwAgHAAA9gcAIB0AAIQFACAeAAD3BwAgIQAA-AcAICIAAPgHACAlAAD5BwAgJgAA-QcAICcAAPoHACAoAAD6BwAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAMAAABkACABAABlADACAAABACADAAAAZAAgAQAAZQAwAgAAAQAgAwAAAGQAIAEAAGUAMAIAAAEAIBUJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgHgAA7AcAICEAAO0HACAiAADuBwAgJQAA7wcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAEBLgAAaQAgB6UCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAEBLgAAawAwAS4AAGsAMBUJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhAgAAAAEAIC4AAG4AIAelAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQIAAABkACAuAABwACACAAAAZAAgLgAAcAAgAwAAAAEAIDUAAGkAIDYAAG4AIAEAAAABACABAAAAZAAgCgsAAMgGACA7AADJBgAgPAAAzAYAID0AAMsGACA-AADKBgAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAqhAgAA8QMAMKICAAB3ABCjAgAA8QMAMKUCBAC5AwAh7gIBAOMDACHvAgEAzgMAIfACAQDjAwAh8QIBAOMDACHyAgEA4wMAIfMCAQDjAwAhAwAAAGQAIAEAAHYAMDoAAHcAIAMAAABkACABAABlADACAAABACABAAAABQAgAQAAAAUAIAMAAAADACABAAAEADACAAAFACADAAAAAwAgAQAABAAwAgAABQAgAwAAAAMAIAEAAAQAMAIAAAUAIAsDAADCBgAgCQAAxAYAIBMAAMMGACAUAADFBgAgFgAAxgYAIBgAAMcGACC3AgQAAAABygIBAAAAAesCAQAAAAHsAgQAAAAB7QICAAAAAQEuAAB_ACAFtwIEAAAAAcoCAQAAAAHrAgEAAAAB7AIEAAAAAe0CAgAAAAEBLgAAgQEAMAEuAACBAQAwCwMAAIMGACAJAACFBgAgEwAAhAYAIBQAAIYGACAWAACHBgAgGAAAiAYAILcCBACpBAAhygIBAMAEACHrAgEAygUAIewCBACpBAAh7QICANMEACECAAAABQAgLgAAhAEAIAW3AgQAqQQAIcoCAQDABAAh6wIBAMoFACHsAgQAqQQAIe0CAgDTBAAhAgAAAAMAIC4AAIYBACACAAAAAwAgLgAAhgEAIAMAAAAFACA1AAB_ACA2AACEAQAgAQAAAAUAIAEAAAADACAGCwAA_gUAIDsAAP8FACA8AACCBgAgPQAAgQYAID4AAIAGACDrAgAAogQAIAihAgAA8AMAMKICAACNAQAQowIAAPADADC3AgQAuQMAIcoCAQDOAwAh6wIBAOMDACHsAgQAuQMAIe0CAgDbAwAhAwAAAAMAIAEAAIwBADA6AACNAQAgAwAAAAMAIAEAAAQAMAIAAAUAIAEAAAA4ACABAAAAOAAgAwAAADYAIAEAADcAMAIAADgAIAMAAAA2ACABAAA3ADACAAA4ACADAAAANgAgAQAANwAwAgAAOAAgCAQAAPsFACAIAAD8BQAgFwAA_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AgAgNgAAvAIAIAEAAABEACABAAAAQgAgBQsAAKIFACA7AACjBQAgPAAApgUAID0AAKUFACA-AACkBQAgBqECAADZAwAwogIAAMUCABCjAgAA2QMAMKUCBAC5AwAhsQJAAMQDACHHAgQAuQMAIQMAAABCACABAADEAgAwOgAAxQIAIAMAAABCACABAABDADACAABEACABAAAASwAgAQAAAEsAIAMAAABJACABAABKADACAABLACADAAAASQAgAQAASgAwAgAASwAgAwAAAEkAIAEAAEoAMAIAAEsAIAgfAACgBQAgIAAAoQUAILECQAAAAAHBAgQAAAABwgIEAAAAAcMCBAAAAAHFAgAAAMUCAsYCQAAAAAEBLgAAzQIAIAaxAkAAAAABwQIEAAAAAcICBAAAAAHDAgQAAAABxQIAAADFAgLGAkAAAAABAS4AAM8CADABLgAAzwIAMAgfAACeBQAgIAAAnwUAILECQACzBAAhwQIEAKkEACHCAgQAqQQAIcMCBACpBAAhxQIAAJ0FxQIixgJAAMEEACECAAAASwAgLgAA0gIAIAaxAkAAswQAIcECBACpBAAhwgIEAKkEACHDAgQAqQQAIcUCAACdBcUCIsYCQADBBAAhAgAAAEkAIC4AANQCACACAAAASQAgLgAA1AIAIAMAAABLACA1AADNAgAgNgAA0gIAIAEAAABLACABAAAASQAgBgsAAJgFACA7AACZBQAgPAAAnAUAID0AAJsFACA-AACaBQAgxgIAAKIEACAJoQIAANUDADCiAgAA2wIAEKMCAADVAwAwsQJAAMQDACHBAgQAuQMAIcICBAC5AwAhwwIEALkDACHFAgAA1gPFAiLGAkAAzwMAIQMAAABJACABAADaAgAwOgAA2wIAIAMAAABJACABAABKADACAABLACABAAAAUAAgAQAAAFAAIAMAAABOACABAABPADACAABQACADAAAATgAgAQAATwAwAgAAUAAgAwAAAE4AIAEAAE8AMAIAAFAAIAUjAACWBQAgJAAAlwUAILECQAAAAAG_AgQAAAABwAIEAAAAAQEuAADjAgAgA7ECQAAAAAG_AgQAAAABwAIEAAAAAQEuAADlAgAwAS4AAOUCADAFIwAAlAUAICQAAJUFACCxAkAAswQAIb8CBACpBAAhwAIEAKkEACECAAAAUAAgLgAA6AIAIAOxAkAAswQAIb8CBACpBAAhwAIEAKkEACECAAAATgAgLgAA6gIAIAIAAABOACAuAADqAgAgAwAAAFAAIDUAAOMCACA2AADoAgAgAQAAAFAAIAEAAABOACAFCwAAjwUAIDsAAJAFACA8AACTBQAgPQAAkgUAID4AAJEFACAGoQIAANQDADCiAgAA8QIAEKMCAADUAwAwsQJAAMQDACG_AgQAuQMAIcACBAC5AwAhAwAAAE4AIAEAAPACADA6AADxAgAgAwAAAE4AIAEAAE8AMAIAAFAAIAEAAAA0ACABAAAANAAgAwAAADIAIAEAADMAMAIAADQAIAMAAAAyACABAAAzADACAAA0ACADAAAAMgAgAQAAMwAwAgAANAAgCQQAAI0FACAVAACOBQAgsQJAAAAAAbYCBAAAAAG3AgQAAAABuAIBAAAAAbkCBAAAAAG6AkAAAAABuwJAAAAAAQEuAAD5AgAgB7ECQAAAAAG2AgQAAAABtwIEAAAAAbgCAQAAAAG5AgQAAAABugJAAAAAAbsCQAAAAAEBLgAA-wIAMAEuAAD7AgAwCQQAAIsFACAVAACMBQAgsQJAALMEACG2AgQAqQQAIbcCBACpBAAhuAIBAMAEACG5AgQAqQQAIboCQADBBAAhuwJAAMEEACECAAAANAAgLgAA_gIAIAexAkAAswQAIbYCBACpBAAhtwIEAKkEACG4AgEAwAQAIbkCBACpBAAhugJAAMEEACG7AkAAwQQAIQIAAAAyACAuAACAAwAgAgAAADIAIC4AAIADACADAAAANAAgNQAA-QIAIDYAAP4CACABAAAANAAgAQAAADIAIAcLAACGBQAgOwAAhwUAIDwAAIoFACA9AACJBQAgPgAAiAUAILoCAACiBAAguwIAAKIEACAKoQIAAM0DADCiAgAAhwMAEKMCAADNAwAwsQJAAMQDACG2AgQAuQMAIbcCBAC5AwAhuAIBAM4DACG5AgQAuQMAIboCQADPAwAhuwJAAM8DACEDAAAAMgAgAQAAhgMAMDoAAIcDACADAAAAMgAgAQAAMwAwAgAANAAgCgkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAAAABrwIEAMkDACGwAgQAyQMAIbECQADKAwAhsgIAAMcDACABAAAAigMAIAEAAACKAwAgAgkAAIQFACAKAACFBQAgAwAAABIAIAEAAI0DADACAACKAwAgAwAAABIAIAEAAI0DADACAACKAwAgAwAAABIAIAEAAI0DADACAACKAwAgBgkAAIIFACAKAACDBQAgpAIEAAAAAa8CBAAAAAGwAgQAAAABsQJAAAAAAQEuAACRAwAgBKQCBAAAAAGvAgQAAAABsAIEAAAAAbECQAAAAAEBLgAAkwMAMAEuAACTAwAwBgkAALQEACAKAAC1BAAgpAIEAKkEACGvAgQAqQQAIbACBACpBAAhsQJAALMEACECAAAAigMAIC4AAJYDACAEpAIEAKkEACGvAgQAqQQAIbACBACpBAAhsQJAALMEACECAAAAEgAgLgAAmAMAIAIAAAASACAuAACYAwAgAwAAAIoDACA1AACRAwAgNgAAlgMAIAEAAACKAwAgAQAAABIAIAULAACuBAAgOwAArwQAIDwAALIEACA9AACxBAAgPgAAsAQAIAehAgAAwwMAMKICAACfAwAQowIAAMMDADCkAgQAuQMAIa8CBAC5AwAhsAIEALkDACGxAkAAxAMAIQMAAAASACABAACeAwAwOgAAnwMAIAMAAAASACABAACNAwAwAgAAigMAIAEAAAAWACABAAAAFgAgAwAAABQAIAEAABUAMAIAABYAIAMAAAAUACABAAAVADACAAAWACADAAAAFAAgAQAAFQAwAgAAFgAgBQcAAKwEACAIAACtBAAgpAIEAAAAAaUCBAAAAAGmAgQAAAABAS4AAKcDACADpAIEAAAAAaUCBAAAAAGmAgQAAAABAS4AAKkDADABLgAAqQMAMAUHAACqBAAgCAAAqwQAIKQCBACpBAAhpQIEAKkEACGmAgQAqAQAIQIAAAAWACAuAACsAwAgA6QCBACpBAAhpQIEAKkEACGmAgQAqAQAIQIAAAAUACAuAACuAwAgAgAAABQAIC4AAK4DACADAAAAFgAgNQAApwMAIDYAAKwDACABAAAAFgAgAQAAABQAIAYLAACjBAAgOwAApAQAIDwAAKcEACA9AACmBAAgPgAApQQAIKYCAACiBAAgBqECAAC4AwAwogIAALUDABCjAgAAuAMAMKQCBAC5AwAhpQIEALkDACGmAgQAugMAIQMAAAAUACABAAC0AwAwOgAAtQMAIAMAAAAUACABAAAVADACAAAWACAGoQIAALgDADCiAgAAtQMAEKMCAAC4AwAwpAIEALkDACGlAgQAuQMAIaYCBAC6AwAhDQsAAMADACA7AADBAwAgPAAAwgMAID0AAMIDACA-AADCAwAgpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC_AwAhDQsAALwDACA7AAC9AwAgPAAAvgMAID0AAL4DACA-AAC-AwAgpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC7AwAhDQsAALwDACA7AAC9AwAgPAAAvgMAID0AAL4DACA-AAC-AwAgpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC7AwAhCKcCAgAAAAGoAgIAAAAFqQICAAAABaoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAvAMAIQinAggAAAABqAIIAAAABakCCAAAAAWqAggAAAABqwIIAAAAAawCCAAAAAGtAggAAAABrgIIAL0DACEIpwIEAAAAAagCBAAAAAWpAgQAAAAFqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC-AwAhDQsAAMADACA7AADBAwAgPAAAwgMAID0AAMIDACA-AADCAwAgpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBAC_AwAhCKcCAgAAAAGoAgIAAAAEqQICAAAABKoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAwAMAIQinAggAAAABqAIIAAAABKkCCAAAAASqAggAAAABqwIIAAAAAawCCAAAAAGtAggAAAABrgIIAMEDACEIpwIEAAAAAagCBAAAAASpAgQAAAAEqgIEAAAAAasCBAAAAAGsAgQAAAABrQIEAAAAAa4CBADCAwAhB6ECAADDAwAwogIAAJ8DABCjAgAAwwMAMKQCBAC5AwAhrwIEALkDACGwAgQAuQMAIbECQADEAwAhCwsAAMADACA9AADGAwAgPgAAxgMAIKcCQAAAAAGoAkAAAAAEqQJAAAAABKoCQAAAAAGrAkAAAAABrAJAAAAAAa0CQAAAAAGuAkAAxQMAIQsLAADAAwAgPQAAxgMAID4AAMYDACCnAkAAAAABqAJAAAAABKkCQAAAAASqAkAAAAABqwJAAAAAAawCQAAAAAGtAkAAAAABrgJAAMUDACEIpwJAAAAAAagCQAAAAASpAkAAAAAEqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADGAwAhAq8CBAAAAAGwAgQAAAABCQkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIQinAgQAAAABqAIEAAAABKkCBAAAAASqAgQAAAABqwIEAAAAAawCBAAAAAGtAgQAAAABrgIEAMIDACEIpwJAAAAAAagCQAAAAASpAkAAAAAEqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADGAwAhA7MCAAAUACC0AgAAFAAgtQIAABQAIAOzAgAADQAgtAIAAA0AILUCAAANACAKoQIAAM0DADCiAgAAhwMAEKMCAADNAwAwsQJAAMQDACG2AgQAuQMAIbcCBAC5AwAhuAIBAM4DACG5AgQAuQMAIboCQADPAwAhuwJAAM8DACEOCwAAwAMAID0AANMDACA-AADTAwAgpwIBAAAAAagCAQAAAASpAgEAAAAEqgIBAAAAAasCAQAAAAGsAgEAAAABrQIBAAAAAa4CAQDSAwAhvAIBAAAAAb0CAQAAAAG-AgEAAAABCwsAALwDACA9AADRAwAgPgAA0QMAIKcCQAAAAAGoAkAAAAAFqQJAAAAABaoCQAAAAAGrAkAAAAABrAJAAAAAAa0CQAAAAAGuAkAA0AMAIQsLAAC8AwAgPQAA0QMAID4AANEDACCnAkAAAAABqAJAAAAABakCQAAAAAWqAkAAAAABqwJAAAAAAawCQAAAAAGtAkAAAAABrgJAANADACEIpwJAAAAAAagCQAAAAAWpAkAAAAAFqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADRAwAhDgsAAMADACA9AADTAwAgPgAA0wMAIKcCAQAAAAGoAgEAAAAEqQIBAAAABKoCAQAAAAGrAgEAAAABrAIBAAAAAa0CAQAAAAGuAgEA0gMAIbwCAQAAAAG9AgEAAAABvgIBAAAAAQunAgEAAAABqAIBAAAABKkCAQAAAASqAgEAAAABqwIBAAAAAawCAQAAAAGtAgEAAAABrgIBANMDACG8AgEAAAABvQIBAAAAAb4CAQAAAAEGoQIAANQDADCiAgAA8QIAEKMCAADUAwAwsQJAAMQDACG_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-AMAIB0AAMsDACAeAAD5AwAgIQAA-gMAICIAAPoDACAlAAD7AwAgJgAA-wMAICcAAPwDACAoAAD8AwAgoQIAAPIDADCiAgAAZAAQowIAAPIDADClAgQAyQMAIe4CAQDzAwAh7wIBAPQDACHwAgEA8wMAIfECAQDzAwAh8gIBAPMDACHzAgEA8wMAIQunAgEAAAABqAIBAAAABakCAQAAAAWqAgEAAAABqwIBAAAAAawCAQAAAAGtAgEAAAABrgIBAOoDACG8AgEAAAABvQIBAAAAAb4CAQAAAAELpwIBAAAAAagCAQAAAASpAgEAAAAEqgIBAAAAAasCAQAAAAGsAgEAAAABrQIBAAAAAa4CAQDTAwAhvAIBAAAAAb0CAQAAAAG-AgEAAAABA7MCAAADACC0AgAAAwAgtQIAAAMAIAOzAgAAKgAgtAIAACoAILUCAAAqACADswIAAB0AILQCAAAdACC1AgAAHQAgA7MCAABCACC0AgAAQgAgtQIAAEIAIAOzAgAAMgAgtAIAADIAILUCAAAyACADswIAAEkAILQCAABJACC1AgAASQAgA7MCAABOACC0AgAATgAgtQIAAE4AIAOzAgAANgAgtAIAADYAILUCAAA2ACACvwIEAAAAAcACBAAAAAEIIwAA_wMAICQAAP8DACChAgAA_gMAMKICAABOABCjAgAA_gMAMLECQADKAwAhvwIEAMkDACHAAgQAyQMAIRoJAAD2AwAgCgAAzAMAIBEAAPcDACAZAAD1AwAgGwAA-AMAIBwAAPgDACAdAADLAwAgHgAA-QMAICEAAPoDACAiAAD6AwAgJQAA-wMAICYAAPsDACAnAAD8AwAgKAAA_AMAIKECAADyAwAwogIAAGQAEKMCAADyAwAwpQIEAMkDACHuAgEA8wMAIe8CAQD0AwAh8AIBAPMDACHxAgEA8wMAIfICAQDzAwAh8wIBAPMDACH5AgAAZAAg-gIAAGQAIAsfAAD_AwAgIAAA_wMAIKECAACABAAwogIAAEkAEKMCAACABAAwsQJAAMoDACHBAgQAyQMAIcICBADJAwAhwwIEAMkDACHFAgAAgQTFAiLGAkAAggQAIQSnAgAAAMUCAqgCAAAAxQIIqQIAAADFAgiuAgAA2APFAiIIpwJAAAAAAagCQAAAAAWpAkAAAAAFqgJAAAAAAasCQAAAAAGsAkAAAAABrQJAAAAAAa4CQADRAwAhAqUCBAAAAAHHAgQAAAABCAgAAP8DACAaAAD_AwAgoQIAAIQEADCiAgAAQgAQowIAAIQEADClAgQAyQMAIbECQADKAwAhxwIEAMkDACECpQIEAAAAAbcCBAAAAAELBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhEAMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAMkDACHKAgEA9AMAIesCAQDzAwAh7AIEAMkDACHtAgIAigQAIfkCAAADACD6AgAAAwAgDAQAAIcEACAVAAD_AwAgoQIAAIgEADCiAgAAMgAQowIAAIgEADCxAkAAygMAIbYCBADJAwAhtwIEAMkDACG4AgEA9AMAIbkCBADJAwAhugJAAIIEACG7AkAAggQAIQkEAACHBAAgoQIAAIkEADCiAgAALgAQowIAAIkEADC3AgQAyQMAIcoCAQD0AwAh3AIEAMkDACHdAgQAyQMAId4CAgCKBAAhCKcCAgAAAAGoAgIAAAAEqQICAAAABKoCAgAAAAGrAgIAAAABrAICAAAAAa0CAgAAAAGuAgIAwAMAIQKlAgQAAAABtwIEAAAAAQwEAACHBAAgCAAA_wMAIKECAACMBAAwogIAACoAEKMCAACMBAAwpQIEAMkDACG3AgQAyQMAId8CAQDzAwAh4AIAAI0EACDhAiAAjgQAIeICQADKAwAh4wIEAI8EACEMpwKAAAAAAaoCgAAAAAGrAoAAAAABrAKAAAAAAa0CgAAAAAGuAoAAAAAB1gIBAAAAAdcCAQAAAAHYAgEAAAAB2QKAAAAAAdoCgAAAAAHbAoAAAAABAqcCIAAAAAGuAiAA5wMAIQinAgQAAAABqAIEAAAABakCBAAAAAWqAgQAAAABqwIEAAAAAawCBAAAAAGtAgQAAAABrgIEAL4DACEKEAAAkQQAIKECAACQBAAwogIAACEAEKMCAACQBAAwyAIEAMkDACHJAgQAyQMAIcoCAQD0AwAhywICAIoEACHMAgEA9AMAIc0CAQD0AwAhFQcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIfkCAAANACD6AgAADQAgA6UCBAAAAAHJAgQAAAABzwIBAAAAAQoIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAMkDACHPAgEA9AMAIQKkAgQAAAABpQIEAAAAAQgHAACWBAAgCAAA_wMAIKECAACVBAAwogIAABQAEKMCAACVBAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAhCwkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIfkCAAASACD6AgAAEgAgEwcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQynAoAAAAABqgKAAAAAAasCgAAAAAGsAoAAAAABrQKAAAAAAa4CgAAAAAHWAgEAAAAB1wIBAAAAAdgCAQAAAAHZAoAAAAAB2gKAAAAAAdsCgAAAAAESBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAMkDACG3AgQAyQMAIcoCAQD0AwAhzAIAAJ4E6AIi3gICAIoEACHkAgEA8wMAIeUCAQDzAwAh5gICAIoEACHoAgQAjwQAIfkCAAAHACD6AgAABwAgCwkAAMsDACAKAADMAwAgoQIAAMgDADCiAgAAEgAQowIAAMgDADCkAgQAyQMAIa8CBADJAwAhsAIEAMkDACGxAkAAygMAIfkCAAASACD6AgAAEgAgFQcAAJkEACAMAACaBAAgDQAA_wMAIA4AAJsEACAPAADMAwAgEQAA9wMAIBIAAJwEACChAgAAlwQAMKICAAANABCjAgAAlwQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIfkCAAANACD6AgAADQAgA7MCAAAhACC0AgAAIQAgtQIAACEAIBAEAACHBAAgBQAAmQQAIAYAAJ8EACAKAADMAwAgoQIAAJ0EADCiAgAABwAQowIAAJ0EADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhBKcCAAAA6AICqAIAAADoAgipAgAAAOgCCK4CAADuA-gCIgOzAgAABwAgtAIAAAcAILUCAAAHACAOAwAA_wMAIAkAAPYDACATAACfBAAgFAAAoQQAIBYAAPkDACAYAAD8AwAgoQIAAKAEADCiAgAAAwAQowIAAKAEADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhA7MCAAAuACC0AgAALgAgtQIAAC4AIAAAAAAAAAX-AgQAAAABhAMEAAAAAYUDBAAAAAGGAwQAAAABhwMEAAAAAQX-AgQAAAABhAMEAAAAAYUDBAAAAAGGAwQAAAABhwMEAAAAAQU1AACXCQAgNgAAnQkAIPsCAACYCQAg_AIAAJwJACCBAwAAigMAIAU1AACVCQAgNgAAmgkAIPsCAACWCQAg_AIAAJkJACCBAwAAAQAgAzUAAJcJACD7AgAAmAkAIIEDAACKAwAgAzUAAJUJACD7AgAAlgkAIIEDAAABACAAAAAAAAH-AkAAAAABCzUAAPYEADA2AAD7BAAw-wIAAPcEADD8AgAA-AQAMP0CAAD5BAAg_gIAAPoEADD_AgAA-gQAMIADAAD6BAAwgQMAAPoEADCCAwAA_AQAMIMDAAD9BAAwCzUAALYEADA2AAC7BAAw-wIAALcEADD8AgAAuAQAMP0CAAC5BAAg_gIAALoEADD_AgAAugQAMIADAAC6BAAwgQMAALoEADCCAwAAvAQAMIMDAAC9BAAwDgcAAO4EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAgAAAA8AIDUAAPQEACADAAAADwAgNQAA9AQAIDYAAMIEACABLgAAlAkAMBMHAACZBAAgDAAAmgQAIA0AAP8DACAOAACbBAAgDwAAzAMAIBEAAPcDACASAACcBAAgoQIAAJcEADCiAgAADQAQowIAAJcEADCkAgQAjwQAIbECQADKAwAhyQIEAAAAAdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQIAAAAPACAuAADCBAAgAgAAAL4EACAuAAC_BAAgDKECAAC9BAAwogIAAL4EABCjAgAAvQQAMKQCBACPBAAhsQJAAMoDACHJAgQAyQMAIdACBACPBAAh0QIEAMkDACHSAgEA9AMAIdMCAACYBAAg1AIEAI8EACHVAkAAggQAIQyhAgAAvQQAMKICAAC-BAAQowIAAL0EADCkAgQAjwQAIbECQADKAwAhyQIEAMkDACHQAgQAjwQAIdECBADJAwAh0gIBAPQDACHTAgAAmAQAINQCBACPBAAh1QJAAIIEACEIpAIEAKgEACGxAkAAswQAIckCBACpBAAh0QIEAKkEACHSAgEAwAQAIdMCgAAAAAHUAgQAqAQAIdUCQADBBAAhAf4CAQAAAAEB_gJAAAAAAQ4HAADDBAAgDQAAxAQAIA4AAMUEACAPAADGBAAgEQAAxwQAIBIAAMgEACCkAgQAqAQAIbECQACzBAAhyQIEAKkEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEHNQAA_ggAIDYAAJIJACD7AgAA_wgAIPwCAACRCQAg_wIAAAcAIIADAAAHACCBAwAACQAgBTUAAPoIACA2AACPCQAg-wIAAPsIACD8AgAAjgkAIIEDAAABACAHNQAA-AgAIDYAAIwJACD7AgAA-QgAIPwCAACLCQAg_wIAAA0AIIADAAANACCBAwAADwAgCzUAAOQEADA2AADoBAAw-wIAAOUEADD8AgAA5gQAMP0CAADnBAAg_gIAALoEADD_AgAAugQAMIADAAC6BAAwgQMAALoEADCCAwAA6QQAMIMDAAC9BAAwCzUAANYEADA2AADbBAAw-wIAANcEADD8AgAA2AQAMP0CAADZBAAg_gIAANoEADD_AgAA2gQAMIADAADaBAAwgQMAANoEADCCAwAA3AQAMIMDAADdBAAwCzUAAMkEADA2AADOBAAw-wIAAMoEADD8AgAAywQAMP0CAADMBAAg_gIAAM0EADD_AgAAzQQAMIADAADNBAAwgQMAAM0EADCCAwAAzwQAMIMDAADQBAAwBcgCBAAAAAHKAgEAAAABywICAAAAAcwCAQAAAAHNAgEAAAABAgAAACMAIDUAANUEACADAAAAIwAgNQAA1QQAIDYAANQEACABLgAAigkAMAoQAACRBAAgoQIAAJAEADCiAgAAIQAQowIAAJAEADDIAgQAAAAByQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQIAAAAjACAuAADUBAAgAgAAANEEACAuAADSBAAgCaECAADQBAAwogIAANEEABCjAgAA0AQAMMgCBADJAwAhyQIEAMkDACHKAgEA9AMAIcsCAgCKBAAhzAIBAPQDACHNAgEA9AMAIQmhAgAA0AQAMKICAADRBAAQowIAANAEADDIAgQAyQMAIckCBADJAwAhygIBAPQDACHLAgIAigQAIcwCAQD0AwAhzQIBAPQDACEFyAIEAKkEACHKAgEAwAQAIcsCAgDTBAAhzAIBAMAEACHNAgEAwAQAIQX-AgIAAAABhAMCAAAAAYUDAgAAAAGGAwIAAAABhwMCAAAAAQXIAgQAqQQAIcoCAQDABAAhywICANMEACHMAgEAwAQAIc0CAQDABAAhBcgCBAAAAAHKAgEAAAABywICAAAAAcwCAQAAAAHNAgEAAAABBQgAAOMEACClAgQAAAABsQJAAAAAAc4CBAAAAAHPAgEAAAABAgAAAB8AIDUAAOIEACADAAAAHwAgNQAA4gQAIDYAAOAEACABLgAAiQkAMAsIAAD_AwAgEAAAkQQAIKECAACTBAAwogIAAB0AEKMCAACTBAAwpQIEAMkDACGxAkAAygMAIckCBADJAwAhzgIEAAAAAc8CAQD0AwAh9wIAAJIEACACAAAAHwAgLgAA4AQAIAIAAADeBAAgLgAA3wQAIAihAgAA3QQAMKICAADeBAAQowIAAN0EADClAgQAyQMAIbECQADKAwAhyQIEAMkDACHOAgQAyQMAIc8CAQD0AwAhCKECAADdBAAwogIAAN4EABCjAgAA3QQAMKUCBADJAwAhsQJAAMoDACHJAgQAyQMAIc4CBADJAwAhzwIBAPQDACEEpQIEAKkEACGxAkAAswQAIc4CBACpBAAhzwIBAMAEACEFCAAA4QQAIKUCBACpBAAhsQJAALMEACHOAgQAqQQAIc8CAQDABAAhBTUAAIQJACA2AACHCQAg-wIAAIUJACD8AgAAhgkAIIEDAAABACAFCAAA4wQAIKUCBAAAAAGxAkAAAAABzgIEAAAAAc8CAQAAAAEDNQAAhAkAIPsCAACFCQAggQMAAAEAIA4HAADuBAAgDAAA7wQAIA0AAPAEACAPAADxBAAgEQAA8gQAIBIAAPMEACCkAgQAAAABsQJAAAAAAckCBAAAAAHQAgQAAAAB0QIEAAAAAdICAQAAAAHTAoAAAAAB1QJAAAAAAQIAAAAPACA1AADtBAAgAwAAAA8AIDUAAO0EACA2AADrBAAgAS4AAIMJADACAAAADwAgLgAA6wQAIAIAAAC-BAAgLgAA6gQAIAikAgQAqAQAIbECQACzBAAhyQIEAKkEACHQAgQAqAQAIdECBACpBAAh0gIBAMAEACHTAoAAAAAB1QJAAMEEACEOBwAAwwQAIAwAAOwEACANAADEBAAgDwAAxgQAIBEAAMcEACASAADIBAAgpAIEAKgEACGxAkAAswQAIckCBACpBAAh0AIEAKgEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdUCQADBBAAhBzUAAPwIACA2AACBCQAg-wIAAP0IACD8AgAAgAkAIP8CAAASACCAAwAAEgAggQMAAIoDACAOBwAA7gQAIAwAAO8EACANAADwBAAgDwAA8QQAIBEAAPIEACASAADzBAAgpAIEAAAAAbECQAAAAAHJAgQAAAAB0AIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdUCQAAAAAEDNQAA_ggAIPsCAAD_CAAggQMAAAkAIAM1AAD8CAAg-wIAAP0IACCBAwAAigMAIAM1AAD6CAAg-wIAAPsIACCBAwAAAQAgBDUAAOQEADD7AgAA5QQAMP0CAADnBAAggQMAALoEADAENQAA1gQAMPsCAADXBAAw_QIAANkEACCBAwAA2gQAMAQ1AADJBAAw-wIAAMoEADD9AgAAzAQAIIEDAADNBAAwDgcAAO4EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAzUAAPgIACD7AgAA-QgAIIEDAAAPACADCAAArQQAIKUCBAAAAAGmAgQAAAABAgAAABYAIDUAAIEFACADAAAAFgAgNQAAgQUAIDYAAIAFACABLgAA9wgAMAkHAACWBAAgCAAA_wMAIKECAACVBAAwogIAABQAEKMCAACVBAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAh-AIAAJQEACACAAAAFgAgLgAAgAUAIAIAAAD-BAAgLgAA_wQAIAahAgAA_QQAMKICAAD-BAAQowIAAP0EADCkAgQAyQMAIaUCBADJAwAhpgIEAI8EACEGoQIAAP0EADCiAgAA_gQAEKMCAAD9BAAwpAIEAMkDACGlAgQAyQMAIaYCBACPBAAhAqUCBACpBAAhpgIEAKgEACEDCAAAqwQAIKUCBACpBAAhpgIEAKgEACEDCAAArQQAIKUCBAAAAAGmAgQAAAABBDUAAPYEADD7AgAA9wQAMP0CAAD5BAAggQMAAPoEADAENQAAtgQAMPsCAAC3BAAw_QIAALkEACCBAwAAugQAMAAAAAAAAAAFNQAA7wgAIDYAAPUIACD7AgAA8AgAIPwCAAD0CAAggQMAAAUAIAU1AADtCAAgNgAA8ggAIPsCAADuCAAg_AIAAPEIACCBAwAAAQAgAzUAAO8IACD7AgAA8AgAIIEDAAAFACADNQAA7QgAIPsCAADuCAAggQMAAAEAIAAAAAAABTUAAOUIACA2AADrCAAg-wIAAOYIACD8AgAA6ggAIIEDAAABACAFNQAA4wgAIDYAAOgIACD7AgAA5AgAIPwCAADnCAAggQMAAAEAIAM1AADlCAAg-wIAAOYIACCBAwAAAQAgAzUAAOMIACD7AgAA5AgAIIEDAAABACAAAAAAAAH-AgAAAMUCAgU1AADbCAAgNgAA4QgAIPsCAADcCAAg_AIAAOAIACCBAwAAAQAgBTUAANkIACA2AADeCAAg-wIAANoIACD8AgAA3QgAIIEDAAABACADNQAA2wgAIPsCAADcCAAggQMAAAEAIAM1AADZCAAg-wIAANoIACCBAwAAAQAgAAAAAAAFNQAA0QgAIDYAANcIACD7AgAA0ggAIPwCAADWCAAggQMAAAEAIAU1AADPCAAgNgAA1AgAIPsCAADQCAAg_AIAANMIACCBAwAAAQAgAzUAANEIACD7AgAA0ggAIIEDAAABACADNQAAzwgAIPsCAADQCAAggQMAAAEAIAAAAAAABTUAAMoIACA2AADNCAAg-wIAAMsIACD8AgAAzAgAIIEDAAAPACADNQAAyggAIPsCAADLCAAggQMAAA8AIAAAAAAABTUAAMUIACA2AADICAAg-wIAAMYIACD8AgAAxwgAIIEDAAAPACADNQAAxQgAIPsCAADGCAAggQMAAA8AIAAAAAAAAAAAAAAFNQAAwAgAIDYAAMMIACD7AgAAwQgAIPwCAADCCAAggQMAAAUAIAM1AADACAAg-wIAAMEIACCBAwAABQAgAAAAAAAB_gIBAAAAAQH-AiAAAAABBTUAALgIACA2AAC-CAAg-wIAALkIACD8AgAAvQgAIIEDAAAFACAFNQAAtggAIDYAALsIACD7AgAAtwgAIPwCAAC6CAAggQMAAAEAIAM1AAC4CAAg-wIAALkIACCBAwAABQAgAzUAALYIACD7AgAAtwgAIIEDAAABACAAAAAAAAH-AgAAAOgCAgU1AACsCAAgNgAAtAgAIPsCAACtCAAg_AIAALMIACCBAwAABQAgBzUAAKoIACA2AACxCAAg-wIAAKsIACD8AgAAsAgAIP8CAAAHACCAAwAABwAggQMAAAkAIAs1AADjBQAwNgAA6AUAMPsCAADkBQAw_AIAAOUFADD9AgAA5gUAIP4CAADnBQAw_wIAAOcFADCAAwAA5wUAMIEDAADnBQAwggMAAOkFADCDAwAA6gUAMAs1AADaBQAwNgAA3gUAMPsCAADbBQAw_AIAANwFADD9AgAA3QUAIP4CAAC6BAAw_wIAALoEADCAAwAAugQAMIEDAAC6BAAwggMAAN8FADCDAwAAvQQAMA4MAADvBAAgDQAA8AQAIA4AAPUEACAPAADxBAAgEQAA8gQAIBIAAPMEACCxAkAAAAAByQIEAAAAAdACBAAAAAHRAgQAAAAB0gIBAAAAAdMCgAAAAAHUAgQAAAAB1QJAAAAAAQIAAAAPACA1AADiBQAgAwAAAA8AIDUAAOIFACA2AADhBQAgAS4AAK8IADACAAAADwAgLgAA4QUAIAIAAAC-BAAgLgAA4AUAIAixAkAAswQAIckCBACpBAAh0AIEAKgEACHRAgQAqQQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEODAAA7AQAIA0AAMQEACAOAADFBAAgDwAAxgQAIBEAAMcEACASAADIBAAgsQJAALMEACHJAgQAqQQAIdACBACoBAAh0QIEAKkEACHSAgEAwAQAIdMCgAAAAAHUAgQAqAQAIdUCQADBBAAhDgwAAO8EACANAADwBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAILECQAAAAAHJAgQAAAAB0AIEAAAAAdECBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABCwQAAO8FACAGAADwBQAgCgAA8QUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAQIAAAAJACA1AADuBQAgAwAAAAkAIDUAAO4FACA2AADtBQAgAS4AAK4IADAQBAAAhwQAIAUAAJkEACAGAACfBAAgCgAAzAMAIKECAACdBAAwogIAAAcAEKMCAACdBAAwpAIEAAAAAbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhAgAAAAkAIC4AAO0FACACAAAA6wUAIC4AAOwFACAMoQIAAOoFADCiAgAA6wUAEKMCAADqBQAwpAIEAMkDACG3AgQAyQMAIcoCAQD0AwAhzAIAAJ4E6AIi3gICAIoEACHkAgEA8wMAIeUCAQDzAwAh5gICAIoEACHoAgQAjwQAIQyhAgAA6gUAMKICAADrBQAQowIAAOoFADCkAgQAyQMAIbcCBADJAwAhygIBAPQDACHMAgAAngToAiLeAgIAigQAIeQCAQDzAwAh5QIBAPMDACHmAgIAigQAIegCBACPBAAhCKQCBACpBAAhtwIEAKkEACHKAgEAwAQAIcwCAADVBegCIt4CAgDTBAAh5AIBAMoFACHlAgEAygUAIeYCAgDTBAAhCwQAANYFACAGAADYBQAgCgAA2QUAIKQCBACpBAAhtwIEAKkEACHKAgEAwAQAIcwCAADVBegCIt4CAgDTBAAh5AIBAMoFACHlAgEAygUAIeYCAgDTBAAhCwQAAO8FACAGAADwBQAgCgAA8QUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAQM1AACsCAAg-wIAAK0IACCBAwAABQAgBDUAAOMFADD7AgAA5AUAMP0CAADmBQAggQMAAOcFADAENQAA2gUAMPsCAADbBQAw_QIAAN0FACCBAwAAugQAMAM1AACqCAAg-wIAAKsIACCBAwAACQAgAAAAAAAFNQAAnwgAIDYAAKgIACD7AgAAoAgAIPwCAACnCAAggQMAAAUAIAU1AACdCAAgNgAApQgAIPsCAACeCAAg_AIAAKQIACCBAwAAAQAgBTUAAJsIACA2AACiCAAg-wIAAJwIACD8AgAAoQgAIIEDAAABACADNQAAnwgAIPsCAACgCAAggQMAAAUAIAM1AACdCAAg-wIAAJ4IACCBAwAAAQAgAzUAAJsIACD7AgAAnAgAIIEDAAABACAAAAAAAAU1AACRCAAgNgAAmQgAIPsCAACSCAAg_AIAAJgIACCBAwAAAQAgCzUAALkGADA2AAC9BgAw-wIAALoGADD8AgAAuwYAMP0CAAC8BgAg_gIAAOcFADD_AgAA5wUAMIADAADnBQAwgQMAAOcFADCCAwAAvgYAMIMDAADqBQAwCzUAAK0GADA2AACyBgAw-wIAAK4GADD8AgAArwYAMP0CAACwBgAg_gIAALEGADD_AgAAsQYAMIADAACxBgAwgQMAALEGADCCAwAAswYAMIMDAAC0BgAwCzUAAKEGADA2AACmBgAw-wIAAKIGADD8AgAAowYAMP0CAACkBgAg_gIAAKUGADD_AgAApQYAMIADAAClBgAwgQMAAKUGADCCAwAApwYAMIMDAACoBgAwCzUAAJUGADA2AACaBgAw-wIAAJYGADD8AgAAlwYAMP0CAACYBgAg_gIAAJkGADD_AgAAmQYAMIADAACZBgAwgQMAAJkGADCCAwAAmwYAMIMDAACcBgAwCzUAAIkGADA2AACOBgAw-wIAAIoGADD8AgAAiwYAMP0CAACMBgAg_gIAAI0GADD_AgAAjQYAMIADAACNBgAwgQMAAI0GADCCAwAAjwYAMIMDAACQBgAwBggAAPwFACAXAAD9BQAgpQIEAAAAAbECQAAAAAHpAgQAAAAB6gIBAAAAAQIAAAA4ACA1AACUBgAgAwAAADgAIDUAAJQGACA2AACTBgAgAS4AAJcIADAMBAAAhwQAIAgAAP8DACAXAAD_AwAgoQIAAIYEADCiAgAANgAQowIAAIYEADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAh9gIAAIUEACACAAAAOAAgLgAAkwYAIAIAAACRBgAgLgAAkgYAIAihAgAAkAYAMKICAACRBgAQowIAAJAGADClAgQAyQMAIbECQADKAwAhtwIEAMkDACHpAgQAyQMAIeoCAQDzAwAhCKECAACQBgAwogIAAJEGABCjAgAAkAYAMKUCBADJAwAhsQJAAMoDACG3AgQAyQMAIekCBADJAwAh6gIBAPMDACEEpQIEAKkEACGxAkAAswQAIekCBACpBAAh6gIBAMoFACEGCAAA-QUAIBcAAPoFACClAgQAqQQAIbECQACzBAAh6QIEAKkEACHqAgEAygUAIQYIAAD8BQAgFwAA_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_QIAALwGACCBAwAA5wUAMAQ1AACtBgAw-wIAAK4GADD9AgAAsAYAIIEDAACxBgAwBDUAAKEGADD7AgAAogYAMP0CAACkBgAggQMAAKUGADAENQAAlQYAMPsCAACWBgAw_QIAAJgGACCBAwAAmQYAMAQ1AACJBgAw-wIAAIoGADD9AgAAjAYAIIEDAACNBgAwAAAAAAALNQAA2QcAMDYAAN4HADD7AgAA2gcAMPwCAADbBwAw_QIAANwHACD-AgAA3QcAMP8CAADdBwAwgAMAAN0HADCBAwAA3QcAMIIDAADfBwAwgwMAAOAHADALNQAA0AcAMDYAANQHADD7AgAA0QcAMPwCAADSBwAw_QIAANMHACD-AgAAsQYAMP8CAACxBgAwgAMAALEGADCBAwAAsQYAMIIDAADVBwAwgwMAALQGADALNQAAxwcAMDYAAMsHADD7AgAAyAcAMPwCAADJBwAw_QIAAMoHACD-AgAAugQAMP8CAAC6BAAwgAMAALoEADCBAwAAugQAMIIDAADMBwAwgwMAAL0EADALNQAAvgcAMDYAAMIHADD7AgAAvwcAMPwCAADABwAw_QIAAMEHACD-AgAA2gQAMP8CAADaBAAwgAMAANoEADCBAwAA2gQAMIIDAADDBwAwgwMAAN0EADALNQAAtQcAMDYAALkHADD7AgAAtgcAMPwCAAC3BwAw_QIAALgHACD-AgAArQcAMP8CAACtBwAwgAMAAK0HADCBAwAArQcAMIIDAAC6BwAwgwMAALAHADALNQAAqQcAMDYAAK4HADD7AgAAqgcAMPwCAACrBwAw_QIAAKwHACD-AgAArQcAMP8CAACtBwAwgAMAAK0HADCBAwAArQcAMIIDAACvBwAwgwMAALAHADALNQAAoAcAMDYAAKQHADD7AgAAoQcAMPwCAACiBwAw_QIAAKMHACD-AgAA-gQAMP8CAAD6BAAwgAMAAPoEADCBAwAA-gQAMIIDAAClBwAwgwMAAP0EADALNQAAlwcAMDYAAJsHADD7AgAAmAcAMPwCAACZBwAw_QIAAJoHACD-AgAAmQYAMP8CAACZBgAwgAMAAJkGADCBAwAAmQYAMIIDAACcBwAwgwMAAJwGADALNQAAjgcAMDYAAJIHADD7AgAAjwcAMPwCAACQBwAw_QIAAJEHACD-AgAAhgcAMP8CAACGBwAwgAMAAIYHADCBAwAAhgcAMIIDAACTBwAwgwMAAIkHADALNQAAggcAMDYAAIcHADD7AgAAgwcAMPwCAACEBwAw_QIAAIUHACD-AgAAhgcAMP8CAACGBwAwgAMAAIYHADCBAwAAhgcAMIIDAACIBwAwgwMAAIkHADALNQAA-QYAMDYAAP0GADD7AgAA-gYAMPwCAAD7BgAw_QIAAPwGACD-AgAA8QYAMP8CAADxBgAwgAMAAPEGADCBAwAA8QYAMIIDAAD-BgAwgwMAAPQGADALNQAA7QYAMDYAAPIGADD7AgAA7gYAMPwCAADvBgAw_QIAAPAGACD-AgAA8QYAMP8CAADxBgAwgAMAAPEGADCBAwAA8QYAMIIDAADzBgAwgwMAAPQGADALNQAA5AYAMDYAAOgGADD7AgAA5QYAMPwCAADmBgAw_QIAAOcGACD-AgAAjQYAMP8CAACNBgAwgAMAAI0GADCBAwAAjQYAMIIDAADpBgAwgwMAAJAGADALNQAA2wYAMDYAAN8GADD7AgAA3AYAMPwCAADdBgAw_QIAAN4GACD-AgAAjQYAMP8CAACNBgAwgAMAAI0GADCBAwAAjQYAMIIDAADgBgAwgwMAAJAGADAGBAAA-wUAIAgAAPwFACClAgQAAAABsQJAAAAAAbcCBAAAAAHqAgEAAAABAgAAADgAIDUAAOMGACADAAAAOAAgNQAA4wYAIDYAAOIGACABLgAAkAgAMAIAAAA4ACAuAADiBgAgAgAAAJEGACAuAADhBgAgBKUCBACpBAAhsQJAALMEACG3AgQAqQQAIeoCAQDKBQAhBgQAAPgFACAIAAD5BQAgpQIEAKkEACGxAkAAswQAIbcCBACpBAAh6gIBAMoFACEGBAAA-wUAIAgAAPwFACClAgQAAAABsQJAAAAAAbcCBAAAAAHqAgEAAAABBgQAAPsFACAXAAD9BQAgsQJAAAAAAbcCBAAAAAHpAgQAAAAB6gIBAAAAAQIAAAA4ACA1AADsBgAgAwAAADgAIDUAAOwGACA2AADrBgAgAS4AAI8IADACAAAAOAAgLgAA6wYAIAIAAACRBgAgLgAA6gYAIASxAkAAswQAIbcCBACpBAAh6QIEAKkEACHqAgEAygUAIQYEAAD4BQAgFwAA-gUAILECQACzBAAhtwIEAKkEACHpAgQAqQQAIeoCAQDKBQAhBgQAAPsFACAXAAD9BQAgsQJAAAAAAbcCBAAAAAHpAgQAAAAB6gIBAAAAAQMjAACWBQAgsQJAAAAAAb8CBAAAAAECAAAAUAAgNQAA-AYAIAMAAABQACA1AAD4BgAgNgAA9wYAIAEuAACOCAAwCSMAAP8DACAkAAD_AwAgoQIAAP4DADCiAgAATgAQowIAAP4DADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACH0AgAA_QMAIAIAAABQACAuAAD3BgAgAgAAAPUGACAuAAD2BgAgBqECAAD0BgAwogIAAPUGABCjAgAA9AYAMLECQADKAwAhvwIEAMkDACHAAgQAyQMAIQahAgAA9AYAMKICAAD1BgAQowIAAPQGADCxAkAAygMAIb8CBADJAwAhwAIEAMkDACECsQJAALMEACG_AgQAqQQAIQMjAACUBQAgsQJAALMEACG_AgQAqQQAIQMjAACWBQAgsQJAAAAAAb8CBAAAAAEDJAAAlwUAILECQAAAAAHAAgQAAAABAgAAAFAAIDUAAIEHACADAAAAUAAgNQAAgQcAIDYAAIAHACABLgAAjQgAMAIAAABQACAuAACABwAgAgAAAPUGACAuAAD_BgAgArECQACzBAAhwAIEAKkEACEDJAAAlQUAILECQACzBAAhwAIEAKkEACEDJAAAlwUAILECQAAAAAHAAgQAAAABBh8AAKAFACCxAkAAAAABwQIEAAAAAcICBAAAAAHFAgAAAMUCAsYCQAAAAAECAAAASwAgNQAAjQcAIAMAAABLACA1AACNBwAgNgAAjAcAIAEuAACMCAAwCx8AAP8DACAgAAD_AwAgoQIAAIAEADCiAgAASQAQowIAAIAEADCxAkAAygMAIcECBAAAAAHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACECAAAASwAgLgAAjAcAIAIAAACKBwAgLgAAiwcAIAmhAgAAiQcAMKICAACKBwAQowIAAIkHADCxAkAAygMAIcECBADJAwAhwgIEAMkDACHDAgQAyQMAIcUCAACBBMUCIsYCQACCBAAhCaECAACJBwAwogIAAIoHABCjAgAAiQcAMLECQADKAwAhwQIEAMkDACHCAgQAyQMAIcMCBADJAwAhxQIAAIEExQIixgJAAIIEACEFsQJAALMEACHBAgQAqQQAIcICBACpBAAhxQIAAJ0FxQIixgJAAMEEACEGHwAAngUAILECQACzBAAhwQIEAKkEACHCAgQAqQQAIcUCAACdBcUCIsYCQADBBAAhBh8AAKAFACCxAkAAAAABwQIEAAAAAcICBAAAAAHFAgAAAMUCAsYCQAAAAAEGIAAAoQUAILECQAAAAAHBAgQAAAABwwIEAAAAAcUCAAAAxQICxgJAAAAAAQIAAABLACA1AACWBwAgAwAAAEsAIDUAAJYHACA2AACVBwAgAS4AAIsIADACAAAASwAgLgAAlQcAIAIAAACKBwAgLgAAlAcAIAWxAkAAswQAIcECBACpBAAhwwIEAKkEACHFAgAAnQXFAiLGAkAAwQQAIQYgAACfBQAgsQJAALMEACHBAgQAqQQAIcMCBACpBAAhxQIAAJ0FxQIixgJAAMEEACEGIAAAoQUAILECQAAAAAHBAgQAAAABwwIEAAAAAcUCAAAAxQICxgJAAAAAAQcEAACNBQAgsQJAAAAAAbYCBAAAAAG3AgQAAAABuAIBAAAAAboCQAAAAAG7AkAAAAABAgAAADQAIDUAAJ8HACADAAAANAAgNQAAnwcAIDYAAJ4HACABLgAAiggAMAIAAAA0ACAuAACeBwAgAgAAAJ0GACAuAACdBwAgBrECQACzBAAhtgIEAKkEACG3AgQAqQQAIbgCAQDABAAhugJAAMEEACG7AkAAwQQAIQcEAACLBQAgsQJAALMEACG2AgQAqQQAIbcCBACpBAAhuAIBAMAEACG6AkAAwQQAIbsCQADBBAAhBwQAAI0FACCxAkAAAAABtgIEAAAAAbcCBAAAAAG4AgEAAAABugJAAAAAAbsCQAAAAAEDBwAArAQAIKQCBAAAAAGmAgQAAAABAgAAABYAIDUAAKgHACADAAAAFgAgNQAAqAcAIDYAAKcHACABLgAAiQgAMAIAAAAWACAuAACnBwAgAgAAAP4EACAuAACmBwAgAqQCBACpBAAhpgIEAKgEACEDBwAAqgQAIKQCBACpBAAhpgIEAKgEACEDBwAArAQAIKQCBAAAAAGmAgQAAAABAwgAAKkFACClAgQAAAABsQJAAAAAAQIAAABEACA1AAC0BwAgAwAAAEQAIDUAALQHACA2AACzBwAgAS4AAIgIADAJCAAA_wMAIBoAAP8DACChAgAAhAQAMKICAABCABCjAgAAhAQAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIfUCAACDBAAgAgAAAEQAIC4AALMHACACAAAAsQcAIC4AALIHACAGoQIAALAHADCiAgAAsQcAEKMCAACwBwAwpQIEAMkDACGxAkAAygMAIccCBADJAwAhBqECAACwBwAwogIAALEHABCjAgAAsAcAMKUCBADJAwAhsQJAAMoDACHHAgQAyQMAIQKlAgQAqQQAIbECQACzBAAhAwgAAKcFACClAgQAqQQAIbECQACzBAAhAwgAAKkFACClAgQAAAABsQJAAAAAAQMaAACqBQAgsQJAAAAAAccCBAAAAAECAAAARAAgNQAAvQcAIAMAAABEACA1AAC9BwAgNgAAvAcAIAEuAACHCAAwAgAAAEQAIC4AALwHACACAAAAsQcAIC4AALsHACACsQJAALMEACHHAgQAqQQAIQMaAACoBQAgsQJAALMEACHHAgQAqQQAIQMaAACqBQAgsQJAAAAAAccCBAAAAAEFEAAAuAUAILECQAAAAAHJAgQAAAABzgIEAAAAAc8CAQAAAAECAAAAHwAgNQAAxgcAIAMAAAAfACA1AADGBwAgNgAAxQcAIAEuAACGCAAwAgAAAB8AIC4AAMUHACACAAAA3gQAIC4AAMQHACAEsQJAALMEACHJAgQAqQQAIc4CBACpBAAhzwIBAMAEACEFEAAAtwUAILECQACzBAAhyQIEAKkEACHOAgQAqQQAIc8CAQDABAAhBRAAALgFACCxAkAAAAAByQIEAAAAAc4CBAAAAAHPAgEAAAABDgcAAO4EACAMAADvBAAgDgAA9QQAIA8AAPEEACARAADyBAAgEgAA8wQAIKQCBAAAAAGxAkAAAAAByQIEAAAAAdACBAAAAAHSAgEAAAAB0wKAAAAAAdQCBAAAAAHVAkAAAAABAgAAAA8AIDUAAM8HACADAAAADwAgNQAAzwcAIDYAAM4HACABLgAAhQgAMAIAAAAPACAuAADOBwAgAgAAAL4EACAuAADNBwAgCKQCBACoBAAhsQJAALMEACHJAgQAqQQAIdACBACoBAAh0gIBAMAEACHTAoAAAAAB1AIEAKgEACHVAkAAwQQAIQ4HAADDBAAgDAAA7AQAIA4AAMUEACAPAADGBAAgEQAAxwQAIBIAAMgEACCkAgQAqAQAIbECQACzBAAhyQIEAKkEACHQAgQAqAQAIdICAQDABAAh0wKAAAAAAdQCBACoBAAh1QJAAMEEACEOBwAA7gQAIAwAAO8EACAOAAD1BAAgDwAA8QQAIBEAAPIEACASAADzBAAgpAIEAAAAAbECQAAAAAHJAgQAAAAB0AIEAAAAAdICAQAAAAHTAoAAAAAB1AIEAAAAAdUCQAAAAAEHBAAAzgUAILcCBAAAAAHfAgEAAAAB4AKAAAAAAeECIAAAAAHiAkAAAAAB4wIEAAAAAQIAAAAsACA1AADYBwAgAwAAACwAIDUAANgHACA2AADXBwAgAS4AAIQIADACAAAALAAgLgAA1wcAIAIAAAC1BgAgLgAA1gcAIAa3AgQAqQQAId8CAQDKBQAh4AKAAAAAAeECIADLBQAh4gJAALMEACHjAgQAqAQAIQcEAADMBQAgtwIEAKkEACHfAgEAygUAIeACgAAAAAHhAiAAywUAIeICQACzBAAh4wIEAKgEACEHBAAAzgUAILcCBAAAAAHfAgEAAAAB4AKAAAAAAeECIAAAAAHiAkAAAAAB4wIEAAAAAQkJAADEBgAgEwAAwwYAIBQAAMUGACAWAADGBgAgGAAAxwYAILcCBAAAAAHKAgEAAAAB6wIBAAAAAe0CAgAAAAECAAAABQAgNQAA5AcAIAMAAAAFACA1AADkBwAgNgAA4wcAIAEuAACDCAAwDgMAAP8DACAJAAD2AwAgEwAAnwQAIBQAAKEEACAWAAD5AwAgGAAA_AMAIKECAACgBAAwogIAAAMAEKMCAACgBAAwtwIEAAAAAcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhAgAAAAUAIC4AAOMHACACAAAA4QcAIC4AAOIHACAIoQIAAOAHADCiAgAA4QcAEKMCAADgBwAwtwIEAMkDACHKAgEA9AMAIesCAQDzAwAh7AIEAMkDACHtAgIAigQAIQihAgAA4AcAMKICAADhBwAQowIAAOAHADC3AgQAyQMAIcoCAQD0AwAh6wIBAPMDACHsAgQAyQMAIe0CAgCKBAAhBLcCBACpBAAhygIBAMAEACHrAgEAygUAIe0CAgDTBAAhCQkAAIUGACATAACEBgAgFAAAhgYAIBYAAIcGACAYAACIBgAgtwIEAKkEACHKAgEAwAQAIesCAQDKBQAh7QICANMEACEJCQAAxAYAIBMAAMMGACAUAADFBgAgFgAAxgYAIBgAAMcGACC3AgQAAAABygIBAAAAAesCAQAAAAHtAgIAAAABBDUAANkHADD7AgAA2gcAMP0CAADcBwAggQMAAN0HADAENQAA0AcAMPsCAADRBwAw_QIAANMHACCBAwAAsQYAMAQ1AADHBwAw-wIAAMgHADD9AgAAygcAIIEDAAC6BAAwBDUAAL4HADD7AgAAvwcAMP0CAADBBwAggQMAANoEADAENQAAtQcAMPsCAAC2BwAw_QIAALgHACCBAwAArQcAMAQ1AACpBwAw-wIAAKoHADD9AgAArAcAIIEDAACtBwAwBDUAAKAHADD7AgAAoQcAMP0CAACjBwAggQMAAPoEADAENQAAlwcAMPsCAACYBwAw_QIAAJoHACCBAwAAmQYAMAQ1AACOBwAw-wIAAI8HADD9AgAAkQcAIIEDAACGBwAwBDUAAIIHADD7AgAAgwcAMP0CAACFBwAggQMAAIYHADAENQAA-QYAMPsCAAD6BgAw_QIAAPwGACCBAwAA8QYAMAQ1AADtBgAw-wIAAO4GADD9AgAA8AYAIIEDAADxBgAwBDUAAOQGADD7AgAA5QYAMP0CAADnBgAggQMAAI0GADAENQAA2wYAMPsCAADcBgAw_QIAAN4GACCBAwAAjQYAMAAAAAAAAAAAEwkAAPQHACAKAACFBQAgEQAA9QcAIBkAAPMHACAbAAD2BwAgHAAA9gcAIB0AAIQFACAeAAD3BwAgIQAA-AcAICIAAPgHACAlAAD5BwAgJgAA-QcAICcAAPoHACAoAAD6BwAg7gIAAKIEACDwAgAAogQAIPECAACiBAAg8gIAAKIEACDzAgAAogQAIAcDAAD7BwAgCQAA9AcAIBMAAIEIACAUAACCCAAgFgAA9wcAIBgAAPoHACDrAgAAogQAIAwHAAD_BwAgDAAA_gcAIA0AAPsHACAOAAD9BwAgDwAAhQUAIBEAAPUHACASAACACAAgpAIAAKIEACDQAgAAogQAINMCAACiBAAg1AIAAKIEACDVAgAAogQAIAIJAACEBQAgCgAAhQUAIAcEAAD8BwAgBQAA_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gAgGwAA0QYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEDAAAAZAAgNQAA0QgAIDYAANgIACAWAAAAZAAgCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIC4AANgIACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIRQJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAA5gcAIAoAAOcHACARAADoBwAgGQAA5QcAIBsAAOkHACAcAADqBwAgHQAA6wcAIB4AAOwHACAhAADtBwAgJQAA7wcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAECAAAAAQAgNQAA2QgAIBQJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgHgAA7AcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AADbCAAgAwAAAGQAIDUAANkIACA2AADfCAAgFgAAAGQAIAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACAuAADfCAAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBsAANEGACAcAADSBgAgHQAA0wYAIB4AANQGACAhAADVBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhAwAAAGQAIDUAANsIACA2AADiCAAgFgAAAGQAIAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIgAA1gYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACAuAADiCAAgpQIEAKkEACHuAgEAygUAIe8CAQDABAAh8AIBAMoFACHxAgEAygUAIfICAQDKBQAh8wIBAMoFACEUCQAAzgYAIAoAAM8GACARAADQBgAgGQAAzQYAIBsAANEGACAcAADSBgAgHQAA0wYAIB4AANQGACAiAADWBgAgJQAA1wYAICYAANgGACAnAADZBgAgKAAA2gYAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAOYHACAKAADnBwAgEQAA6AcAIBkAAOUHACAbAADpBwAgHAAA6gcAIB0AAOsHACAeAADsBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJwAA8QcAICgAAPIHACClAgQAAAAB7gIBAAAAAe8CAQAAAAHwAgEAAAAB8QIBAAAAAfICAQAAAAHzAgEAAAABAgAAAAEAIDUAAOMIACAUCQAA5gcAIAoAAOcHACARAADoBwAgGQAA5QcAIBsAAOkHACAcAADqBwAgHQAA6wcAIB4AAOwHACAhAADtBwAgIgAA7gcAICYAAPAHACAnAADxBwAgKAAA8gcAIKUCBAAAAAHuAgEAAAAB7wIBAAAAAfACAQAAAAHxAgEAAAAB8gIBAAAAAfMCAQAAAAECAAAAAQAgNQAA5QgAIAMAAABkACA1AADjCAAgNgAA6QgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJQAA1wYAICcAANkGACAoAADaBgAgLgAA6QgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAlAADXBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQMAAABkACA1AADlCAAgNgAA7AgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgHgAA1AYAICEAANUGACAiAADWBgAgJgAA2AYAICcAANkGACAoAADaBgAgLgAA7AgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAeAADUBgAgIQAA1QYAICIAANYGACAmAADYBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIRQJAADmBwAgCgAA5wcAIBEAAOgHACAZAADlBwAgGwAA6QcAIBwAAOoHACAdAADrBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AADtCAAgCgMAAMIGACAJAADEBgAgEwAAwwYAIBQAAMUGACAYAADHBgAgtwIEAAAAAcoCAQAAAAHrAgEAAAAB7AIEAAAAAe0CAgAAAAECAAAABQAgNQAA7wgAIAMAAABkACA1AADtCAAgNgAA8wgAIBYAAABkACAJAADOBgAgCgAAzwYAIBEAANAGACAZAADNBgAgGwAA0QYAIBwAANIGACAdAADTBgAgIQAA1QYAICIAANYGACAlAADXBgAgJgAA2AYAICcAANkGACAoAADaBgAgLgAA8wgAIKUCBACpBAAh7gIBAMoFACHvAgEAwAQAIfACAQDKBQAh8QIBAMoFACHyAgEAygUAIfMCAQDKBQAhFAkAAM4GACAKAADPBgAgEQAA0AYAIBkAAM0GACAbAADRBgAgHAAA0gYAIB0AANMGACAhAADVBgAgIgAA1gYAICUAANcGACAmAADYBgAgJwAA2QYAICgAANoGACClAgQAqQQAIe4CAQDKBQAh7wIBAMAEACHwAgEAygUAIfECAQDKBQAh8gIBAMoFACHzAgEAygUAIQMAAAADACA1AADvCAAgNgAA9ggAIAwAAAADACADAACDBgAgCQAAhQYAIBMAAIQGACAUAACGBgAgGAAAiAYAIC4AAPYIACC3AgQAqQQAIcoCAQDABAAh6wIBAMoFACHsAgQAqQQAIe0CAgDTBAAhCgMAAIMGACAJAACFBgAgEwAAhAYAIBQAAIYGACAYAACIBgAgtwIEAKkEACHKAgEAwAQAIesCAQDKBQAh7AIEAKkEACHtAgIA0wQAIQKlAgQAAAABpgIEAAAAAQ8HAADuBAAgDAAA7wQAIA0AAPAEACAOAAD1BAAgEQAA8gQAIBIAAPMEACCkAgQAAAABsQJAAAAAAckCBAAAAAHQAgQAAAAB0QIEAAAAAdICAQAAAAHTAoAAAAAB1AIEAAAAAdUCQAAAAAECAAAADwAgNQAA-AgAIBQJAADmBwAgEQAA6AcAIBkAAOUHACAbAADpBwAgHAAA6gcAIB0AAOsHACAeAADsBwAgIQAA7QcAICIAAO4HACAlAADvBwAgJgAA8AcAICcAAPEHACAoAADyBwAgpQIEAAAAAe4CAQAAAAHvAgEAAAAB8AIBAAAAAfECAQAAAAHyAgEAAAAB8wIBAAAAAQIAAAABACA1AAD6CAAgBQkAAIIFACCkAgQAAAABrwIEAAAAAbACBAAAAAGxAkAAAAABAgAAAIoDACA1AAD8CAAgDAQAAO8FACAFAADyBQAgBgAA8AUAIKQCBAAAAAG3AgQAAAABygIBAAAAAcwCAAAA6AIC3gICAAAAAeQCAQAAAAHlAgEAAAAB5gICAAAAAegCBAAAAAECAAAACQAgNQAA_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-PAA_PQBAPgBBAAAAAAAFCwA9OwA-PAA_PQBAPgBBAQQAAgEEAAIFCwBGOwBHPABIPQBJPgBKAAAAAAAFCwBGOwBHPABIPQBJPgBKBAf0AQMM9QEFDQABDvYBBAQH_AEDDP0BBQ0AAQ7-AQQFCwBPOwBQPABRPQBSPgBTAAAAAAAFCwBPOwBQPABRPQBSPgBTAggAARAABAIIAAEQAAQFCwBYOwBZPABaPQBbPgBcAAAAAAAFCwBYOwBZPABaPQBbPgBcARAABAEQAAQFCwBhOwBiPABjPQBkPgBlAAAAAAAFCwBhOwBiPABjPQBkPgBlAggAARoAAQIIAAEaAAEFCwBqOwBrPABsPQBtPgBuAAAAAAAFCwBqOwBrPABsPQBtPgBuAh8AASAAAQIfAAEgAAEFCwBzOwB0PAB1PQB2PgB3AAAAAAAFCwBzOwB0PAB1PQB2PgB3AiMAASQAAQIjAAEkAAEFCwB8OwB9PAB-PQB_PgCAAQAAAAAABQsAfDsAfTwAfj0Afz4AgAECBAACFQABAgQAAhUAAQULAIUBOwCGATwAhwE9AIgBPgCJAQAAAAAABQsAhQE7AIYBPACHAT0AiAE-AIkBAAAFCwCOATsAjwE8AJABPQCRAT4AkgEAAAAAAAULAI4BOwCPATwAkAE9AJEBPgCSAQIHAAUIAAECBwAFCAABBQsAlwE7AJgBPACZAT0AmgE-AJsBAAAAAAAFCwCXATsAmAE8AJkBPQCaAT4AmwEpAgEqYwErZgEsZwEtaAEvagEwbBUxbRYybwEzcRU0chc3cwE4dAE5dRU_eBhAeR5BegJCewJDfAJEfQJFfgJGgAECR4IBFUiDAR9JhQECSocBFUuIASBMiQECTYoBAk6LARVPjgEhUI8BJ1GQAQ9SkQEPU5IBD1STAQ9VlAEPVpYBD1eYARVYmQEoWZsBD1qdARVbngEpXJ8BD12gAQ9eoQEVX6QBKmClATBhpgEDYqcBA2OoAQNkqQEDZaoBA2asAQNnrgEVaK8BMWmyAQNqtAEVa7UBMmy3AQNtuAEDbrkBFW-8ATNwvQE5cb4BDHK_AQxzwAEMdMEBDHXCAQx2xAEMd8YBFXjHATp5yQEMessBFXvMATt8zQEMfc4BDH7PARV_0gE8gAHTAUKBAdQBDYIB1QENgwHWAQ2EAdcBDYUB2AENhgHaAQ2HAdwBFYgB3QFDiQHfAQ2KAeEBFYsB4gFEjAHjAQ2NAeQBDY4B5QEVjwHoAUWQAekBS5EB6gEEkgHrAQSTAewBBJQB7QEElQHuAQSWAfABBJcB8gEVmAHzAUyZAfgBBJoB-gEVmwH7AU2cAf8BBJ0BgAIEngGBAhWfAYQCTqABhQJUoQGGAgiiAYcCCKMBiAIIpAGJAgilAYoCCKYBjAIIpwGOAhWoAY8CVakBkQIIqgGTAhWrAZQCVqwBlQIIrQGWAgiuAZcCFa8BmgJXsAGbAl2xAZwCCbIBnQIJswGeAgm0AZ8CCbUBoAIJtgGiAgm3AaQCFbgBpQJeuQGnAgm6AakCFbsBqgJfvAGrAgm9AawCCb4BrQIVvwGwAmDAAbECZsEBsgIRwgGzAhHDAbQCEcQBtQIRxQG2AhHGAbgCEccBugIVyAG7AmfJAb0CEcoBvwIVywHAAmjMAcECEc0BwgIRzgHDAhXPAcYCadABxwJv0QHIAhLSAckCEtMBygIS1AHLAhLVAcwCEtYBzgIS1wHQAhXYAdECcNkB0wIS2gHVAhXbAdYCcdwB1wIS3QHYAhLeAdkCFd8B3AJy4AHdAnjhAd4CE-IB3wIT4wHgAhPkAeECE-UB4gIT5gHkAhPnAeYCFegB5wJ56QHpAhPqAesCFesB7AJ67AHtAhPtAe4CE-4B7wIV7wHyAnvwAfMCgQHxAfQCDvIB9QIO8wH2Ag70AfcCDvUB-AIO9gH6Ag73AfwCFfgB_QKCAfkB_wIO-gGBAxX7AYIDgwH8AYMDDv0BhAMO_gGFAxX_AYgDhAGAAokDigGBAosDBYICjAMFgwKOAwWEAo8DBYUCkAMFhgKSAwWHApQDFYgClQOLAYkClwMFigKZAxWLApoDjAGMApsDBY0CnAMFjgKdAxWPAqADjQGQAqEDkwGRAqIDBpICowMGkwKkAwaUAqUDBpUCpgMGlgKoAwaXAqoDFZgCqwOUAZkCrQMGmgKvAxWbArADlQGcArEDBp0CsgMGngKzAxWfArYDlgGgArcDnAE"
 };
 async function decodeBase64AsWasm(wasmBase64) {
-    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "node:buffer", 23));
+    const { Buffer } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 33, 23));
     const wasmArray = Buffer.from(wasmBase64, 'base64');
     return new WebAssembly.Module(wasmArray);
 }
 config.compilerWasm = {
-    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.js", 23)),
+    getRuntime: async ()=>await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 34, 23)),
     getQueryCompilerWasmModule: async ()=>{
-        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, "@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js", 23));
+        const { wasm } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 35, 23));
         return await decodeBase64AsWasm(wasm);
     },
     importName: "./query_compiler_fast_bg.js"
@@ -4000,7 +4253,7 @@ function getPrismaClientClass() {
 
 
 },
-"./generated/prisma/internal/prismaNamespace.ts"(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+12(__unused_rspack_module, __webpack_exports__, __webpack_require__) {
 __webpack_require__.r(__webpack_exports__);
 __webpack_require__.d(__webpack_exports__, {
   AnyNull: () => (AnyNull),
@@ -4045,7 +4298,7 @@ __webpack_require__.d(__webpack_exports__, {
   raw: () => (raw),
   sql: () => (sql)
 });
-/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__("@prisma/client/runtime/client");
+/* import */ var _prisma_client_runtime_client__rspack_import_0 = __webpack_require__(11);
 /* import */ var _prisma_client_runtime_client__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(_prisma_client_runtime_client__rspack_import_0);
 /* !!! This is code generated by Prisma. Do not edit directly. !!! */ /* eslint-disable */ // biome-ignore-all lint: generated file
 // @ts-nocheck 
@@ -4272,75 +4525,75 @@ const defineExtension = _prisma_client_runtime_client__rspack_import_0.Extension
 
 
 },
-"@nestjs/common"(module) {
+3(module) {
 module.exports = require("@nestjs/common");
 
 },
-"@nestjs/core"(module) {
+2(module) {
 module.exports = require("@nestjs/core");
 
 },
-"@nestjs/platform-express"(module) {
+23(module) {
 module.exports = require("@nestjs/platform-express");
 
 },
-"@prisma/adapter-pg"(module) {
+8(module) {
 module.exports = require("@prisma/adapter-pg");
 
 },
-"@prisma/client/runtime/client"(module) {
+11(module) {
 module.exports = require("@prisma/client/runtime/client");
 
 },
-"@prisma/client/runtime/query_compiler_fast_bg.postgresql.js"(module) {
+34(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.js");
 
 },
-"@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js"(module) {
+35(module) {
 module.exports = require("@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.js");
 
 },
-"class-transformer"(module) {
+27(module) {
 module.exports = require("class-transformer");
 
 },
-"class-validator"(module) {
+26(module) {
 module.exports = require("class-validator");
 
 },
-"dotenv/config"(module) {
+1(module) {
 module.exports = require("dotenv/config");
 
 },
-"ioredis"(module) {
+18(module) {
 module.exports = require("ioredis");
 
 },
-"kafkajs"(module) {
+15(module) {
 module.exports = require("kafkajs");
 
 },
-"multer"(module) {
+32(module) {
 module.exports = require("multer");
 
 },
-"rxjs/operators"(module) {
+29(module) {
 module.exports = require("rxjs/operators");
 
 },
-"crypto"(module) {
+20(module) {
 module.exports = require("crypto");
 
 },
-"node:buffer"(module) {
+33(module) {
 module.exports = require("node:buffer");
 
 },
-"node:fs/promises"(module) {
+21(module) {
 module.exports = require("node:fs/promises");
 
 },
-"node:path"(module) {
+22(module) {
 module.exports = require("node:path");
 
 },
@@ -4442,15 +4695,15 @@ var __webpack_exports__ = {};
 // This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
 (() => {
 __webpack_require__.r(__webpack_exports__);
-/* import */ var dotenv_config__rspack_import_0 = __webpack_require__("dotenv/config");
+/* import */ var dotenv_config__rspack_import_0 = __webpack_require__(1);
 /* import */ var dotenv_config__rspack_import_0_default = /*#__PURE__*/__webpack_require__.n(dotenv_config__rspack_import_0);
-/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__("@nestjs/core");
+/* import */ var _nestjs_core__rspack_import_1 = __webpack_require__(2);
 /* import */ var _nestjs_core__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_nestjs_core__rspack_import_1);
-/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__("@nestjs/common");
+/* import */ var _nestjs_common__rspack_import_2 = __webpack_require__(3);
 /* import */ var _nestjs_common__rspack_import_2_default = /*#__PURE__*/__webpack_require__.n(_nestjs_common__rspack_import_2);
-/* import */ var _app_module__rspack_import_3 = __webpack_require__("./apps/chatsystem/src/app.module.ts");
-/* import */ var _prisma_exception_filter__rspack_import_4 = __webpack_require__("./apps/chatsystem/src/prisma-exception.filter.ts");
-/* import */ var _multer_exception_filter__rspack_import_5 = __webpack_require__("./apps/chatsystem/src/multer-exception.filter.ts");
+/* import */ var _app_module__rspack_import_3 = __webpack_require__(4);
+/* import */ var _prisma_exception_filter__rspack_import_4 = __webpack_require__(30);
+/* import */ var _multer_exception_filter__rspack_import_5 = __webpack_require__(31);
 
 
 
@@ -4464,15 +4717,15 @@ async function bootstrap() {
             shadow: 'warn'
         }
     });
+    const { httpAdapter } = app.get(_nestjs_core__rspack_import_1.HttpAdapterHost);
     app.useGlobalPipes(new _nestjs_common__rspack_import_2.ValidationPipe({
         whitelist: true,
         transform: true
     }));
-    app.useGlobalFilters(new _prisma_exception_filter__rspack_import_4.PrismaExceptionFilter(), new _multer_exception_filter__rspack_import_5.MulterExceptionFilter());
+    app.useGlobalFilters(new _prisma_exception_filter__rspack_import_4.PrismaExceptionFilter(httpAdapter), new _multer_exception_filter__rspack_import_5.MulterExceptionFilter());
     app.enableCors({
         origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180'
     });
-    zz;
     await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }
 void bootstrap();

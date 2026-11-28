@@ -91,7 +91,7 @@ class EventsConsumer {
             channel_id: channelId,
             message_id: messageId
         });
-        if (eventType === _protocol__rspack_import_3.Evt.MESSAGE_CREATE) this.registry.remember(channelId, messageId, out);
+        if (eventType === _protocol__rspack_import_3.Evt.MESSAGE_CREATE && _protocol__rspack_import_3.ID_RE.test(messageId)) this.registry.remember(channelId, messageId, out);
         this.registry.toChannel(channelId, out);
     }
     onMembership(v) {
@@ -231,7 +231,7 @@ class MyGateway {
         this.conns.set(ws, conn);
         ws.on('error', (e)=>this.log.warn(e.message));
         ws.on('message', (raw)=>this.onMessage(conn, raw).catch((e)=>this.log.error(e)));
-        ws.send(HELLO);
+        if (ws.readyState === ws__rspack_import_3.WebSocket.OPEN) ws.send(HELLO);
     }
     handleDisconnect(ws) {
         const conn = this.conns.get(ws);
@@ -304,7 +304,7 @@ class MyGateway {
     }
     onHeartbeat(conn) {
         conn.lastHeartbeat = Date.now();
-        conn.ws.send(HB_ACK);
+        if (conn.ws.readyState === ws__rspack_import_3.WebSocket.OPEN) conn.ws.send(HB_ACK);
         if (conn.session) this.presence.touch(conn.session.userId).catch(()=>undefined);
     }
     async identify(conn, d) {
@@ -472,8 +472,16 @@ class InfoController {
         };
     }
     async stats(request) {
-        const userTagId = request.headers['x-user-tag'];
-        if (!userTagId || !await this.loader.load(userTagId)) throw new _nestjs_common__rspack_import_0.UnauthorizedException();
+        const raw = request.headers['x-user-tag'];
+        const userTagId = (Array.isArray(raw) ? raw[0] : raw)?.trim();
+        if (!userTagId) throw new _nestjs_common__rspack_import_0.UnauthorizedException();
+        let session;
+        try {
+            session = await this.loader.load(userTagId);
+        } catch  {
+            throw new _nestjs_common__rspack_import_0.ServiceUnavailableException('Database temporarily unavailable');
+        }
+        if (!session) throw new _nestjs_common__rspack_import_0.UnauthorizedException();
         return this.registry.stats();
     }
     constructor(registry, loader){
@@ -721,12 +729,19 @@ class PresenceService {
     async online(userIds) {
         if (!userIds.length) return [];
         const vals = await this.redis.mget(userIds.map(key));
-        return vals.flatMap((v, i)=>v ? [
-                {
-                    user_id: userIds[i],
-                    status: JSON.parse(v).status
-                }
-            ] : []);
+        return vals.flatMap((v, i)=>{
+            if (!v) return [];
+            try {
+                return [
+                    {
+                        user_id: userIds[i],
+                        status: JSON.parse(v).status
+                    }
+                ];
+            } catch  {
+                return [];
+            }
+        });
     }
     constructor(redis, kafka){
         _define_property(this, "redis", void 0);
@@ -756,6 +771,17 @@ __webpack_require__.d(__webpack_exports__, {
 /* import */ var _prisma_adapter_pg__rspack_import_1 = __webpack_require__(22);
 /* import */ var _prisma_adapter_pg__rspack_import_1_default = /*#__PURE__*/__webpack_require__.n(_prisma_adapter_pg__rspack_import_1);
 /* import */ var _generated_prisma_client__rspack_import_2 = __webpack_require__(23);
+function _define_property(obj, key, value) {
+    if (key in obj) {
+        Object.defineProperty(obj, key, {
+            value: value,
+            enumerable: true,
+            configurable: true,
+            writable: true
+        });
+    } else obj[key] = value;
+    return obj;
+}
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
@@ -778,8 +804,16 @@ function _ts_metadata(metadataKey, metadataValue) {
 
 
 class PrismaService extends _generated_prisma_client__rspack_import_2.PrismaClient {
-    onModuleInit() {
-        return this.$connect();
+    async onModuleInit() {
+        for(let i = 1; i <= 5; i++){
+            try {
+                await this.$connect();
+                return;
+            } catch (e) {
+                this.log.warn(`DB connect attempt ${i}/5 failed: ${e.message}`);
+                if (i < 5) await new Promise((r)=>setTimeout(r, 2000));
+            }
+        }
     }
     onModuleDestroy() {
         return this.$disconnect();
@@ -789,7 +823,7 @@ class PrismaService extends _generated_prisma_client__rspack_import_2.PrismaClie
             adapter: new _prisma_adapter_pg__rspack_import_1.PrismaPg({
                 connectionString: process.env.DATABASE_URL ?? process.env.CHAT_DATABASE_URL
             })
-        });
+        }), _define_property(this, "log", new _nestjs_common__rspack_import_0.Logger(PrismaService.name));
     }
 }
 PrismaService = _ts_decorate([
@@ -887,6 +921,7 @@ class RedisService extends ioredis__rspack_import_1.Redis {
         super(process.env.REDIS_URL ?? 'redis://localhost:6379', {
             maxRetriesPerRequest: 3
         });
+        this.on('error', (err)=>console.error('Redis error:', err.message));
     }
 }
 RedisService = _ts_decorate([
@@ -1263,7 +1298,7 @@ class SessionLoader {
             username,
             guildIds: members.map((m)=>m.guildId.toString()),
             channels,
-            friendIds: friends.map((f)=>f.friendId.toString())
+            friendIds
         };
     }
     constructor(prisma){

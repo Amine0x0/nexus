@@ -132,7 +132,7 @@ export class AppController {
 
   @Post('rooms/:id/messages')
   @UseInterceptors(FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {
-    limits: { fileSize: 10 * 1024 * 1024, files: 5 },
+    limits: { fileSize: 100 * 1024 * 1024, files: 5 },
   }))
   sendMessage(
     @Param() p: IdParam,

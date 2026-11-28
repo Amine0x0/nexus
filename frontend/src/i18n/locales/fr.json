@@ -689,7 +689,14 @@
       "unban": "Lever le bannissement",
       "noBans": "Aucun utilisateur banni.",
       "singleUse": "Le code est à usage unique. Il expire dès qu’une personne le rejoint avec ce code. Générez un nouveau code pour chaque invitation.",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "collectivesLabel": "Collectifs",
+      "directMessages": "Messages privés",
+      "newRoom": "Nouveau salon",
+      "renameCollective": "Renommer le collectif",
+      "joinCodePlaceholder": "Code d’invitation",
+      "namePlaceholder": "Nom",
+      "topicPlaceholder": "Sujet (optionnel)"
     },
     "channels": {
       "rooms": "Salons",
@@ -713,7 +720,16 @@
       "statusLabel": "Statut",
       "blocked": "Bloqués — {{count}}",
       "received": "Reçues — {{count}}",
-      "sent": "Envoyées — {{count}}"
+      "sent": "Envoyées — {{count}}",
+      "dms": "MP",
+      "social": "Social",
+      "incomingCount": "Reçues ({{count}})",
+      "sentCount": "Envoyées ({{count}})",
+      "blockedCount": "Bloqués ({{count}})",
+      "viewProfile": "Voir le profil",
+      "deleteDm": "Supprimer le MP",
+      "viewMyProfile": "Voir mon profil",
+      "closeSidebar": "Fermer la barre latérale"
     },
     "stage": {
       "selectRoom": "Sélectionnez un salon",
@@ -740,7 +756,13 @@
       "directMessage": "Message direct",
       "more": "Plus",
       "today": "Aujourd’hui",
-      "yesterday": "Hier"
+      "yesterday": "Hier",
+      "loadOlder": "Charger les anciens messages",
+      "filterPlaceholder": "Filtrer les messages dans ce salon…",
+      "edited": "(modifié)",
+      "emptyHint": "Choisissez un salon ou un message privé pour discuter.",
+      "hideSidebar": "Masquer la barre latérale",
+      "showSidebar": "Afficher la barre latérale"
     },
     "composer": {
       "placeholder": "Envoyer un message à {{room}}",
@@ -760,7 +782,16 @@
       "messageAria": "Message",
       "escapeTo": "échap pour",
       "enterTo": "entrée pour",
-      "removeFile": "Retirer {{name}}"
+      "removeFile": "Retirer {{name}}",
+      "attachMax": "Joindre des fichiers (max 5, 100 Mo chacun)",
+      "fileTooLarge": "{{name}} dépasse la limite de 100 Mo",
+      "uploadingProgress_one": "Envoi de {{count}} fichier ({{size}})…",
+      "uploadingProgress_other": "Envoi de {{count}} fichiers ({{size}})…",
+      "processingUpload": "Traitement sur le serveur…",
+      "replyingInline": "Réponse à",
+      "fileTypeNotAllowed": "{{name}} : type de fichier non autorisé",
+      "fileEmpty": "{{name}} : le fichier est vide",
+      "tooManyFiles": "Vous pouvez joindre au maximum 5 fichiers par message"
     },
     "message": {
       "jumpOriginal": "Aller au message original",
@@ -786,7 +817,14 @@
       "empty": "Les membres s'affichent quand vous ouvrez un salon.",
       "openProfile": "Ouvrir le profil de {{name}}",
       "you": "vous",
-      "removeMember": "Retirer {{name}} du collectif"
+      "removeMember": "Retirer {{name}} du collectif",
+      "membersCount": "Membres ({{count}})",
+      "bansCount": "Bannis ({{count}})",
+      "membersTab": "Membres",
+      "bansTab": "Bannis",
+      "showMembers": "Afficher les membres",
+      "hideMembers": "Masquer les membres",
+      "closeMembers": "Fermer les membres"
     },
     "profileModal": {
       "role": "Rôle",
@@ -804,7 +842,9 @@
       "block": "Bloquer",
       "unblock": "Débloquer",
       "blockConfirm": "Bloquer {{name}} ? Le lien d’amitié et les demandes en attente seront supprimés. Cette personne ne pourra plus vous envoyer de messages ni de demandes.",
-      "unblockUser": "Débloquer {{name}}"
+      "unblockUser": "Débloquer {{name}}",
+      "memberFallback": "Membre",
+      "none": "Aucune"
     },
     "auth": {
       "title": "Veuillez vous connecter",
@@ -859,5 +899,36 @@
     "retrying": "Préparation de votre espace…",
     "checking": "Nouvelle vérification…",
     "retry": "Réessayer"
+  },
+  "adminStatus": {
+    "checkingAccess": "Vérification des droits d’administrateur…",
+    "breadcrumb": "Planning / Admin",
+    "title": "État en direct",
+    "subtitle": "Disponibilité des services et utilisateurs enregistrés.",
+    "refresh": "Actualiser",
+    "loadError": "Impossible de charger la page d’état administrateur.",
+    "servicesTitle": "Services",
+    "checkingServices": "Vérification des services…",
+    "available": "Disponible",
+    "unavailable": "Indisponible",
+    "lastChecked": "Dernière vérification à {{time}}",
+    "usersTitle": "Utilisateurs",
+    "usersCount": "{{count}} comptes dans la table d’authentification",
+    "username": "Nom d’utilisateur",
+    "email": "E-mail",
+    "userTag": "Identifiant utilisateur",
+    "actions": "Actions",
+    "promote": "Promouvoir admin",
+    "promoting": "Promotion…",
+    "administrator": "Administrateur",
+    "deleteUser": "Supprimer",
+    "deleting": "Suppression…",
+    "noUsers": "Aucun utilisateur trouvé.",
+    "confirmDelete": "Supprimer {{username}} ({{email}}) et ses données associées ?",
+    "deletedNotice": "{{username}} supprimé.",
+    "deleteError": "Impossible de supprimer {{username}}.",
+    "confirmPromote": "Promouvoir {{username}} ({{email}}) en administrateur ?",
+    "promotedNotice": "{{username}} promu administrateur.",
+    "promoteError": "Impossible de promouvoir {{username}}."
   }
 }

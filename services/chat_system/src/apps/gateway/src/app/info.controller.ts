@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Post, Req, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { RegistryService } from './registry.service';
 import { SessionLoader } from './session-loader.service';
 
@@ -19,9 +19,17 @@ export class InfoController {
   }
 
   @Get('stats')
-  async stats(@Req() request: { headers: { 'x-user-tag'?: string } }) {
-    const userTagId = request.headers['x-user-tag'];
-    if (!userTagId || !(await this.loader.load(userTagId))) throw new UnauthorizedException();
+  async stats(@Req() request: { headers: { 'x-user-tag'?: string | string[] } }) {
+    const raw = request.headers['x-user-tag'];
+    const userTagId = (Array.isArray(raw) ? raw[0] : raw)?.trim();
+    if (!userTagId) throw new UnauthorizedException();
+    let session;
+    try {
+      session = await this.loader.load(userTagId);
+    } catch {
+      throw new ServiceUnavailableException('Database temporarily unavailable');
+    }
+    if (!session) throw new UnauthorizedException();
     return this.registry.stats();
   }
 }

@@ -78,7 +78,7 @@ export class MyGateway
     ws.on('message', (raw) =>
       this.onMessage(conn, raw).catch((e) => this.log.error(e)),
     );
-    ws.send(HELLO);
+    if (ws.readyState === WebSocket.OPEN) ws.send(HELLO);
   }
 
   handleDisconnect(ws: WebSocket) {
@@ -165,7 +165,7 @@ export class MyGateway
 
   private onHeartbeat(conn: Conn) {
     conn.lastHeartbeat = Date.now();
-    conn.ws.send(HB_ACK);
+    if (conn.ws.readyState === WebSocket.OPEN) conn.ws.send(HB_ACK);
     if (conn.session)
       this.presence.touch(conn.session.userId).catch(() => undefined);
   }

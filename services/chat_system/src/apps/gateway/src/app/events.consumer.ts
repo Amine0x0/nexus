@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TOPICS } from './config';
 import { KafkaService } from './kafka.service';
-import { dispatch, Evt } from './protocol';
+import { dispatch, Evt, ID_RE } from './protocol';
 import { RegistryService } from './registry.service';
 import { SessionLoader } from './session-loader.service';
 
@@ -34,7 +34,7 @@ export class EventsConsumer {
       channel_id: channelId,
       message_id: messageId,
     });
-    if (eventType === Evt.MESSAGE_CREATE) this.registry.remember(channelId, messageId, out);
+    if (eventType === Evt.MESSAGE_CREATE && ID_RE.test(messageId)) this.registry.remember(channelId, messageId, out);
     this.registry.toChannel(channelId, out);
   }
 

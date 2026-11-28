@@ -64,15 +64,17 @@ export class SessionLoader {
         const partnerIds = directChannels.map((c) =>
             c.channel.userA === userId ? c.channel.userB : c.channel.userA,
         );
-        const blocks = await this.prisma.block.findMany({
-            where: {
-                OR: [
-                    { blockerId: userId, blockedId: { in: partnerIds } },
-                    { blockedId: userId, blockerId: { in: partnerIds } },
-                ],
-            },
-            select: { blockerId: true, blockedId: true },
-        });
+        const blocks = partnerIds.length
+            ? await this.prisma.block.findMany({
+                where: {
+                    OR: [
+                        { blockerId: userId, blockedId: { in: partnerIds } },
+                        { blockedId: userId, blockerId: { in: partnerIds } },
+                    ],
+                },
+                select: { blockerId: true, blockedId: true },
+            })
+            : [];
         const blockedPartners = new Set(
             blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId).toString()),
         );
@@ -92,7 +94,7 @@ export class SessionLoader {
             username,
             guildIds: members.map((m) => m.guildId.toString()),
             channels,
-            friendIds: friends.map((f) => f.friendId.toString()),
+            friendIds,
         };
     }
 }
