@@ -7,7 +7,6 @@ import { ProfileSection } from "./components/ProfileSection";
 import { EmailSection } from "./components/EmailSection";
 import { AppearanceSection } from "./components/AppearanceSection";
 import { SecuritySection } from "./components/SecuritySection";
-import { NotificationsSection } from "./components/NotificationsSection";
 import { LanguageSection } from "./components/LanguageSection";
 import { TwoFactorModal } from "../../auth/components/TwoFactorModal";
 import { DisableTwoFactorModal } from "../../auth/components/DisableTwoFactorModal";
@@ -258,14 +257,6 @@ export function MySettings() {
               userTagId={user?.userTagId || profile.userTag}
               onChangeLanguage={(language) =>
                 setSettings((prev) => ({ ...prev, language }))
-              }
-            />
-
-            {/* Notifications */}
-            <NotificationsSection
-              appNotifications={settings.appNotifications}
-              onChangeNotifications={(appNotifications) =>
-                setSettings((prev) => ({ ...prev, appNotifications }))
               }
             />
           </div>

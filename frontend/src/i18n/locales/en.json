@@ -462,6 +462,8 @@
       "resendIn": "Resend in",
       "resending": "Resending…",
       "resendBtn": "Resend verification email",
+      "openMailCatcher": "Open the mail catcher",
+      "mailCatcherHint": "This stack captures mail locally: your verification link is in the catcher, not in a real inbox.",
       "backToSignIn": "Back to sign in"
     },
     "disable2fa": {
@@ -930,5 +932,12 @@
     "confirmPromote": "Promote {{username}} ({{email}}) to administrator?",
     "promotedNotice": "Promoted {{username}} to administrator.",
     "promoteError": "Unable to promote {{username}}."
+  },
+  "seederOutage": {
+    "title": "The account service is unavailable",
+    "body": "We can't reach the service that prepares accounts right now. Nothing was changed. This page will continue on its own as soon as it is back.",
+    "retrying": "Waiting for the account service…",
+    "checking": "Checking again…",
+    "retry": "Try again"
   }
 }

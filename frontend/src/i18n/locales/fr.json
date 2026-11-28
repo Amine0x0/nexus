@@ -462,6 +462,8 @@
       "resendIn": "Renvoyer dans",
       "resending": "Renvoi…",
       "resendBtn": "Renvoyer l'e-mail de vérification",
+      "openMailCatcher": "Ouvrir la boîte de test",
+      "mailCatcherHint": "Cette instance intercepte les e-mails localement : votre lien de vérification est dans la boîte de test, pas dans une vraie boîte de réception.",
       "backToSignIn": "Retour à la connexion"
     },
     "disable2fa": {
@@ -930,5 +932,12 @@
     "confirmPromote": "Promouvoir {{username}} ({{email}}) en administrateur ?",
     "promotedNotice": "{{username}} promu administrateur.",
     "promoteError": "Impossible de promouvoir {{username}}."
+  },
+  "seederOutage": {
+    "title": "Le service des comptes est indisponible",
+    "body": "Le service qui prépare les comptes est momentanément inaccessible. Rien n'a été modifié. Cette page reprendra automatiquement dès qu'il sera de retour.",
+    "retrying": "En attente du service des comptes…",
+    "checking": "Nouvelle vérification…",
+    "retry": "Réessayer"
   }
 }

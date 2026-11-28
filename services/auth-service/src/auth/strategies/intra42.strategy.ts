@@ -3,10 +3,11 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { Strategy } from 'passport-oauth2';
 import { CookieStateStore } from './oauth-state.store.js';
+import { mirrorIntraAvatar } from './avatar.util.js';
 
 @Injectable()
 export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
-  constructor(config: ConfigService) {
+  constructor(private readonly config: ConfigService) {
     super({
       authorizationURL: 'https://api.intra.42.fr/oauth/authorize',
       tokenURL: 'https://api.intra.42.fr/oauth/token',
@@ -38,12 +39,23 @@ export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
       };
     } = await res.json();
 
+    const source = me.image?.versions?.medium ?? me.image?.link ?? null;
+    const avatarUrl = source
+      ? await mirrorIntraAvatar(
+          source,
+          accessToken,
+          String(me.id),
+          this.config.getOrThrow<string>('AVATAR_DIR'),
+          this.config.getOrThrow<string>('AVATAR_PUBLIC_BASE'),
+        )
+      : null;
+
     return {
       provider: 'intra42',
       providerId: String(me.id),
       email: me.email.trim().toLowerCase(),
       username: me.login,
-      avatarUrl: me.image?.versions?.micro ?? me.image?.link ?? null,
+      avatarUrl,
       emailVerified: true,
     };
   }

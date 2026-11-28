@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { resendVerification } from '../../../api/auth/emailApi';
 import { ErrorBanner } from './AuthCard';
 
+// i will set the variable in .env later
+const MAIL_CATCHER_URL = import.meta.env.VITE_MAILPIT_URL ?? '/mailpit/';
+
 type CheckInboxPanelProps = {
   email: string;
   reason?: 'signup' | 'signin';
@@ -71,6 +74,30 @@ export default function CheckInboxPanel({ email, reason = 'signup', onBackToSign
       )}
 
       <div className="flex flex-col gap-2 pt-1">
+        {MAIL_CATCHER_URL && (
+          <div className="flex flex-col gap-1">
+            <a
+              href={MAIL_CATCHER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-primary/40 text-primary font-semibold hover:bg-primary/10 transition-colors"
+            >
+              <span className="material-symbols-outlined text-headline-sm">
+                inbox
+              </span>
+              <span>
+                {t('auth.checkInbox.openMailCatcher', 'Open the mail catcher')}
+              </span>
+            </a>
+            <p className="text-text-muted text-xs">
+              {t(
+                'auth.checkInbox.mailCatcherHint',
+                'This stack captures mail locally: your verification link is in the catcher, not in a real inbox.',
+              )}
+            </p>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={handleResend}

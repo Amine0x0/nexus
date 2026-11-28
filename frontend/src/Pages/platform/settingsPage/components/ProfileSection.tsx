@@ -7,13 +7,6 @@ interface ProfileSectionProps {
   onChange: (updated: Partial<ProfileFormState>) => void;
 }
 
-const STATUS_OPTIONS = [
-  { id: "online", label: "Online", color: "bg-[#43b581]" },
-  { id: "idle", label: "Idle", color: "bg-[#faa61a]" },
-  { id: "busy", label: "Busy", color: "bg-[#f04747]" },
-  { id: "offline", label: "Offline", color: "bg-[#747f8d]" },
-];
-
 export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -210,31 +203,6 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             placeholder={t("settings.profile.roleTitlePlaceholder", "Role title")}
             className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-code-sm text-code-sm"
           />
-        </div>
-      </div>
-      {/* Presence Status */}
-      <div>
-        <label className="block font-label-md text-label-md text-text-muted mb-2">
-          {t("settings.profile.status", "Current Presence Status")}
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {STATUS_OPTIONS.map((st) => {
-            const isSelected = profile.status === st.id;
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => onChange({ status: st.id })}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-code-sm text-code-sm transition-all cursor-pointer ${isSelected
-                    ? "bg-primary-container text-on-primary-container border-primary font-bold border"
-                    : "bg-surface-container border-outline text-text-muted hover:text-on-surface"
-                  }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${st.color}`} />
-                <span>{t(`settings.profile.${st.id}`, st.label)}</span>
-              </button>
-            );
-          })}
         </div>
       </div>
     </div>
