@@ -691,7 +691,14 @@
       "unban": "Unban",
       "noBans": "No banned users.",
       "singleUse": "Single-use code — the first person to use it joins, then it expires. Generate a new code for each person you invite.",
-      "save": "Save"
+      "save": "Save",
+      "collectivesLabel": "Collectives",
+      "directMessages": "Direct Messages",
+      "newRoom": "New room",
+      "renameCollective": "Rename collective",
+      "joinCodePlaceholder": "Invite code",
+      "namePlaceholder": "Name",
+      "topicPlaceholder": "Topic (optional)"
     },
     "channels": {
       "rooms": "Rooms",
@@ -715,7 +722,16 @@
       "statusLabel": "Status",
       "blocked": "Blocked — {{count}}",
       "received": "Received — {{count}}",
-      "sent": "Sent — {{count}}"
+      "sent": "Sent — {{count}}",
+      "dms": "DMs",
+      "social": "Social",
+      "incomingCount": "Incoming ({{count}})",
+      "sentCount": "Sent ({{count}})",
+      "blockedCount": "Blocked ({{count}})",
+      "viewProfile": "View profile",
+      "deleteDm": "Delete DM",
+      "viewMyProfile": "View my profile",
+      "closeSidebar": "Close sidebar"
     },
     "stage": {
       "selectRoom": "Select a room",
@@ -742,7 +758,13 @@
       "directMessage": "Direct message",
       "more": "More",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "loadOlder": "Load older messages",
+      "filterPlaceholder": "Filter messages in this room…",
+      "edited": "(edited)",
+      "emptyHint": "Pick a room or DM to start chatting.",
+      "hideSidebar": "Hide sidebar",
+      "showSidebar": "Show sidebar"
     },
     "composer": {
       "placeholder": "Message {{room}}",
@@ -762,7 +784,16 @@
       "messageAria": "Message",
       "escapeTo": "escape to",
       "enterTo": "enter to",
-      "removeFile": "Remove {{name}}"
+      "removeFile": "Remove {{name}}",
+      "attachMax": "Attach files (max 5, 100 MB each)",
+      "fileTooLarge": "{{name}} exceeds the 100 MB limit",
+      "uploadingProgress_one": "Uploading {{count}} file ({{size}})…",
+      "uploadingProgress_other": "Uploading {{count}} files ({{size}})…",
+      "processingUpload": "Processing on server…",
+      "replyingInline": "Replying to",
+      "fileTypeNotAllowed": "{{name}}: file type not allowed",
+      "fileEmpty": "{{name}}: file is empty",
+      "tooManyFiles": "You can attach at most 5 files per message"
     },
     "message": {
       "jumpOriginal": "Jump to the original message",
@@ -788,7 +819,14 @@
       "empty": "Members appear when you open a room.",
       "openProfile": "Open {{name}}'s profile",
       "you": "you",
-      "removeMember": "Remove {{name}} from collective"
+      "removeMember": "Remove {{name}} from collective",
+      "membersCount": "Members ({{count}})",
+      "bansCount": "Bans ({{count}})",
+      "membersTab": "Members",
+      "bansTab": "Bans",
+      "showMembers": "Show members",
+      "hideMembers": "Hide members",
+      "closeMembers": "Close members"
     },
     "profileModal": {
       "role": "Role",
@@ -806,7 +844,9 @@
       "block": "Block",
       "unblock": "Unblock",
       "blockConfirm": "Block {{name}}? The friendship and pending requests are removed. They can't message you or send you requests.",
-      "unblockUser": "Unblock {{name}}"
+      "unblockUser": "Unblock {{name}}",
+      "memberFallback": "Member",
+      "none": "None"
     },
     "auth": {
       "title": "Please sign in",
@@ -861,6 +901,37 @@
     "retrying": "Preparing your workspace…",
     "checking": "Checking again…",
     "retry": "Try again"
+  },
+  "adminStatus": {
+    "checkingAccess": "Checking administrator access…",
+    "breadcrumb": "Schedule / Admin",
+    "title": "Live status",
+    "subtitle": "Service availability and registered users.",
+    "refresh": "Refresh",
+    "loadError": "Unable to load the admin status page.",
+    "servicesTitle": "Services",
+    "checkingServices": "Checking services…",
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "lastChecked": "Last checked {{time}}",
+    "usersTitle": "Users",
+    "usersCount": "{{count}} accounts from the auth user table",
+    "username": "Username",
+    "email": "Email",
+    "userTag": "User tag",
+    "actions": "Actions",
+    "promote": "Promote to admin",
+    "promoting": "Promoting…",
+    "administrator": "Administrator",
+    "deleteUser": "Delete user",
+    "deleting": "Deleting…",
+    "noUsers": "No users found.",
+    "confirmDelete": "Delete {{username}} ({{email}}) and their seeded data?",
+    "deletedNotice": "Deleted {{username}}.",
+    "deleteError": "Unable to delete {{username}}.",
+    "confirmPromote": "Promote {{username}} ({{email}}) to administrator?",
+    "promotedNotice": "Promoted {{username}} to administrator.",
+    "promoteError": "Unable to promote {{username}}."
   },
   "seederOutage": {
     "title": "The account service is unavailable",

@@ -33,8 +33,13 @@ export class PresenceService {
   async online(userIds: string[]) {
     if (!userIds.length) return [];
     const vals = await this.redis.mget(userIds.map(key));
-    return vals.flatMap((v, i) =>
-      v ? [{ user_id: userIds[i], status: JSON.parse(v).status as Status }] : [],
-    );
+    return vals.flatMap((v, i) => {
+      if (!v) return [];
+      try {
+        return [{ user_id: userIds[i], status: JSON.parse(v).status as Status }];
+      } catch {
+        return [];
+      }
+    });
   }
 }
