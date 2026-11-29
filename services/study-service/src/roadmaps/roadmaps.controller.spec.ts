@@ -11,6 +11,8 @@ describe('RoadmapsController', () => {
   const roadmapsService = {
     requireUser: vi.fn(),
     createRoadmap: vi.fn(),
+    createCustomRoadmap: vi.fn(),
+    updateRoadmap: vi.fn(),
   };
   const aiCopilotService = {
     generateRoadmap: vi.fn(),
@@ -55,5 +57,39 @@ describe('RoadmapsController', () => {
     await expect(
       controller.createRoadmap('user-a', { goal: 'Learn algebra', notes: [] }),
     ).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('creates a custom roadmap without consuming AI usage', async () => {
+    const body = {
+      title: 'My roadmap',
+      goal: '',
+      overview: '',
+      estimatedDuration: '',
+      steps: [],
+    };
+    roadmapsService.createCustomRoadmap.mockResolvedValue({ id: 'roadmap-id', ...body });
+
+    await expect(controller.createCustomRoadmap('user-a', body)).resolves.toMatchObject({
+      id: 'roadmap-id',
+      title: 'My roadmap',
+    });
+    expect(roadmapsService.createCustomRoadmap).toHaveBeenCalledWith('user-a', body);
+    expect(aiUsageService.consumeRoadmapGeneration).not.toHaveBeenCalled();
+  });
+
+  it('updates a roadmap scoped to the authenticated user', async () => {
+    const body = {
+      title: 'Updated roadmap',
+      goal: 'Learn algebra',
+      overview: 'Start here',
+      estimatedDuration: '2 weeks',
+      steps: [],
+    };
+    roadmapsService.updateRoadmap.mockResolvedValue({ id: 'roadmap-id', ...body });
+
+    await expect(
+      controller.updateRoadmap('user-a', 'roadmap-id', body),
+    ).resolves.toMatchObject({ title: 'Updated roadmap' });
+    expect(roadmapsService.updateRoadmap).toHaveBeenCalledWith('roadmap-id', 'user-a', body);
   });
 });

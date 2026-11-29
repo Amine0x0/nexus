@@ -8,10 +8,12 @@ import {
   Logger,
   Param,
   Post,
+  Put,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { GenerateRoadmapDto } from '../dto/notes.dto.js';
+import { CreateRoadmapDto, UpdateRoadmapDto } from '../dto/roadmaps.dto.js';
 import { AiCopilotService } from '../aicopilot/aicopilot.service.js';
 import { AiUsageService } from '../aicopilot/ai-usage.service.js';
 import { RoadmapsService } from './roadmaps.service.js';
@@ -72,10 +74,32 @@ export class RoadmapsController {
       );
       return { success: true as const, roadmap };
     } catch (error) {
-      this.logger.error(`Roadmap creation failed: ${(error as Error).stack ?? error}`);
+      const details = error instanceof Error ? error.stack ?? error.message : String(error);
+      this.logger.error(`Roadmap creation failed: ${details}`);
       await this.aiUsageService.refundRoadmapGeneration(tag);
       throw error;
     }
+  }
+
+  @Post('custom')
+  async createCustomRoadmap(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Body() body: CreateRoadmapDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.roadmapsService.requireUser(tag);
+    return this.roadmapsService.createCustomRoadmap(tag, body);
+  }
+
+  @Put(':id')
+  async updateRoadmap(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+    @Body() body: UpdateRoadmapDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.roadmapsService.requireUser(tag);
+    return this.roadmapsService.updateRoadmap(id, tag, body);
   }
 
   @Delete(':id')
