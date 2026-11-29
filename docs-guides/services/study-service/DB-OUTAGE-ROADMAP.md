@@ -238,7 +238,7 @@ plus `Retry-After: 5`.
 ### The one thing you must not do
 
 **Do not reuse `code: "DB_UNAVAILABLE"` for the AI provider.** Your
-`aicopilot.service.ts:177` already answers `503` when `OPENROUTER_API_KEY` is
+`aicopilot.service.ts` already answers `503` when `GEMINI_API_KEY` is
 missing:
 
 ```ts
