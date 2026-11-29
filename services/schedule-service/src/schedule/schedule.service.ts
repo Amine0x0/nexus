@@ -205,13 +205,8 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
+    let user = await this.prisma.user.findUnique({
+      where: { userTagId: cleanTag },
     });
 
     if (!user) {
@@ -235,14 +230,9 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    // 1. Check in schedule.users
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
+    // 1. Check in schedule.users strictly by userTagId
+    let user = await this.prisma.user.findUnique({
+      where: { userTagId: cleanTag },
     });
 
     if (user) {

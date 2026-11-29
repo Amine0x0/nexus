@@ -45,7 +45,7 @@ export class DashboardController {
         'x-user-tag header or userTagId query parameter is required',
       );
     }
-    const cleanTag = activeTag.replace(/^@/, '');
+    const cleanTag = activeTag.trim();
     await this.dashboardService.invalidateCache(cleanTag);
     return {
       success: true,

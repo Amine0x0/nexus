@@ -142,7 +142,7 @@ export class DashboardService {
    * 5. If UserSeeder is unavailable, attempts to serve stale cache before safe fallback.
    */
   async getDashboard(rawTag: string, skipCache = false): Promise<DashboardPayload> {
-    const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cleanTag = (rawTag || '').trim();
     if (!cleanTag) {
       this.logger.warn('getDashboard invoked with empty userTag');
       return emptyDashboardPayload();
@@ -243,7 +243,7 @@ export class DashboardService {
    * Invalidates cached dashboard data in Redis when schedule, settings, or profile changes.
    */
   async invalidateCache(rawTag: string): Promise<void> {
-    const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cleanTag = (rawTag || '').trim();
     if (!cleanTag) return;
 
     const cacheKey = `dashboard:${cleanTag}`;
