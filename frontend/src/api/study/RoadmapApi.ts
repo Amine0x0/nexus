@@ -23,6 +23,11 @@ export type RoadmapSummary = Pick<
   'id' | 'goal' | 'title' | 'estimatedDuration' | 'createdAt'
 >;
 
+export type RoadmapContent = Pick<
+  StudyRoadmap,
+  'goal' | 'title' | 'overview' | 'estimatedDuration' | 'steps'
+>;
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -54,6 +59,20 @@ export function getRoadmaps(): Promise<RoadmapSummary[]> {
 
 export function getRoadmap(id: string): Promise<StudyRoadmap> {
   return request<StudyRoadmap>(`/api/study/roadmaps/${encodeURIComponent(id)}`);
+}
+
+export function createCustomRoadmap(content: RoadmapContent): Promise<StudyRoadmap> {
+  return request<StudyRoadmap>('/api/study/roadmaps/custom', {
+    method: 'POST',
+    body: JSON.stringify(content),
+  });
+}
+
+export function updateRoadmap(id: string, content: RoadmapContent): Promise<StudyRoadmap> {
+  return request<StudyRoadmap>(`/api/study/roadmaps/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(content),
+  });
 }
 
 type GenerateRoadmapResponse =

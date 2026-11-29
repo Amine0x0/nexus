@@ -1,0 +1,57 @@
+rule_files:
+  - alert.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node", instance="node-exporter:9100"}'
+        values: '0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PrometheusTargetDown
+        exp_alerts:
+          - exp_labels:
+              instance: node-exporter:9100
+              job: node
+              severity: warning
+            exp_annotations:
+              summary: Prometheus target is down
+              description: Target node-exporter:9100 in job node has been down for over one minute.
+
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="auth-health", instance="http://auth-service:3333/api/health/ready"}'
+        values: '0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AuthReadinessProbeFailed
+        exp_alerts:
+          - exp_labels:
+              instance: http://auth-service:3333/api/health/ready
+              job: auth-health
+              severity: critical
+            exp_annotations:
+              summary: Auth service readiness check failed
+              description: The auth readiness endpoint has failed for over one minute.
+
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/", fstype="ext4", job="node", instance="node-exporter:9100"}'
+        values: '10 10 10'
+      - series: 'node_filesystem_size_bytes{mountpoint="/", fstype="ext4", job="node", instance="node-exporter:9100"}'
+        values: '100 100 100'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HostDiskSpaceLow
+        exp_alerts:
+          - exp_labels:
+              fstype: ext4
+              instance: node-exporter:9100
+              job: node
+              mountpoint: /
+              severity: warning
+            exp_annotations:
+              summary: Host disk space is low
+              description: Less than 15% of the root filesystem is available.

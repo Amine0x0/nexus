@@ -422,4 +422,4 @@ In a real pipeline, store passwords in CI secrets, not literals. The `*_DATABASE
 - Migrate `study-service` to the generated client and adapter; remove its local `prisma/` and `prisma.config.ts`.
 - Dockerfiles: build context = repo root; copy `prisma/`; run `prisma generate` with `SERVICE` build arg.
 - Add the CI workflow to the repo.
-- Rotate exposed secrets (`OPENROUTER_API_KEY`).
+- Rotate exposed secrets, including the previously exposed OpenRouter key.

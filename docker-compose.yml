@@ -495,15 +495,51 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
-    # No depends_on nginx: Prometheus scrapes only itself and node-exporter, and
-    # the dependency closed a cycle now that nginx waits for grafana.
+    # No depends_on nginx: Prometheus scrapes its own metrics, node-exporter,
+    # and the auth health endpoint through blackbox-exporter.
     networks:
       - nexus-net
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/blackbox_exporter/blackbox.yml'
+    volumes:
+      - ./observability/blackbox.yml:/etc/blackbox_exporter/blackbox.yml:ro
+    networks:
+      - nexus-net
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    user: "${BACKUP_UID:-0}:${BACKUP_GID:-0}"
+    entrypoint: ["/bin/sh", "/opt/backup/backup-loop.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - chat_uploads:/source/chat_uploads:ro
+      - avatars:/source/avatars:ro
+      - ./tools/backup-loop.sh:/opt/backup/backup-loop.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - db-net
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
@@ -549,7 +585,7 @@ services:
     volumes:
       - ./observability/config.alloy:/etc/alloy/config.alloy:ro
       - alloy_data:/var/lib/alloy/data
-      - ${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro
+      - ${DOCKER_SOCKET_PATH:-${XDG_RUNTIME_DIR:-/var/run}/docker.sock}:/var/run/docker.sock:ro
     depends_on:
       loki:
         condition: service_started
@@ -566,6 +602,7 @@ services:
       GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://localhost:8443/grafana/}
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
     ports:
       - "127.0.0.1:3030:3000"
     volumes:
