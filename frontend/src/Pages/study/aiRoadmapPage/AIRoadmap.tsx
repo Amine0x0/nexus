@@ -78,6 +78,12 @@ function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
 
 const nodeTypes = { roadmap: RoadmapNode };
 
+function getNoteSnippet(content?: string) {
+  const text = content?.replace(/\s+/g, ' ').trim();
+  if (!text) return 'Empty note';
+  return text.length > 120 ? `${text.slice(0, 120).trimEnd()}…` : text;
+}
+
 function getConnectionHandles(source: { x: number; y: number }, target: { x: number; y: number }) {
   const dx = target.x - source.x;
   const dy = target.y - source.y;
@@ -434,7 +440,7 @@ export function MyAiRoadmap() {
                   <span className="min-w-0">
                     <span className="block truncate text-xs text-on-surface-variant">{note.name}</span>
                     <span className="mt-0.5 block line-clamp-2 text-[10px] leading-4 text-text-muted">
-                      {note.content?.trim() || 'Empty note'}
+                      {getNoteSnippet(note.content)}
                     </span>
                   </span>
                 </label>

@@ -1,4 +1,4 @@
-import { BadGatewayException } from '@nestjs/common';
+import { BadGatewayException, HttpException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiCopilotService } from '../aicopilot/aicopilot.service.js';
@@ -17,6 +17,7 @@ describe('RoadmapsController', () => {
   };
   const aiUsageService = {
     consumeRoadmapGeneration: vi.fn(),
+    refundRoadmapGeneration: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -34,17 +35,25 @@ describe('RoadmapsController', () => {
     controller = module.get<RoadmapsController>(RoadmapsController);
   });
 
-  it('returns an inline failure result when the AI provider is unavailable', async () => {
+  it('propagates the AI provider HTTP error and refunds the generation', async () => {
     aiCopilotService.generateRoadmap.mockRejectedValue(
       new BadGatewayException('AI service is temporarily unavailable. Please try again later.'),
     );
 
     await expect(
       controller.createRoadmap('user-a', { goal: 'Learn algebra', notes: [] }),
-    ).resolves.toEqual({
-      success: false,
-      message: 'AI service is temporarily unavailable. Please try again later.',
-    });
+    ).rejects.toMatchObject({ status: 502 });
     expect(roadmapsService.createRoadmap).not.toHaveBeenCalled();
+    expect(aiUsageService.refundRoadmapGeneration).toHaveBeenCalledWith('user-a');
+  });
+
+  it('propagates quota errors with their HTTP status', async () => {
+    aiUsageService.consumeRoadmapGeneration.mockRejectedValue(
+      new HttpException('Daily limit reached', 429),
+    );
+
+    await expect(
+      controller.createRoadmap('user-a', { goal: 'Learn algebra', notes: [] }),
+    ).rejects.toMatchObject({ status: 429 });
   });
 });

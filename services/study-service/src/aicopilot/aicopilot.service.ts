@@ -29,10 +29,6 @@ export type StudyRoadmap = {
   }[];
 };
 
-export type RoadmapResult =
-  | { ok: true; roadmap: StudyRoadmap }
-  | { ok: false; message: string };
-
 function isStudyRoadmap(value: unknown): value is StudyRoadmap {
   if (typeof value !== 'object' || value === null) return false;
   const r = value as Record<string, unknown>;
@@ -100,7 +96,7 @@ const roadmapSchema = jsonSchema<StudyRoadmap>(
 export class AiCopilotService {
   private readonly logger = new Logger(AiCopilotService.name);
 
-  async generateRoadmap(dto: GenerateRoadmapDto): Promise<RoadmapResult> {
+  async generateRoadmap(dto: GenerateRoadmapDto): Promise<StudyRoadmap> {
     try {
       const goal = String(dto?.goal ?? '').trim();
       const noteContext = (Array.isArray(dto?.notes) ? dto.notes : [])
@@ -124,9 +120,9 @@ export class AiCopilotService {
       if (!isStudyRoadmap(output)) {
         throw new Error('AI provider returned no valid roadmap output');
       }
-      return { ok: true, roadmap: output };
+      return output;
     } catch (error) {
-      return { ok: false, message: this.toUserMessage(error) };
+      throw this.toProviderException(error);
     }
   }
 
@@ -189,13 +185,6 @@ export class AiCopilotService {
       },
     });
     return openRouter('openrouter/free');
-  }
-
-  private toUserMessage(error: unknown): string {
-    if (error instanceof HttpException) {
-      return error.message;
-    }
-    return this.providerErrorMessage(error);
   }
 
   private toProviderException(error: unknown) {
