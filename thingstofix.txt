@@ -17,9 +17,12 @@
 - grafana loki logs are not showing on all machines,i assumes this is because of the docker socket hardcoding.
 - i need to take a look at grafana stuff again , since i didnt give it proper time especially in the dashboard / alerting rules.
 
+--user seeder / admin status ---
+both are golang programs made using the fiber stack , i wanna prevent 500 internal server errors there, normally it shouldnt happen , in nest js instance i used the filterexception filter
+i dont have none in here, it would suck if smthing crashes because of that or the project reports 500 because of the golang programs
+
 --- dashboard / settings / schedule
 - /api/schedule/user/:usertagid let anyone fetch data from other users if they know user tag 
 - /api/schedule/user/:usertagid ignores the usertag id passed by the nginx and relies on queries
 - /api/settings , /api/dashboard returns 200 on success regardless of failure
 - no forbidNonWhitelisted for pipe validation in main.ts , may let slide unwanted stuff inside the payload
-- 
