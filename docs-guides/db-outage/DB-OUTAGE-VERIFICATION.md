@@ -324,7 +324,7 @@ Rules that matter more than the code:
 1. **Never answer `200 {user: null}` for a database error.** That is a silent
    sign-out and it is worse than a `500`.
 2. **Never reuse `code: "DB_UNAVAILABLE"`** for capacity or provider problems.
-   study-service answers `503` when `OPENROUTER_API_KEY` is missing; if that
+   study-service answers `503` when `GEMINI_API_KEY` is missing; if that
    carried `DB_UNAVAILABLE`, the whole app would show the waiting screen for a
    misconfiguration. Use a distinct code such as `AI_PROVIDER_UNAVAILABLE`.
 3. **Keep `401`/`403` for identity and permission.** Only a real authentication
