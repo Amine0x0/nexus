@@ -32,6 +32,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
   const [duration, setDuration] = useState<number>(60);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
@@ -99,6 +100,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
     const dynamic = getDynamicStatus(cleanDate, normalizedTime, duration);
 
     setIsSubmitting(true);
+    setSubmitError(null);
     setConflict(null);
     try {
       await onCreate({
@@ -119,7 +121,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
         try {
           // The API throws with message like "Failed to save task: Conflict"
           // but the actual 409 body has conflict details — re-fetch it
-      const raw = (err as { responseBody?: unknown }).responseBody;
+          const raw = (err as { responseBody?: unknown }).responseBody;
           if (raw && typeof raw === "object") {
             const body = raw as { message?: string; nextAvailableTime?: string; nextAvailableDate?: string; conflictsWith?: string };
             if (body.nextAvailableTime) {
@@ -136,8 +138,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
           // ignore parse errors
         }
       }
-      // Re-throw so the parent toast can show the generic error
-      throw err;
+      setSubmitError(err instanceof Error ? err.message : t("schedule.newEventModal.errorCreate", "Could not save this task."));
     } finally {
       setIsSubmitting(false);
     }
@@ -160,6 +161,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {submitError && <p role="alert" className="text-error">{submitError}</p>}
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
               {t("schedule.newEventModal.eventTitle")}

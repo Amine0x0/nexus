@@ -362,26 +362,7 @@ export class ChatService {
     } catch (e) {  
       console.error(`membership lookup failed for guild ${guildId} — sessions resync via revalidator:`, e);  
     }  
-  }  
-  // async joinRoom(roomId: string, userTagId: string) {
-  //   const uid = await this.uid(userTagId);
-  //   const cid = parseId(roomId, 'roomId');
-  //   const channel = await this.prisma.channel.findUnique({ where: { channelId: cid } });
-  //   if (!channel) throw new NotFoundException('Room not found');
-  //   const member = await this.prisma.member.findUnique({
-  //     where: { guildId_userId: { guildId: channel.guildId, userId: uid } },
-  //   });
-  //   if (!member) {
-  //     await this.prisma.$transaction([
-  //       this.prisma.member.create({ data: { guildId: channel.guildId, userId: uid } }),
-  //       this.prisma.guild.update({
-  //         where: { guildId: channel.guildId },
-  //         data: { memberCount: { increment: 1 } },
-  //       }),
-  //     ]);
-  //   }
-  //   return { ok: true, collectiveId: s(channel.guildId) };
-  // }
+  }
 
   async createInvite(collectiveId: string, userTagId: string) {
     const uid = await this.uid(userTagId);

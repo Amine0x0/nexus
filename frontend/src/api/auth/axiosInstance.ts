@@ -5,8 +5,6 @@ export const axiosInstance = axios.create({
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
-console.log("Axios baseURL:", axiosInstance.defaults.baseURL);
-console.log("Raw VITE_API_URL:", import.meta.env.VITE_API_URL);
 
 const AUTH_PATHS = [
   "/api/auth/signin",
@@ -22,10 +20,10 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error?.response?.status;
-    const url: string = error?.config.url ?? "";
+    const url: string = error?.config?.url ?? "";
     const isAuthPath = AUTH_PATHS.some((p) => url.includes(p));
 
-    if (status == 401 && !isAuthPath) {
+    if (status === 401 && !isAuthPath) {
       window.dispatchEvent(new Event("auth:unauthorized"));
     }
     return Promise.reject(error);

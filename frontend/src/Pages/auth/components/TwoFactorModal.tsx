@@ -85,26 +85,34 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
   };
 
   const handleCopySecret = () => {
-    navigator.clipboard.writeText(secret);
-    setCopiedSecret(true);
-    setTimeout(() => setCopiedSecret(false), 2000);
+    void navigator.clipboard?.writeText(secret)
+      ?.then(() => {
+        setCopiedSecret(true);
+        setTimeout(() => setCopiedSecret(false), 2000);
+      })
+      ?.catch(() => {});
   };
 
   const handleCopyBackupCodes = () => {
-    navigator.clipboard.writeText(backupCodes.join('\n'));
-    setCopiedCodes(true);
-    setTimeout(() => setCopiedCodes(false), 2000);
+    void navigator.clipboard?.writeText(backupCodes.join('\n'))
+      ?.then(() => {
+        setCopiedCodes(true);
+        setTimeout(() => setCopiedCodes(false), 2000);
+      })
+      ?.catch(() => {});
   };
 
   const handleDownloadBackupCodes = () => {
     const text = `NexusCampus 2FA Emergency Backup Codes:\n\n${backupCodes.join('\n')}\n\nKeep these codes safe. Each code can be used once if you lose access to your phone.`;
     const element = document.createElement('a');
     const file = new Blob([text], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
+    const url = URL.createObjectURL(file);
+    element.href = url;
     element.download = 'nexuscampus-backup-codes.txt';
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+    URL.revokeObjectURL(url);
   };
 
   return (

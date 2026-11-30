@@ -11,9 +11,6 @@ import { useNavigate } from 'react-router-dom';
 import { axiosInstance } from '../../api/auth/axiosInstance';
 import type { AuthUser } from '../../types/auth/auth';
 
-// importing the setter setUserTag to bypass the authentication at the liveStudyRoomsPage
-import { setUserTag } from '../../Pages/chat/liveStudyRoomsPage/api/chatApi';
-
 type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
@@ -40,7 +37,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = await axiosInstance.get('/api/auth/session');
       setUser(data.user);
       setExpiresAt(data.user?.userTagId ? (data.expiresAt ?? null) : null);
-      if (data.user?.userTagId) setUserTag(data.user.userTagId);
       return data.user as AuthUser;
     } catch {
       setUser(null);
@@ -75,7 +71,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setUser(null);
       setExpiresAt(null);
-      setUserTag(null);
       navigate('/auth', { replace: true });
     }
   }, [navigate]);
@@ -88,7 +83,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onUnauthorized = () => {
       setUser(null);
       setExpiresAt(null);
-      setUserTag(null);
       navigate('/auth', { replace: true });
     };
     window.addEventListener('auth:unauthorized', onUnauthorized);

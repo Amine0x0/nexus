@@ -49,6 +49,7 @@ export function NoteBrowser({
   const [creatingState, setCreatingState] = useState<{ parentId: string | null; type: 'folder' | 'note' } | null>(null);
   const [tempName, setTempName] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const savingNewItemRef = useRef(false);
 
   useEffect(() => {
     if (creatingState && inputRef.current) {
@@ -69,26 +70,30 @@ export function NoteBrowser({
   };
 
   const handleSaveNewItem = async () => {
-    if (!creatingState) return;
+    if (!creatingState || savingNewItemRef.current) return;
+    savingNewItemRef.current = true;
+    const targetState = creatingState;
     const trimmedName = tempName.trim();
-    if (trimmedName) {
-      try {
-        const newNode = await onCreateItem({
-          name: trimmedName,
-          type: creatingState.type,
-          parentId: creatingState.parentId,
-        });
-        setNodes(prev => [...prev, newNode]);
-        const parentId = creatingState.parentId;
-        if (parentId && creatingState.type === 'folder') {
-          setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
-        }
-      } catch (error) {
-        onError(error instanceof Error ? error.message : 'Failed to create item');
-      }
-    }
     setCreatingState(null);
     setTempName('');
+    try {
+      if (trimmedName) {
+        const newNode = await onCreateItem({
+          name: trimmedName,
+          type: targetState.type,
+          parentId: targetState.parentId,
+        });
+        setNodes(prev => [...prev, newNode]);
+        const parentId = targetState.parentId;
+        if (parentId && targetState.type === 'folder') {
+          setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
+        }
+      }
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Failed to create item');
+    } finally {
+      savingNewItemRef.current = false;
+    }
   };
 
   const handleDelete = async (node: FileNode) => {

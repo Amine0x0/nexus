@@ -18,11 +18,9 @@ export function LanguageSection({ language, onChangeLanguage, userTagId }: Langu
 
   const handleSelectLanguage = (code: string) => {
     onChangeLanguage(code);
-    void i18n.changeLanguage(code);
+    void i18n.changeLanguage(code).catch(() => {});
     if (userTagId) {
-      void SettingsAPI.update({ language: code }, userTagId).catch((err) => {
-        console.warn("Failed to persist language to settings backend:", err);
-      });
+      void SettingsAPI.update({ language: code }, userTagId).catch(() => {});
     }
   };
 
