@@ -35,6 +35,7 @@
   "notification": {
     "untitledTask": "Tâche sans titre",
     "untitledNote": "Note sans titre",
+    "untitledFriendReq": "Demande d’ami sans titre",
     "now": "Maintenant",
     "defaultDuration": "60 min",
     "happeningNow": "En cours",
@@ -49,7 +50,9 @@
     "unspecifiedTime": "une heure non précisée",
     "today": "Aujourd’hui",
     "noteCreated": "Note créée",
+    "friendreq": "Demande d’ami",
     "noteCreatedDesc": "La note d’étude « {{title}} » a été ajoutée à vos notes.",
+    "friendReqDesc": "Votre camarade « {{title}} » vous a envoyé une demande d’ami.",
     "justNow": "À l’instant",
     "liveRooms": "Salons d’étude en direct",
     "liveRoomsDesc_one": "Vous avez rejoint {{count}} salon d’étude actif.",
@@ -334,8 +337,29 @@
       "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
       "eventRemoved": "Événement supprimé du planning",
       "failedRemove": "Échec de la suppression de la tâche",
-      "loadError": "Impossible de charger votre planning."
-    }
+      "loadError": "Impossible de charger votre planning.",
+      "confirmDeleteSelected": "Supprimer les {{count}} événements sélectionnés ?",
+      "bulkDeleted": "{{count}} événements supprimés.",
+      "exported": "Export téléchargé avec succès",
+      "exportFailed": "Échec de l'exportation",
+      "imported": "{{count}} événements importés avec succès",
+      "importFailed": "Échec de l'importation"
+    },
+    "dataTitle": "Importer / exporter",
+    "dataSubtitle": "Transférez votre planning au format JSON ou CSV. Les imports sont validés avant tout enregistrement.",
+    "exportCsv": "Exporter CSV",
+    "exportJson": "Exporter JSON",
+    "import": "Importer un fichier",
+    "importing": "Vérification…",
+    "rows": "Lignes",
+    "valid": "Valides",
+    "duplicates": "Doublons ignorés",
+    "errors": "Erreurs",
+    "row": "Ligne",
+    "confirmImport": "Importer les lignes valides",
+    "selected": "sélectionné(s)",
+    "deleteSelected": "Supprimer la sélection",
+    "selectTask": "Sélectionner la tâche"
   },
   "auth": {
     "branding": {

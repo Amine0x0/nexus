@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
+import { normalizeTimeFormat, formatDuration, formatDateKey } from "./scheduleUtils";
 
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
@@ -10,20 +11,19 @@ interface ScheduleWeekGridProps {
 }
 
 function getWeekDays(baseDate: Date, lang: string) {
-  const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const current = new Date(baseDate);
   const day = current.getDay();
   const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
   const monday = new Date(current);
   monday.setDate(diffToMonday);
 
-  const todayStr = dateKey(new Date());
+  const todayStr = formatDateKey(new Date());
   const days = [];
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const isoDate = dateKey(d);
+    const isoDate = formatDateKey(d);
     days.push({
       key: d.toLocaleDateString(lang, { weekday: "short" }),
       dateNum: d.getDate().toString(),
@@ -45,25 +45,10 @@ export function ScheduleWeekGrid({
   const { t, i18n } = useTranslation();
   const days = getWeekDays(currentDate, i18n.language);
 
-  const getTagColor = (tag?: string) => {
-    switch (tag) {
-      case "rust":
-        return "border-primary/60 bg-primary/10 text-primary";
-      case "distributed-systems":
-        return "border-secondary/60 bg-secondary/10 text-secondary";
-      case "algorithms":
-        return "border-tertiary/60 bg-tertiary/10 text-tertiary";
-      case "soc-security":
-        return "border-error/60 bg-error/10 text-error";
-      default:
-        return "border-surface-variant bg-surface-container text-text-muted";
-    }
-  };
-
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
-      {/* Week Header */}
-      <div className="grid grid-cols-7 border-b border-outline bg-surface-container/60">
+      {/* Week Header - visible on md screens and up */}
+      <div className="hidden md:grid grid-cols-7 border-b border-outline bg-surface-container/60">
         {days.map((d) => (
           <div
             key={d.isoDate}
@@ -87,8 +72,8 @@ export function ScheduleWeekGrid({
         ))}
       </div>
 
-      {/* Week Day Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-white/5">
+      {/* Week Day Columns - stacked on mobile, 7 columns on md+ */}
+      <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-outline/40">
         {days.map((d) => {
           const dayItems = items.filter((item) => {
             if (!item.date) return false;
@@ -128,17 +113,17 @@ export function ScheduleWeekGrid({
                   return (
                     <div
                       key={item.id}
-                      className={`group relative p-3 rounded-xl border transition-all border-outline ${getTagColor(
-                        item.tag
-                      )} ${
+                      className={`group relative p-3 rounded-xl border transition-all ${
                         isNow
-                          ? "ring-1 ring-primary border border-outline"
-                          : "hover:scale-[1.02]"
+                          ? "border-primary/60 bg-primary/10 text-primary ring-1 ring-primary"
+                          : isFinished
+                          ? "border-outline bg-surface-container/40 text-text-muted opacity-80"
+                          : "border-outline bg-surface-container text-text-main hover:bg-surface-container-high hover:scale-[1.02]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 mb-1">
                         <span className="font-code-sm text-code-sm font-semibold opacity-90">
-                          {item.start_time}
+                          {normalizeTimeFormat(item.start_time || item.startTime) || item.start_time}
                         </span>
                         <div className="flex items-center gap-1">
                           <button
@@ -158,7 +143,7 @@ export function ScheduleWeekGrid({
                             <button
                               onClick={() => onEditItem(item)}
                               title={t("common.edit")}
-                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-sm">edit</span>
                             </button>
@@ -166,7 +151,7 @@ export function ScheduleWeekGrid({
                           <button
                             onClick={() => onDeleteItem(item.id)}
                             title={t("common.delete")}
-                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">delete</span>
                           </button>
@@ -189,7 +174,7 @@ export function ScheduleWeekGrid({
 
                       <div className="mt-2.5 flex items-center justify-between gap-1 pt-1.5 border-t border-outline">
                         <span className="font-code-sm text-code-sm opacity-80">
-                          {item.duration}
+                          {formatDuration(item.duration)}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold font-code-sm ${

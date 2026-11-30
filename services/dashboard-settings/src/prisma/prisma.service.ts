@@ -2,13 +2,9 @@ import { Injectable, OnModuleDestroy, OnModuleInit, Logger } from '@nestjs/commo
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
-const PrismaClientBase = PrismaClient as unknown as {
-  new (options?: any): Omit<PrismaClient, '$extends'>;
-};
-
 @Injectable()
 export class PrismaService
-  extends PrismaClientBase
+  extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(PrismaService.name);
@@ -16,9 +12,12 @@ export class PrismaService
 
   constructor() {
     const connectionString =
-      process.env.DATABASE_URL || 'postgresql://localhost:5432/app';
+      process.env.DATABASE_URL;
     const adapter = new PrismaPg(
-      { connectionString },
+      { connectionString,
+        max: 5,
+        
+      },
       { schema: 'settings' },
     );
 

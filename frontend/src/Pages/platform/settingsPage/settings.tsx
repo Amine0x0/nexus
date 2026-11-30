@@ -26,26 +26,16 @@ export function MySettings() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
-  const [profile, setProfile] = useState<ProfileFormState>(() => {
-    let storedUser: any = null;
-    try {
-      const raw = localStorage.getItem("hassan_platform_user");
-      if (raw) storedUser = JSON.parse(raw);
-    } catch {
-      // ignore
-    }
-
-    return {
-      username: user?.username || storedUser?.username || "",
-      userTag: user?.userTagId || storedUser?.userTagId || storedUser?.user_tag || "",
-      roleTitle: "",
-      email: user?.email || storedUser?.email || "",
-      status: "online",
-      avatarUrl: user?.avatarUrl || storedUser?.avatarUrl || storedUser?.avatar_url || "",
-    };
-  });
+  const [profile, setProfile] = useState<ProfileFormState>(() => ({
+    username: user?.username || "",
+    userTag: user?.userTagId || "",
+    roleTitle: "",
+    email: user?.email || "",
+    status: "online",
+    avatarUrl: user?.avatarUrl || "",
+  }));
 
   const [settings, setSettings] = useState<SettingsFormState>(() => ({
     ...DEFAULT_SETTINGS,
@@ -153,9 +143,9 @@ export function MySettings() {
     };
   }, [user]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+  const showToast = (message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
   };
 
   const handleSave = async (e?: React.FormEvent) => {
@@ -163,19 +153,16 @@ export function MySettings() {
 
     const trimmedUsername = profile.username.trim();
     const trimmedRoleTitle = profile.roleTitle.trim();
-    if(!trimmedUsername)
-    {
-      showToast("Username cannot be empty");
+    if (!trimmedUsername) {
+      showToast("Username cannot be empty", "error");
       return;
     }
-    if(trimmedUsername.length > 20)
-    {
-      showToast("Username cannot be longer than 20 characters");
+    if (trimmedUsername.length > 20) {
+      showToast("Username cannot be longer than 20 characters", "error");
       return;
     }
-    if(trimmedRoleTitle.length > 10)
-    {
-      showToast("Role title cannot be longer than 10 characters");
+    if (trimmedRoleTitle.length > 10) {
+      showToast("Role title cannot be longer than 10 characters", "error");
       return;
     }
     setSaving(true);
@@ -203,11 +190,12 @@ export function MySettings() {
         })
       );
 
-      showToast(t("common.saved"));
+      showToast(t("common.saved"), "success");
     } catch (err) {
       console.error("Error saving settings:", err);
       showToast(
-        err instanceof Error ? `${t("common.error")}: ${err.message}` : t("common.error")
+        err instanceof Error ? `${t("common.error")}: ${err.message}` : t("common.error"),
+        "error"
       );
     } finally {
       setSaving(false);
@@ -217,10 +205,20 @@ export function MySettings() {
   return (
     <div className="space-y-space-lg animate-fadeIn pb-16">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 text-on-surface">
-          <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
-          <span className="font-label-md text-label-md">{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border text-on-surface shadow-lg animate-fadeIn ${
+            toast.type === "error" ? "border-error/50 text-error" : "border-primary/40"
+          }`}
+        >
+          <span
+            className={`material-symbols-outlined text-sm ${
+              toast.type === "error" ? "text-error" : "text-primary"
+            }`}
+          >
+            {toast.type === "error" ? "error" : "check_circle"}
+          </span>
+          <span className="font-label-md text-label-md text-on-surface">{toast.message}</span>
         </div>
       )}
 

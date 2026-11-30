@@ -39,7 +39,7 @@ export default function LegalFooter({ variant = 'bar' }: LegalFooterProps) {
   }
 
   return (
-    <footer className="border-t border-outline py-space-md mt-space-lg">
+    <footer className="fixed bottom-0 inset-x-0 z-30 min-h-16 border-t bg-background/95 backdrop-blur-sm px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-center">
       <nav
         aria-label={t('legal.footerNav', 'Legal')}
         className="flex flex-wrap items-center justify-center gap-x-space-md gap-y-space-xs font-label-sm text-label-sm text-text-muted"

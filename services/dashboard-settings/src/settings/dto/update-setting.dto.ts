@@ -3,6 +3,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  MaxLength,
 } from 'class-validator';
 
 export class UpdateSettingDto {
@@ -19,6 +20,7 @@ export class UpdateSettingDto {
   userTag?: string;
 
   @IsString()
+  @MaxLength(20)
   @IsOptional()
   username?: string;
 
@@ -49,6 +51,7 @@ export class UpdateSettingDto {
   appNotifications?: boolean;
 
   @IsString()
+  @MaxLength(10)
   @IsOptional()
   roleTitle?: string;
 

@@ -4,7 +4,11 @@ import {
   IsOptional,
   IsDateString,
   IsIn,
+  IsInt,
+  Min,
+  Max,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateScheduleDto {
   @IsString()
@@ -36,13 +40,12 @@ export class CreateScheduleDto {
   @IsNotEmpty()
   startTime: string;
 
-  @IsString()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1440)
   @IsNotEmpty()
-  duration: string;
-
-  @IsString()
-  @IsOptional()
-  tag?: string;
+  duration: number;
 
   @IsOptional()
   @IsIn(['upcoming', 'now', 'finished'])

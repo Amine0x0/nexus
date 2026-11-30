@@ -35,6 +35,7 @@
   "notification": {
     "untitledTask": "مهمة بلا عنوان",
     "untitledNote": "ملاحظة بلا عنوان",
+    "untitledFriendReq": "طلب صداقة بلا عنوان",
     "now": "الآن",
     "defaultDuration": "60 دقيقة",
     "happeningNow": "جارية الآن",
@@ -49,7 +50,9 @@
     "unspecifiedTime": "غير محددة",
     "today": "اليوم",
     "noteCreated": "أُنشئت ملاحظة",
+    "friendreq": "طلب صداقة",
     "noteCreatedDesc": "أُضيفت ملاحظة الدراسة «{{title}}» إلى ملاحظاتك.",
+    "friendReqDesc": "أرسل زميلك «{{title}}» طلب صداقة إليك.",
     "justNow": "الآن للتو",
     "liveRooms": "غرف الدراسة المباشرة",
     "liveRoomsDesc_one": "انضممت إلى غرفة دراسة نشطة واحدة.",
@@ -340,8 +343,29 @@
       "confirmDelete": "هل أنت متأكد من رغبتك في حذف هذا العنصر؟",
       "eventRemoved": "تم حذف الحدث من الجدول",
       "failedRemove": "فشل حذف المهمة",
-      "loadError": "تعذر تحميل جدولك الزمني."
-    }
+      "loadError": "تعذر تحميل جدولك الزمني.",
+      "confirmDeleteSelected": "هل أنت متأكد من حذف {{count}} من الأحداث المحددة؟",
+      "bulkDeleted": "تم حذف {{count}} من الأحداث بنجاح.",
+      "exported": "تم تنزيل ملف التصدير",
+      "exportFailed": "فشل التصدير",
+      "imported": "تم استيراد {{count}} حدث بنجاح",
+      "importFailed": "فشل الاستيراد"
+    },
+    "dataTitle": "استيراد / تصدير",
+    "dataSubtitle": "انقل جدولك الدراسي بصيغة JSON أو CSV. يتم التحقق من صحة الملفات قبل الحفظ.",
+    "exportCsv": "تصدير CSV",
+    "exportJson": "تصدير JSON",
+    "import": "استيراد ملف",
+    "importing": "جاري الفحص…",
+    "rows": "الصفوف",
+    "valid": "صالح",
+    "duplicates": "تم تخطي المكرر",
+    "errors": "الأخطاء",
+    "row": "صف",
+    "confirmImport": "استيراد الصفوف الصالحة",
+    "selected": "محدد",
+    "deleteSelected": "حذف المحدد",
+    "selectTask": "تحديد المهمة"
   },
   "auth": {
     "branding": {
