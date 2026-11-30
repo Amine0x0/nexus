@@ -11,7 +11,7 @@ import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, DashboardAPI, type ScheduleItem, type ScheduleImportResult } from "../../../api/platform/api";
 import { isOutageError } from "../../../api/platform/outage";
-import { applyDynamicStatus } from "./schedule/scheduleUtils";
+import { applyDynamicStatus, formatDuration } from "./schedule/scheduleUtils";
 
 /**
  * Logs a handled failure, except an outage.
@@ -27,7 +27,7 @@ const logFailure = (label: string, err: unknown) => {
 };
 
 export function MySchedule() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading } = useAuth();
   const userTagId = user?.userTagId;
 
@@ -294,13 +294,13 @@ export function MySchedule() {
   // Date range title calculation dynamically from currentDate
   const currentRangeText = (() => {
     if (viewMode === "month") {
-      return currentDate.toLocaleDateString(undefined, {
+      return currentDate.toLocaleDateString(i18n.language, {
         month: "long",
         year: "numeric",
       });
     }
     if (viewMode === "day") {
-      return currentDate.toLocaleDateString(undefined, {
+      return currentDate.toLocaleDateString(i18n.language, {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -317,11 +317,11 @@ export function MySchedule() {
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
 
-    const monStr = monday.toLocaleDateString(undefined, {
+    const monStr = monday.toLocaleDateString(i18n.language, {
       month: "short",
       day: "numeric",
     });
-    const sunStr = sunday.toLocaleDateString(undefined, {
+    const sunStr = sunday.toLocaleDateString(i18n.language, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -437,7 +437,7 @@ export function MySchedule() {
               <ul className="space-y-1 text-xs text-text-muted">
                 {importReport.preview.map((row, index) => (
                   <li key={`${row.name}-${index}`}>
-                    {row.date} {row.startTime} · {row.name} ({row.duration} min)
+                    {row.date} {row.startTime} · {row.name} ({formatDuration(Number(row.duration))})
                   </li>
                 ))}
               </ul>

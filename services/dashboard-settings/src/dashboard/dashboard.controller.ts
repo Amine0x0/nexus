@@ -5,8 +5,6 @@ import {
   Post,
   Query,
   UnauthorizedException,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { DashboardService } from './dashboard.service.js';
 import {
@@ -15,7 +13,6 @@ import {
 } from './dto/dashboard-query.dto.js';
 
 @Controller(['dashboard', 'api/dashboard'])
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 

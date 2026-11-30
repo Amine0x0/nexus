@@ -337,8 +337,29 @@
       "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
       "eventRemoved": "Événement supprimé du planning",
       "failedRemove": "Échec de la suppression de la tâche",
-      "loadError": "Impossible de charger votre planning."
-    }
+      "loadError": "Impossible de charger votre planning.",
+      "confirmDeleteSelected": "Supprimer les {{count}} événements sélectionnés ?",
+      "bulkDeleted": "{{count}} événements supprimés.",
+      "exported": "Export téléchargé avec succès",
+      "exportFailed": "Échec de l'exportation",
+      "imported": "{{count}} événements importés avec succès",
+      "importFailed": "Échec de l'importation"
+    },
+    "dataTitle": "Importer / exporter",
+    "dataSubtitle": "Transférez votre planning au format JSON ou CSV. Les imports sont validés avant tout enregistrement.",
+    "exportCsv": "Exporter CSV",
+    "exportJson": "Exporter JSON",
+    "import": "Importer un fichier",
+    "importing": "Vérification…",
+    "rows": "Lignes",
+    "valid": "Valides",
+    "duplicates": "Doublons ignorés",
+    "errors": "Erreurs",
+    "row": "Ligne",
+    "confirmImport": "Importer les lignes valides",
+    "selected": "sélectionné(s)",
+    "deleteSelected": "Supprimer la sélection",
+    "selectTask": "Sélectionner la tâche"
   },
   "auth": {
     "branding": {
