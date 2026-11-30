@@ -47,8 +47,8 @@ export function ScheduleWeekGrid({
 
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
-      {/* Week Header */}
-      <div className="grid grid-cols-7 border-b border-outline bg-surface-container/60">
+      {/* Week Header - visible on md screens and up */}
+      <div className="hidden md:grid grid-cols-7 border-b border-outline bg-surface-container/60">
         {days.map((d) => (
           <div
             key={d.isoDate}
@@ -72,8 +72,8 @@ export function ScheduleWeekGrid({
         ))}
       </div>
 
-      {/* Week Day Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-white/5">
+      {/* Week Day Columns - stacked on mobile, 7 columns on md+ */}
+      <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-outline/40">
         {days.map((d) => {
           const dayItems = items.filter((item) => {
             if (!item.date) return false;
@@ -143,7 +143,7 @@ export function ScheduleWeekGrid({
                             <button
                               onClick={() => onEditItem(item)}
                               title={t("common.edit")}
-                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-sm">edit</span>
                             </button>
@@ -151,7 +151,7 @@ export function ScheduleWeekGrid({
                           <button
                             onClick={() => onDeleteItem(item.id)}
                             title={t("common.delete")}
-                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                            className="p-1 rounded hover:bg-error/20 hover:text-error transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">delete</span>
                           </button>

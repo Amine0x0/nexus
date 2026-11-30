@@ -369,8 +369,8 @@ export function MySchedule() {
       {loadError && <p role="alert" className="rounded-lg bg-error/10 p-3 text-error">{loadError}</p>}
 
       {/* Bulk data: export, validated import, bulk delete */}
-      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-space-lg backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-4 sm:p-space-lg backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
               {t("schedule.dataTitle", "Import / export")}
@@ -379,11 +379,11 @@ export function MySchedule() {
               {t("schedule.dataSubtitle", "Move your schedule as JSON or CSV. Imports are validated before anything is written.")}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => void handleExport('csv')}
-              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">download</span>
               {t("schedule.exportCsv", "Export CSV")}
@@ -391,12 +391,12 @@ export function MySchedule() {
             <button
               type="button"
               onClick={() => void handleExport('json')}
-              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">download</span>
               {t("schedule.exportJson", "Export JSON")}
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90">
+            <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90">
               <span className="material-symbols-outlined text-sm">upload</span>
               {importBusy ? t("schedule.importing", "Checking…") : t("schedule.import", "Import file")}
               <input
@@ -449,7 +449,7 @@ export function MySchedule() {
                   type="button"
                   onClick={() => void confirmImport()}
                   disabled={importBusy}
-                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-sm">check</span>
                   {t("schedule.confirmImport", "Import valid rows")}
@@ -457,7 +457,7 @@ export function MySchedule() {
                 <button
                   type="button"
                   onClick={cancelImport}
-                  className="rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer"
+                  className="flex-1 sm:flex-initial rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer text-center"
                 >
                   {t("common.cancel", "Cancel")}
                 </button>

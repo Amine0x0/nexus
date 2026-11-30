@@ -144,8 +144,8 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-2xl bg-surface-container-high border border-outline p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-lg rounded-2xl bg-surface-container-high border border-outline p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-outline">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-2xl">add_circle</span>
@@ -153,7 +153,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-bright transition-colors"
+            className="p-1 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-bright transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -187,7 +187,7 @@ export function NewEventModal({ isOpen, onClose, onCreate, existingItems = [] }:
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
                 {t("schedule.newEventModal.date")}

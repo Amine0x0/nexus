@@ -40,8 +40,8 @@ export function ScheduleDayView({
   const activeCount = dayItems.length;
 
   return (
-    <div className="rounded-xl bg-surface-container-low border border-outline p-6 space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-outline">
+    <div className="rounded-xl bg-surface-container-low border border-outline p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-outline gap-2">
         <div>
           <h3 className="font-headline-md text-headline-md text-text-main capitalize">
             {t("schedule.dailyAgenda")} • {formattedDay}
@@ -53,7 +53,7 @@ export function ScheduleDayView({
           </p>
         </div>
         {activeCount > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="h-2.5 w-2.5 rounded-full bg-secondary animate-pulse"></span>
             <span className="font-code-sm text-code-sm text-secondary">
               {activeCount} {activeCount > 1 ? t("schedule.activeTasksCount") : t("schedule.activeTaskCount")}
@@ -72,18 +72,18 @@ export function ScheduleDayView({
           return (
             <div
               key={hour}
-              className="flex items-start gap-4 p-2 rounded-lg hover:bg-surface-container/40 transition-colors"
+              className="flex items-start gap-2 sm:gap-4 p-1.5 sm:p-2 rounded-lg hover:bg-surface-container/40 transition-colors"
             >
-              <span className="w-20 font-code-sm text-code-sm text-text-muted shrink-0 pt-2">
+              <span className="w-14 sm:w-20 font-code-sm text-xs sm:text-code-sm text-text-muted shrink-0 pt-2">
                 {hour}
               </span>
 
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 min-w-0 space-y-2">
                 {matchedItems.length > 0 ? (
                   matchedItems.map((matchedItem) => (
                     <div
                       key={matchedItem.id}
-                      className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      className={`p-3 sm:p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
                         matchedItem.status === "now"
                           ? "bg-primary-container/15 border-primary/40 ring-1 ring-primary/30"
                           : matchedItem.status === "finished"
@@ -91,26 +91,26 @@ export function ScheduleDayView({
                           : "bg-surface-container/70 border-outline"
                       }`}
                     >
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-headline-sm text-headline-sm text-text-main">
+                          <span className="font-headline-sm text-headline-sm text-text-main truncate">
                             {matchedItem.title}
                           </span>
                         </div>
                         {matchedItem.description && (
-                          <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                          <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2">
                             {matchedItem.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-code-sm text-code-sm text-text-muted bg-surface-container-lowest px-2 py-1 rounded">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span className="font-code-sm text-xs sm:text-code-sm text-text-muted bg-surface-container-lowest px-2 py-1 rounded">
                           {normalizeTimeFormat(matchedItem.start_time || matchedItem.startTime) || matchedItem.start_time} • {formatDuration(matchedItem.duration)}
                         </span>
                         <button
                           onClick={() => onToggleStatus(matchedItem)}
-                          className={`px-3 py-1.5 rounded-lg font-label-md text-label-md font-semibold transition-all flex items-center gap-1 cursor-pointer ${
+                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:font-label-md sm:text-label-md font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                             matchedItem.status === "finished"
                               ? "bg-secondary/20 text-secondary"
                               : matchedItem.status === "now"

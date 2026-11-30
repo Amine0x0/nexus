@@ -51,7 +51,7 @@ export function ScheduleTaskList({
   });
 
   return (
-    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-5">
+    <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-4 sm:p-space-lg border border-outline space-y-5">
       {/* Summary stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-outline flex items-center justify-between">
@@ -114,7 +114,7 @@ export function ScheduleTaskList({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label-md text-label-md outline-none"
+            className="flex-1 sm:flex-initial px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label-md text-label-md outline-none"
           >
             <option value="all">{t("schedule.allStatuses")}</option>
             <option value="active">{t("schedule.activeNow")}</option>
@@ -123,7 +123,7 @@ export function ScheduleTaskList({
           </select>
           <button
             onClick={onOpenNewTaskModal}
-            className="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center gap-1 border border-outline cursor-pointer"
+            className="flex-1 sm:flex-initial px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all flex items-center justify-center gap-1 border border-outline cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">add</span>
             <span>{t("schedule.addTask")}</span>
@@ -173,14 +173,14 @@ export function ScheduleTaskList({
             return (
               <div
                 key={item.id}
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border transition-all gap-3 ${isNow
+                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 rounded-xl border transition-all gap-3 ${isNow
                     ? "bg-primary-container/10 border-primary/40 ring-1 ring-primary/20"
                     : isFinished
                       ? "bg-surface-container-high/30 border-outline opacity-80"
                       : "bg-surface-container-high/50 border-outline hover:bg-surface-container-high"
                   }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 w-full sm:w-auto">
                   {onBulkDelete && (
                     <input
                       type="checkbox"
@@ -204,7 +204,7 @@ export function ScheduleTaskList({
                     </span>
                   </button>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`font-headline-sm text-headline-sm font-semibold truncate ${isFinished
@@ -228,49 +228,52 @@ export function ScheduleTaskList({
                     </div>
 
                     {item.description && (
-                      <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                      <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2">
                         {item.description}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                  <div className="text-right">
-                    <span className="font-code-sm text-code-sm text-text-main font-semibold block">
+
+                <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-outline/40">
+                  <div className="text-left sm:text-right">
+                    <span className="font-code-sm text-xs sm:text-code-sm text-text-main font-semibold block">
                       {normalizeTimeFormat(item.start_time || item.startTime) || item.start_time}
                     </span>
-                    <span className="font-code-sm text-code-sm text-text-muted">
+                    <span className="font-code-sm text-[11px] sm:text-code-sm text-text-muted">
                       {item.date ? new Date(item.date).toLocaleDateString() : t("schedule.dateUnavailable")}
                     </span>
                   </div>
 
-                  {onEditItem && (
-                    <button
-                      onClick={() => onEditItem(item)}
-                      title={t("common.edit")}
-                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-sm">edit</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {onEditItem && (
+                      <button
+                        onClick={() => onEditItem(item)}
+                        title={t("common.edit")}
+                        className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">edit</span>
+                      </button>
+                    )}
 
-                  <button
-                    onClick={() => onDeleteItem(item.id)}
-                    title={t("common.delete")}
-                    className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-sm">delete</span>
-                  </button>
-
-                  {onShowDetail && (
                     <button
-                      onClick={() => onShowDetail(item)}
-                      title={t("schedule.detailsEventModal.title")}
-                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
+                      onClick={() => onDeleteItem(item.id)}
+                      title={t("common.delete")}
+                      className="p-1.5 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-sm">visibility</span>
+                      <span className="material-symbols-outlined text-sm">delete</span>
                     </button>
-                  )}
+
+                    {onShowDetail && (
+                      <button
+                        onClick={() => onShowDetail(item)}
+                        title={t("schedule.detailsEventModal.title")}
+                        className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">visibility</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
