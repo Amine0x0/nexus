@@ -90,15 +90,6 @@
       "compilerOptions": {
         "tsConfigPath": "libs/snowflake/tsconfig.lib.json"
       }
-    },
-    "voice-signaling": {
-      "type": "application",
-      "root": "apps/voice-signaling",
-      "entryFile": "main",
-      "sourceRoot": "apps/voice-signaling/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/voice-signaling/tsconfig.app.json"
-      }
     }
   }
 }

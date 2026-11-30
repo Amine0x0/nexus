@@ -5,6 +5,10 @@ import { Redis } from 'ioredis';
 export class PresenceReader implements OnModuleDestroy {
   private readonly redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: 3 });
 
+  constructor() {
+    this.redis.on('error', (err) => console.error('Redis error:', err.message));
+  }
+
   async statuses(ids: bigint[]) {  
     const offline = new Map(ids.map((id) => [String(id), 'offline']));  
     if (!ids.length) return offline;  
@@ -18,7 +22,7 @@ export class PresenceReader implements OnModuleDestroy {
     return new Map(ids.map((id, index) => {  
       const value = values[index];  
       let status = 'offline';  
-      if (value) {  
+      if (value) {
         try { status = JSON.parse(value).status ?? 'offline'; } catch { status = 'offline'; }  
       }  
       return [String(id), ['online', 'idle', 'dnd'].includes(status) ? status : 'offline'];  

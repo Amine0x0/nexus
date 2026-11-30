@@ -8,9 +8,12 @@ import {
   Logger,
   Param,
   Post,
+  Put,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { GenerateRoadmapDto } from '../dto/notes.dto.js';
+import { CreateRoadmapDto, UpdateRoadmapDto } from '../dto/roadmaps.dto.js';
 import { AiCopilotService } from '../aicopilot/aicopilot.service.js';
 import { AiUsageService } from '../aicopilot/ai-usage.service.js';
 import { RoadmapsService } from './roadmaps.service.js';
@@ -54,32 +57,49 @@ export class RoadmapsController {
       await this.aiUsageService.consumeRoadmapGeneration(tag);
     } catch (error) {
       this.logger.warn(`Roadmap quota check failed: ${(error as Error).message}`);
-      return {
-        success: false as const,
-        message: this.messageFrom(error, 'Could not verify your daily usage. Please try again.'),
-      };
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new ServiceUnavailableException(
+        'Could not verify your daily usage. Please try again.',
+      );
     }
 
     try {
       const generated = await this.aiCopilotService.generateRoadmap(body);
-      if (!generated.ok) {
-        await this.aiUsageService.refundRoadmapGeneration(tag);
-        return { success: false as const, message: generated.message };
-      }
       const roadmap = await this.roadmapsService.createRoadmap(
         tag,
         String(body?.goal ?? ''),
-        generated.roadmap,
+        generated,
       );
       return { success: true as const, roadmap };
     } catch (error) {
-      this.logger.error(`Roadmap creation failed: ${(error as Error).stack ?? error}`);
+      const details = error instanceof Error ? error.stack ?? error.message : String(error);
+      this.logger.error(`Roadmap creation failed: ${details}`);
       await this.aiUsageService.refundRoadmapGeneration(tag);
-      return {
-        success: false as const,
-        message: 'Could not save the roadmap. Please try again.',
-      };
+      throw error;
     }
+  }
+
+  @Post('custom')
+  async createCustomRoadmap(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Body() body: CreateRoadmapDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.roadmapsService.requireUser(tag);
+    return this.roadmapsService.createCustomRoadmap(tag, body);
+  }
+
+  @Put(':id')
+  async updateRoadmap(
+    @Headers('x-user-tag') userTagId: string | undefined,
+    @Param('id') id: string,
+    @Body() body: UpdateRoadmapDto,
+  ) {
+    const tag = this.requireUserTag(userTagId);
+    await this.roadmapsService.requireUser(tag);
+    return this.roadmapsService.updateRoadmap(id, tag, body);
   }
 
   @Delete(':id')
@@ -90,17 +110,6 @@ export class RoadmapsController {
     const tag = this.requireUserTag(userTagId);
     await this.roadmapsService.requireUser(tag);
     return this.roadmapsService.deleteRoadmap(id, tag);
-  }
-
-  private messageFrom(error: unknown, fallback: string): string {
-    if (error instanceof HttpException) {
-      const response = error.getResponse();
-      if (typeof response === 'object' && response !== null && 'message' in response) {
-        return String((response as { message: unknown }).message);
-      }
-      return error.message;
-    }
-    return fallback;
   }
 
   private requireUserTag(userTagId?: string): string {

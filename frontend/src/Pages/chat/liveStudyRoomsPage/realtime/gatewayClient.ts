@@ -1,11 +1,7 @@
 import type { Presence } from '../api/types';
 
-// export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? 'ws://localhost:3011/gateway';
-// Relative by default: socketUrl() resolves it against the page origin, giving
-// ws(s)://<gateway host>/gateway. Hardcoding ws://localhost:3011 would make the
-// browser dial a port the gateway never publishes.
 export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? '/gateway';
-// behind nginx the gateway shares the page's host: "/gateway" becomes ws(s)://<page host>/gateway
+
 export const socketUrl = (url: string) => new URL(url, location.href.replace(/^http/, 'ws')).href;
 
 export type GatewayEvent = { op: number; t?: string; d?: any };
@@ -27,7 +23,7 @@ export class GatewayClient {
         return () => { handlers.delete(handler); };
     }
     onStatus(handler: (status: GatewayStatus) => void) { this.statusHandlers.add(handler); return () => { this.statusHandlers.delete(handler); }; }
-    
+
     connect() {
         this.reconnectAttempt = 0;
         this.setStatus('connecting');
@@ -43,15 +39,15 @@ export class GatewayClient {
         const socket = new WebSocket(socketUrl(GATEWAY_URL));
         this.socket = socket;
         socket.onmessage = event => {
-            if (this.socket !== socket) return;   // a socket stop() already let go of
+            if (this.socket !== socket) return;
             try { this.handleMessage(JSON.parse(String(event.data)) as GatewayEvent); }
             catch { socket.close(4002, 'decode error'); }
         };
         socket.onclose = event => {
-            if (this.socket !== socket) return;   // closed on purpose by stop()
+            if (this.socket !== socket) return;
             this.socket = null;
             this.clearTimers();
-            
+
             if (event.code === 4004) this.setStatus('unauthorized');
             else this.scheduleReconnect();
         };
@@ -64,14 +60,13 @@ export class GatewayClient {
             return;
         }
         if (frame.op !== 0 || !frame.t) return;
-        // every READY, also after a reconnect, so the page can fetch what it missed
+
         if (frame.t === 'READY') { this.reconnectAttempt = 0; this.setStatus('ready'); }
         if (frame.t === 'MESSAGE_CREATE' && frame.d?.id) this.acknowledge(String(frame.d.channelId), String(frame.d.id));
         this.handlers.get(frame.t)?.forEach(handler => handler(frame.d));
     }
     private send(frame: { op: number; d?: unknown }) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(frame)); }
-    // detach first, so the close below is not taken for a dropped connection;
-    // a socket still connecting is closed once open (closing it earlier logs a browser error)
+
     private stop() {
         this.clearTimers();
         const socket = this.socket;

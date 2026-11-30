@@ -1,5 +1,3 @@
-// Shapes of BACKEND-CONTRACT.md. Ids are strings, dates ISO strings.
-
 export type User = {
     id: string;
     username: string;
@@ -24,7 +22,7 @@ export type Room = {
     collectiveId: string;
     name: string;
     topic: string | null;
-    type: 'TEXT' | 'VOICE';
+    type: 'TEXT';
 };
 
 export type Member = User & { status: Presence };

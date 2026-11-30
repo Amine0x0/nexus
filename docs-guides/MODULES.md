@@ -56,7 +56,7 @@ The AI copilot is marked **PENDING** for now.
 
 | Category | Module | Pts | State |
 |---|---|---|---|
-| Artificial Intelligence | Major — **LLM system interface** | 2 | **PENDING.** `study-service` has a streaming OpenRouter copilot (`aicopilot.service.ts`, SSE through nginx with buffering off) and a frontend copilot panel. It is not delivered: no key in compose/`.env.example`, no rate limiting,. Once finished and demoed, this is the easiest +2. |
+| Artificial Intelligence | Major — **LLM system interface** | 2 | **PENDING.** `study-service` has a streaming Gemini copilot (`aicopilot.service.ts`, SSE through nginx with buffering off) and a frontend copilot panel. It is not delivered: no key in compose/`.env.example`, no rate limiting,. Once finished and demoed, this is the easiest +2. |
 | Artificial Intelligence | Major — **RAG** | 2 | Not implemented. Passing currently-open note content into the prompt is **not** retrieval-augmented generation; there is no embedding store, chunking, retrieval or citations. Do not claim it. |
 
 ---
@@ -79,7 +79,7 @@ The AI copilot is marked **PENDING** for now.
 The pass line is 14; a single rejected module during defence means failure. Cheapest credible additions, in order:
 
 1. **+2 — finish the organization module:** add update/rename + member administration to collectives. The data model, membership, invites and rooms already exist; this is mostly an endpoint and a form.
-2. **+2 — deliver the LLM interface:** wire `OPENROUTER_API_KEY`/`AI_MODEL` into the study service, add a per-user rate limit, finish the copilot UX, and demo streaming + error handling.
+2. **+2 — deliver the LLM interface:** configure `GEMINI_API_KEY` for the study service, add a per-user rate limit, finish the copilot UX, and demo streaming + error handling.
 # 
 3. **+1 — real i18n:** add `i18next` with en/fr/ar resource files and translate all user-facing text. The language selector and persisted setting are already there.
 4. **+1 — block users in chat** plus the other advanced-chat bullets that don't need a game (history, typing, read receipts, profile from chat are done). Verify against the exact bullet list before claiming.
@@ -98,7 +98,7 @@ Current validated base: **14**. Add **9** from the list below → coverage **23*
 | Priority | Module to add | Pts | Coverage | Cheapest integration in this codebase |
 |---|---|---:|---:|---|
 | 1 | **Organization system** (update is the missing CRUD verb) | 2 | 16 | `chat_system` already has collectives, membership, invites, roles and rooms. Add `PATCH /api/collectives/:id` (name/topic), a rename form in `LiveStudyRoom.jsx`, and explicit add/remove-member endpoints. No migration needed for rename. |
-| 2 | **LLM system interface** | 2 | 18 | The streaming OpenRouter copilot, SSE proxy and frontend panel already exist (`study-service/src/aicopilot`, nginx buffering off). Wire `OPENROUTER_API_KEY`/`AI_MODEL` through compose, add a per-user daily quota in Redis or Postgres, return a clear 503 without a key, then demo streaming and cancellation. |
+| 2 | **LLM system interface** | 2 | 18 | The streaming Gemini copilot, SSE proxy and frontend panel already exist (`study-service/src/aicopilot`, nginx buffering off). Configure `GEMINI_API_KEY` through the root `.env`, add a per-user daily quota in Redis or Postgres, return a clear 503 without a key, then demo streaming and cancellation. |
 | 3 | **Notification system** | 1 | 19 | Add a `Notification` table to the settings schema, insert rows from the events already available (message, friend request, collective invite), and add a bell/dropdown in `navbar.tsx`. Preferences already exist in Settings. |
 | 4 | **Multiple languages (3)** | 1 | 20 | The `en/fr/ar` selector and persisted `language` field already exist. Add `i18next` + three JSON resource files, translate the shell/auth/settings/chat strings, and make the selector call `i18n.changeLanguage`. |
 | 5 | **Advanced chat: block user** | 1 | 21 | Add a `Block` table in the chat schema, a block/unblock action on the member profile modal, and filter blocked users out of DMs, room messages and presence. History, typing, read receipts and profile-from-chat are already done. |

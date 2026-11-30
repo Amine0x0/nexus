@@ -747,7 +747,7 @@ Routes: `/auth`, `/`, `/schedule`, `/settings`, `/ai-roadmap`, `/notes`, `/help-
 | DELETE | `/api/study/notes/:id?type=` | delete note/folder |
 | POST | `/api/study/aicopilot` | streaming chat completion (SSE/UI message stream) |
 
-**End-to-end (notes):** browser → nginx `/api/study/` (session verified, `x-user-tag` injected) → study → Prisma → PgBouncer → `study` schema. Identity from the edge-injected tag, user existence checked locally (seeded). **End-to-end (AI):** browser → nginx `/api/study/aicopilot` (buffering off) → study → OpenRouter `https://openrouter.ai/api/v1` using `OPENROUTER_API_KEY`/`OPENAI_API_KEY` and `AI_MODEL` → streamed tokens back through the same socket. This path is pending delivery (BUG).
+**End-to-end (notes):** browser → nginx `/api/study/` (session verified, `x-user-tag` injected) → study → Prisma → PgBouncer → `study` schema. Identity from the edge-injected tag, user existence checked locally (seeded). **End-to-end (AI):** browser → nginx `/api/study/aicopilot` (buffering off) → study → Google Gemini (`gemini-3.5-flash-lite`) using `GEMINI_API_KEY` → streamed tokens back through the same socket.
 
 ### 12.5 hassan-service (`services/hassan-service`)
 
@@ -861,7 +861,7 @@ flowchart TD
 | Chat sends but nobody receives | `docker compose logs chat-system`, Kafka topic | Kafka down (publish is fire-and-forget), gateway consumer rebalancing |
 | Presence stuck online | Redis keys, heartbeat logs | browser tab frozen without close; TTL 300 s should expire |
 | Notes/DB queries hit the wrong schema | `SHOW search_path` as the role | role default missing; PgBouncer ignores startup `search_path` |
-| AI copilot 500 | study logs, env | missing `OPENROUTER_API_KEY`; model name wrong; no rate limit protection |
+| AI copilot 500 | study logs, env | missing `GEMINI_API_KEY`; model unavailable; no rate limit protection |
 | `up --wait` never becomes healthy | `docker inspect --format '{{.State.Health.Status}}'` | auth started before PgBouncer, or migrate failed |
 | DB "too many connections" | PgBouncer `SHOW POOLS` | per-role pool exhausted; `query_wait_timeout` 120 s |
 
