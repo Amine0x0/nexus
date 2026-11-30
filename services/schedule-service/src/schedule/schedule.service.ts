@@ -4,55 +4,42 @@ import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { ImportScheduleDto } from './dto/import-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-/** Parse a time string like "10:00 AM" or "14:30" into total minutes since midnight. */
+/** Parse a 24-hour time string like "14:30" or "09:00" into total minutes since midnight. */
 function parseTimeToMinutes(timeStr: string): number | null {
   if (!timeStr) return null;
-  const s = timeStr.trim().toUpperCase();
-  // Matches "HH:MM AM/PM" or "HH:MM"
-  const ampmMatch = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
-  if (ampmMatch) {
-    let h = parseInt(ampmMatch[1], 10);
-    const m = parseInt(ampmMatch[2], 10);
-    const period = ampmMatch[3];
-    if (h < 1 || h > 12 || m > 59) return null;
-    if (period === 'AM' && h === 12) h = 0;
-    if (period === 'PM' && h !== 12) h += 12;
-    return h * 60 + m;
-  }
-  const plainMatch = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (plainMatch) {
-    const h = parseInt(plainMatch[1], 10);
-    const m = parseInt(plainMatch[2], 10);
-    return h <= 23 && m <= 59 ? h * 60 + m : null;
-  }
-  return null;
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  return h <= 23 && m <= 59 ? h * 60 + m : null;
 }
 
-/** Parse duration strings like "90 Mins", "60 min", "1h 30m", "90" into minutes. */
-function parseDurationToMinutes(durStr: string): number | null {
-  if (!durStr) return null;
-  const s = durStr.trim().toLowerCase();
-  // "90 mins" / "60 min" / "45 minutes"
-  const minsOnly = s.match(/^(\d+)\s*(?:min|mins|minutes)$/);
-  if (minsOnly) return parseInt(minsOnly[1], 10);
-  // "1h 30m" / "2h"
-  const hhmm = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$/);
-  if (hhmm && (hhmm[1] || hhmm[2])) {
-    return (parseInt(hhmm[1] || '0', 10) * 60) + parseInt(hhmm[2] || '0', 10);
-  }
-  // Plain number — treat as minutes
-  const plain = s.match(/^(\d+)$/);
-  if (plain) return parseInt(plain[1], 10);
-  return null;
+/** Parse duration (number of minutes) into a valid integer. */
+function parseDurationToMinutes(dur?: number | null): number | null {
+  if (dur === null || dur === undefined) return null;
+  const n = Number(dur);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-/** Format total minutes since midnight back to "HH:MM AM/PM". */
+/** Format total minutes since midnight back to 24-hour "HH:MM". */
 function minutesToTimeStr(mins: number): string {
   const h24 = Math.floor(mins / 60) % 24;
   const m = mins % 60;
-  const period = h24 >= 12 ? 'PM' : 'AM';
-  const h12 = h24 === 0 ? 12 : h24 > 12 ? h24 - 12 : h24;
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Validates that date input is a finite, reasonable date between 1970 and 2100. */
+function parseValidDate(dateInput: string): Date {
+  const raw = typeof dateInput === 'string' ? dateInput.trim() : '';
+  if (!raw || /^0+[\/\-]0+[\/\-]0+$/.test(raw)) {
+    throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+  }
+  const parsed = new Date(raw);
+  const year = parsed.getFullYear();
+  if (!Number.isFinite(parsed.getTime()) || year < 1970 || year > 2100) {
+    throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
+  }
+  return parsed;
 }
 
 /**
@@ -64,14 +51,14 @@ function minutesToTimeStr(mins: number): string {
 function calculateDynamicStatus(
   dateInput: Date | string,
   startTimeStr?: string | null,
-  durationStr?: string | null,
+  durationInput?: number | null,
   now: Date = new Date()
 ): { status: 'upcoming' | 'now' | 'finished'; badge_label: string } {
   if (!startTimeStr) {
     return { status: 'upcoming', badge_label: 'Upcoming' };
   }
   const startMins = parseTimeToMinutes(startTimeStr);
-  const durMins = parseDurationToMinutes(durationStr || '') || 60;
+  const durMins = parseDurationToMinutes(durationInput) || 60;
   if (startMins === null) {
     return { status: 'upcoming', badge_label: 'Upcoming' };
   }
@@ -125,8 +112,7 @@ type ImportRow = {
   name: string;
   date: string;
   startTime: string;
-  duration: string;
-  tag: string;
+  duration: number;
   description: string;
 };
 
@@ -196,7 +182,7 @@ function importKey(name: string, date: string, startTime: string): string {
 
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async requireUser(userTagId: string) {
     if (!userTagId || !userTagId.trim()) {
@@ -204,13 +190,8 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
+    let user = await this.prisma.user.findUnique({
+      where: { userTagId: cleanTag },
     });
 
     if (!user) {
@@ -234,14 +215,9 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    // 1. Check in schedule.users
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { userTagId: cleanTag },
-          { username: cleanTag },
-        ],
-      },
+    // 1. Check in schedule.users strictly by userTagId
+    let user = await this.prisma.user.findUnique({
+      where: { userTagId: cleanTag },
     });
 
     if (user) {
@@ -259,7 +235,9 @@ export class ScheduleService {
     const candidateUrls = [seederUrl, 'http://localhost:6969', 'http://127.0.0.1:6969'];
     for (const base of candidateUrls) {
       try {
-        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`);
+        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`, {
+          signal: AbortSignal.timeout(1500),
+        });
         if (res.ok) {
           const body = (await res.json()) as any;
           if (body?.data) {
@@ -299,171 +277,81 @@ export class ScheduleService {
     throw new NotFoundException(`User with userTagId "${cleanTag}" was not found in database`);
   }
 
-  async findUser(userTagId?: string, userId?: string) {
-    if (userTagId) return this.findUserByTag(userTagId);
-    if (!userId) throw new BadRequestException('userId or userTagId is required');
-
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException(`User with id "${userId}" was not found`);
-    return {
-      id: user.id,
-      username: user.username,
-      email: user.email || `${user.username}@nexuscampus.io`,
-      avatarUrl: user.avatarUrl,
-      role: 'USER',
-    };
-  }
-
-  async create(userId: string, createScheduleDto: CreateScheduleDto) {
-    const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
-
-    const rawDate = typeof createScheduleDto.date === 'string' ? createScheduleDto.date.trim() : '';
-    if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
-      throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
-    }
-
-    const taskDate = new Date(createScheduleDto.date);
-    const taskYear = taskDate.getFullYear();
-    if (!Number.isFinite(taskDate.getTime()) || taskYear < 1970 || taskYear > 2100) {
-      throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
-    }
-
-    // ── Time-conflict detection (scoped to this specific user) ────────────────
-    const newStart = parseTimeToMinutes(createScheduleDto.startTime);
-    const newDur = parseDurationToMinutes(createScheduleDto.duration);
+  private async assertNoTimeConflict(
+    userId: string,
+    taskDate: Date,
+    startTime: string,
+    duration: number,
+    excludeId?: string,
+  ): Promise<void> {
+    const newStart = parseTimeToMinutes(startTime);
+    const newDur = parseDurationToMinutes(duration);
 
     if (newStart === null || newDur === null || newDur < 1 || newDur > 1440 || newStart + newDur > 2880) {
       throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
     }
 
-    if (newStart !== null && newDur !== null) {
-      const newEnd = newStart + newDur;
+    const newEnd = newStart + newDur;
 
-      // Fetch tasks on the same calendar day for this specific user
-      const dayStart = new Date(taskDate);
-      dayStart.setUTCHours(0, 0, 0, 0);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+    // Fetch tasks on the same calendar day for this specific user
+    const dayStart = new Date(taskDate);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
 
-      const sameDayTasks = await this.prisma.schedule.findMany({
-        where: {
-          date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
-          userId: userId,
-        },
-      });
+    const where: any = {
+      date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
+      userId: userId,
+    };
+    if (excludeId) {
+      where.id = { not: excludeId };
+    }
 
-      // Check for overlaps
-      for (const existing of sameDayTasks) {
-        const exStart = parseTimeToMinutes(existing.startTime);
-        const exDur = parseDurationToMinutes(existing.duration);
-        if (exStart === null || exDur === null) continue;
-        const dayOffset = Math.round((new Date(existing.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000);
-        const existingStart = dayOffset + exStart;
-        const exEnd = existingStart + exDur;
+    const sameDayTasks = await this.prisma.schedule.findMany({ where });
 
-        const overlaps = newStart < exEnd && newEnd > existingStart;
-        if (overlaps) {
-          let nextFreeMinute = exEnd;
-          const ordered = sameDayTasks
-            .map(t => ({ task: t, start: parseTimeToMinutes(t.startTime), duration: parseDurationToMinutes(t.duration) }))
-            .filter(t => t.start !== null && t.duration !== null)
-            .map(t => ({
-              ...t,
-              absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0,0,0,0) - dayStart.getTime()) / 60000) + t.start!
-            }))
-            .sort((a,b) => a.absoluteStart - b.absoluteStart);
+    // Check for overlaps
+    for (const existing of sameDayTasks) {
+      const exStart = parseTimeToMinutes(existing.startTime);
+      const exDur = parseDurationToMinutes(existing.duration);
+      if (exStart === null || exDur === null) continue;
+      const dayOffset = Math.round((new Date(existing.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000);
+      const existingStart = dayOffset + exStart;
+      const exEnd = existingStart + exDur;
 
-          for (const t of ordered) {
-            const tEnd = t.absoluteStart + t.duration!;
-            if (t.absoluteStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
-              nextFreeMinute = tEnd;
-            }
+      const overlaps = newStart < exEnd && newEnd > existingStart;
+      if (overlaps) {
+        let nextFreeMinute = exEnd;
+        const ordered = sameDayTasks
+          .map((t) => ({ task: t, start: parseTimeToMinutes(t.startTime), duration: parseDurationToMinutes(t.duration) }))
+          .filter((t) => t.start !== null && t.duration !== null)
+          .map((t) => ({
+            ...t,
+            absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000) + t.start!,
+          }))
+          .sort((a, b) => a.absoluteStart - b.absoluteStart);
+
+        for (const t of ordered) {
+          const tEnd = t.absoluteStart + t.duration!;
+          if (t.absoluteStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
+            nextFreeMinute = tEnd;
           }
-
-          const conflictTime = minutesToTimeStr(exStart);
-          const nextDate = new Date(dayStart);
-          nextDate.setUTCDate(nextDate.getUTCDate() + Math.floor(nextFreeMinute / 1440));
-          const nextAvailable = minutesToTimeStr(nextFreeMinute % 1440);
-          throw new ConflictException({
-            message: `Time slot ${createScheduleDto.startTime} conflicts with an existing task starting at ${conflictTime}.`,
-            nextAvailableTime: nextAvailable,
-            nextAvailableDate: nextDate.toISOString().slice(0, 10),
-            conflictsWith: existing.name,
-          });
         }
+
+        const conflictTime = minutesToTimeStr(exStart);
+        const nextDate = new Date(dayStart);
+        nextDate.setUTCDate(nextDate.getUTCDate() + Math.floor(nextFreeMinute / 1440));
+        const nextAvailable = minutesToTimeStr(nextFreeMinute % 1440);
+        throw new ConflictException({
+          message: `Time slot ${startTime} conflicts with an existing task starting at ${conflictTime}.`,
+          nextAvailableTime: nextAvailable,
+          nextAvailableDate: nextDate.toISOString().slice(0, 10),
+          conflictsWith: existing.name,
+        });
       }
     }
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // ── Compute dynamic status ────────────────────────────────────────────────
-    const dynamic = calculateDynamicStatus(
-      createScheduleDto.date,
-      createScheduleDto.startTime,
-      createScheduleDto.duration,
-    );
-
-    const schedule = await this.prisma.schedule.create({
-      data: {
-        name: taskName,
-        description: createScheduleDto.description ?? '',
-        date: taskDate,
-        startTime: createScheduleDto.startTime,
-        duration: createScheduleDto.duration,
-        status: dynamic.status,
-        tag: createScheduleDto.tag ?? 'all',
-        userId: userId,
-      },
-    });
-
-    return {
-      ...schedule,
-      title: schedule.name,
-      start_time: schedule.startTime,
-      status: dynamic.status,
-      badge_label: dynamic.badge_label,
-    };
   }
 
-  async findAll(userId: string, tag?: string, status?: string) {
-    const where: any = { userId };
-    if (tag && tag !== 'all') {
-      where.tag = tag;
-    }
-
-    const items = await this.prisma.schedule.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-    });
-
-    const mapped = items.map((item) => {
-      const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
-      return {
-        ...item,
-        title: item.name,
-        start_time: item.startTime,
-        status: dynamic.status,
-        badge_label: dynamic.badge_label,
-      };
-    });
-
-    if (status && status !== 'all') {
-      return mapped.filter((item) => item.status === status);
-    }
-
-    return mapped;
-  }
-
-  async findOne(id: string, userId?: string) {
-    const where: any = { id };
-    if (userId) {
-      where.userId = userId;
-    }
-    const item = await this.prisma.schedule.findFirst({
-      where,
-    });
-    if (!item) {
-      throw new NotFoundException(`Schedule item with id "${id}" not found`);
-    }
+  private toScheduleResponse(item: any) {
     const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
     return {
       ...item,
@@ -472,6 +360,60 @@ export class ScheduleService {
       status: dynamic.status,
       badge_label: dynamic.badge_label,
     };
+  }
+
+  async create(userId: string, createScheduleDto: CreateScheduleDto) {
+    const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
+    const taskDate = parseValidDate(createScheduleDto.date);
+    const newDur = Number(createScheduleDto.duration);
+
+    await this.assertNoTimeConflict(
+      userId,
+      taskDate,
+      createScheduleDto.startTime,
+      newDur,
+    );
+
+    const dynamic = calculateDynamicStatus(
+      createScheduleDto.date,
+      createScheduleDto.startTime,
+      newDur,
+    );
+
+    const schedule = await this.prisma.schedule.create({
+      data: {
+        name: taskName,
+        description: createScheduleDto.description ?? '',
+        date: taskDate,
+        startTime: createScheduleDto.startTime,
+        duration: newDur,
+        status: dynamic.status,
+        userId: userId,
+      },
+    });
+
+    return this.toScheduleResponse(schedule);
+  }
+
+  async findAll(userId: string) {
+    const items = await this.prisma.schedule.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return items.map((item: any) => this.toScheduleResponse(item));
+  }
+
+  async findOne(id: string, userId?: string) {
+    const where: any = { id };
+    if (userId) {
+      where.userId = userId;
+    }
+    const item = await this.prisma.schedule.findFirst({ where });
+    if (!item) {
+      throw new NotFoundException(`Schedule item with id "${id}" not found`);
+    }
+    return this.toScheduleResponse(item);
   }
 
   async update(id: string, userId: string, updateScheduleDto: UpdateScheduleDto) {
@@ -484,61 +426,19 @@ export class ScheduleService {
     const name = updateScheduleDto.name || updateScheduleDto.title;
     if (name) data.name = name;
     if (updateScheduleDto.description !== undefined) data.description = updateScheduleDto.description;
-    if (updateScheduleDto.date !== undefined) {
-      const rawDate = typeof updateScheduleDto.date === 'string' ? updateScheduleDto.date.trim() : '';
-      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
-        throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
-      }
-      const parsedDate = new Date(updateScheduleDto.date);
-      const parsedYear = parsedDate.getFullYear();
-      if (!Number.isFinite(parsedDate.getTime()) || parsedYear < 1970 || parsedYear > 2100) {
-        throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
-      }
-      data.date = parsedDate;
-    }
+    if (updateScheduleDto.date !== undefined) data.date = parseValidDate(updateScheduleDto.date);
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
-    if (updateScheduleDto.duration) data.duration = updateScheduleDto.duration;
-    if (updateScheduleDto.tag !== undefined) data.tag = updateScheduleDto.tag;
+    if (updateScheduleDto.duration !== undefined) data.duration = Number(updateScheduleDto.duration);
     if (updateScheduleDto.status !== undefined) data.status = updateScheduleDto.status;
 
     const nextDate = data.date ?? existing.date;
     const nextStart = data.startTime ?? existing.startTime;
     const nextDuration = data.duration ?? existing.duration;
-    const start = parseTimeToMinutes(nextStart);
-    const duration = parseDurationToMinutes(nextDuration);
-    if (start === null || duration === null || duration < 1 || duration > 1440 || start + duration > 2880) {
-      throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
-    }
 
-    const nextDayStart = new Date(nextDate);
-    nextDayStart.setUTCHours(0,0,0,0);
-    const nextDayEnd = new Date(nextDayStart);
-    nextDayEnd.setUTCDate(nextDayEnd.getUTCDate() + 1);
+    await this.assertNoTimeConflict(existing.userId, nextDate, nextStart, nextDuration, id);
 
-    const candidates = await this.prisma.schedule.findMany({
-      where: {
-        userId: existing.userId,
-        id: { not: id },
-        date: { gte: nextDayStart, lt: nextDayEnd }
-      }
-    });
-
-    const collision = candidates.find(t => {
-      const s = parseTimeToMinutes(t.startTime);
-      const d = parseDurationToMinutes(t.duration);
-      return s !== null && d !== null && start < s + d && start + duration > s;
-    });
-
-    if (collision) {
-      throw new ConflictException({
-        message: `Time slot ${nextStart} conflicts with ${collision.name}.`,
-        conflictsWith: collision.name
-      });
-    }
-
-    const dynamic = calculateDynamicStatus(nextDate, nextStart, nextDuration);
     if (updateScheduleDto.status === undefined) {
-      data.status = dynamic.status;
+      data.status = calculateDynamicStatus(nextDate, nextStart, nextDuration).status;
     }
 
     try {
@@ -547,14 +447,7 @@ export class ScheduleService {
         data,
       });
 
-      const updatedDynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
-      return {
-        ...item,
-        title: item.name,
-        start_time: item.startTime,
-        status: item.status,
-        badge_label: updatedDynamic.badge_label,
-      };
+      return this.toScheduleResponse(item);
     } catch (e: any) {
       if (e?.code === 'P2025') {
         throw new NotFoundException(`Schedule item with id "${id}" not found`);
@@ -579,15 +472,14 @@ export class ScheduleService {
       date: row.date.toISOString().slice(0, 10),
       startTime: row.startTime,
       duration: row.duration,
-      tag: row.tag ?? '',
     }));
     if (format === 'json') return { format, body: flat };
 
-    const header = 'name,description,date,startTime,duration,tag';
+    const header = 'name,description,date,startTime,duration';
     const lines = [
       header,
       ...flat.map((r) =>
-        [r.name, r.description, r.date, r.startTime, r.duration, r.tag]
+        [r.name, r.description, r.date, r.startTime, r.duration]
           .map((v) => csvCell(String(v)))
           .join(','),
       ),
@@ -642,7 +534,6 @@ export class ScheduleService {
       const date = String(raw.date ?? '').trim();
       const startTime = String(raw.startTime ?? raw.start_time ?? '').trim();
       const duration = String(raw.duration ?? '').trim();
-      const tag = String(raw.tag ?? 'all').trim();
       const description = String(raw.description ?? '').trim();
       const rowErrors: RowError[] = [];
 
@@ -668,9 +559,6 @@ export class ScheduleService {
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
         rowErrors.push({ row: rowNumber, field: 'duration', message: 'duration must be 1..1440 minutes' });
       }
-      if (tag.length > 32) {
-        rowErrors.push({ row: rowNumber, field: 'tag', message: 'tag is too long' });
-      }
       if (description.length > 2000) {
         rowErrors.push({ row: rowNumber, field: 'description', message: 'description is too long' });
       }
@@ -680,7 +568,7 @@ export class ScheduleService {
         return;
       }
 
-      valid.push({ name, date, startTime, duration: String(minutes), tag, description });
+      valid.push({ name, date, startTime, duration: minutes, description });
     });
 
     // De-duplicate against existing rows and against earlier rows in the file.
@@ -723,7 +611,6 @@ export class ScheduleService {
               date: new Date(`${row.date}T00:00:00.000Z`),
               startTime: row.startTime,
               duration: row.duration,
-              tag: row.tag,
               userId: user.id,
             },
           }),

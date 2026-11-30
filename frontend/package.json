@@ -34,12 +34,14 @@
     "react-router-dom": "^7.18.5",
     "react-timer-hook": "^4.0.9",
     "tailwindcss": "^4.3.3",
+    "validator": "^13.15.35",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/validator": "^13.15.10",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.88.0",
     "typescript": "~6.0.3",

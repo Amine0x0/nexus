@@ -22,6 +22,7 @@ export interface DashboardPayload {
   schedules: unknown[];
   notes: unknown[];
   peers: unknown[];
+  friendRequests: unknown[];
   metrics: DashboardMetric;
   cached?: boolean;
 }
@@ -39,6 +40,7 @@ export function emptyDashboardPayload(): DashboardPayload {
     schedules: [],
     notes: [],
     peers: [],
+    friendRequests: [],
     metrics: {
       totalTasks: 0,
       completedTasks: 0,
@@ -79,6 +81,7 @@ export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
 
   const schedules = Array.isArray(data.schedules) ? data.schedules : [];
   const notes = Array.isArray(data.notes) ? data.notes : [];
+  const friendRequests = Array.isArray(data.friendRequests) ? data.friendRequests : [];
 
   const rawPeers = Array.isArray(data.peers) ? data.peers : [];
   const peers = rawPeers.map((peer) => {
@@ -104,6 +107,7 @@ export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
     schedules,
     notes,
     peers,
+    friendRequests,
     metrics,
     cached: false,
   };
@@ -138,7 +142,7 @@ export class DashboardService {
    * 5. If UserSeeder is unavailable, attempts to serve stale cache before safe fallback.
    */
   async getDashboard(rawTag: string, skipCache = false): Promise<DashboardPayload> {
-    const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cleanTag = (rawTag || '').trim();
     if (!cleanTag) {
       this.logger.warn('getDashboard invoked with empty userTag');
       return emptyDashboardPayload();
@@ -239,7 +243,7 @@ export class DashboardService {
    * Invalidates cached dashboard data in Redis when schedule, settings, or profile changes.
    */
   async invalidateCache(rawTag: string): Promise<void> {
-    const cleanTag = (rawTag || '').trim().replace(/^@/, '');
+    const cleanTag = (rawTag || '').trim();
     if (!cleanTag) return;
 
     const cacheKey = `dashboard:${cleanTag}`;

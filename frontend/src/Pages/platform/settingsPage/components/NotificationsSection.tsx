@@ -13,7 +13,7 @@ export function NotificationsSection({
 
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-4">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
+      {/* <div className="flex items-center gap-2.5 pb-3 border-b border-outline">
         <span className="material-symbols-outlined text-amber-400 text-2xl">notifications</span>
         <div>
           <h2 className="font-headline-md text-headline-md text-text-main font-semibold">
@@ -23,7 +23,7 @@ export function NotificationsSection({
             {t("settings.notifications.subtitle")}
           </p>
         </div>
-      </div>
+      </div> */}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-surface-container-high/30 border border-outline">

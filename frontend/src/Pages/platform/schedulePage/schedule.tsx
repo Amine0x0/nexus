@@ -11,7 +11,7 @@ import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, DashboardAPI, type ScheduleItem, type ScheduleImportResult } from "../../../api/platform/api";
 import { isOutageError } from "../../../api/platform/outage";
-import { applyDynamicStatus } from "./schedule/scheduleUtils";
+import { applyDynamicStatus, formatDuration } from "./schedule/scheduleUtils";
 
 /**
  * Logs a handled failure, except an outage.
@@ -27,12 +27,11 @@ const logFailure = (label: string, err: unknown) => {
 };
 
 export function MySchedule() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading } = useAuth();
   const userTagId = user?.userTagId;
 
   const [items, setItems] = useState<ScheduleItem[]>([]);
-  const [activeTag, setActiveTag] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"month" | "week" | "day">("week");
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -48,12 +47,12 @@ export function MySchedule() {
   const [importBusy, setImportBusy] = useState(false);
   const loadRequestId = useRef(0);
 
-  const loadItems = async (tag: string) => {
+  const loadItems = async () => {
     if (!userTagId) return;
     const requestId = ++loadRequestId.current;
     try {
       setLoadError(null);
-      const data = await ScheduleAPI.getAll(userTagId, tag);
+      const data = await ScheduleAPI.getAll(userTagId);
       if (requestId === loadRequestId.current) {
         setItems(data.map((item) => applyDynamicStatus(item)));
       }
@@ -63,12 +62,12 @@ export function MySchedule() {
     }
   };
 
-  // Load schedule items on mount & on tag change or userTagId change
+  // Load schedule items on mount & on userTagId change
   useEffect(() => {
     if (userTagId) {
-      loadItems(activeTag);
+      loadItems();
     }
-  }, [activeTag, userTagId]);
+  }, [userTagId]);
 
   // Real-time automatic status update based on the current clock:
   // - "upcoming" if current time has not reached the start time
@@ -98,20 +97,23 @@ export function MySchedule() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const notifyScheduleChange = () => {
+    if (userTagId) void DashboardAPI.invalidate(userTagId);
+    window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+  };
+
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
     if (!userTagId) {
       showToast(t("schedule.toasts.cannotAddNoUser"));
       return;
     }
+
     try {
       const created = await ScheduleAPI.create(newItem, userTagId);
       const withDynamic = applyDynamicStatus(created);
-      if (activeTag === 'all' || withDynamic.tag === activeTag) {
-        setItems((prev) => [withDynamic, ...prev]);
-      }
+      setItems((prev) => [withDynamic, ...prev]);
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       // If the error carries conflict info (409), re-throw so the modal can show it
@@ -125,13 +127,10 @@ export function MySchedule() {
       const res = await ScheduleAPI.update(id, updated, userTagId);
       const withDynamic = applyDynamicStatus(res);
       setItems((prev) =>
-        prev
-          .map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
-          .filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag))
+        prev.map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Failed to update item", err);
       throw err;
@@ -161,8 +160,7 @@ export function MySchedule() {
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedUpdateStatus"));
@@ -177,8 +175,7 @@ export function MySchedule() {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast(t("schedule.toasts.eventRemoved"));
-        void DashboardAPI.invalidate(userTagId);
-        window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+        notifyScheduleChange();
       } catch (err) {
         logFailure("Schedule request failed", err);
         showToast(t("schedule.toasts.failedRemove"));
@@ -234,8 +231,8 @@ export function MySchedule() {
       );
       setImportReport(result);
       setPendingImport(null);
-      await loadItems(activeTag);
-      void DashboardAPI.invalidate(userTagId);
+      await loadItems();
+      notifyScheduleChange();
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
       logFailure("Schedule request failed", err);
@@ -257,24 +254,12 @@ export function MySchedule() {
       const result = await ScheduleAPI.bulkDelete(ids, userTagId);
       setItems((prev) => prev.filter((item) => !ids.includes(item.id)));
       showToast(t("schedule.toasts.bulkDeleted", { count: result.deleted }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedRemove"));
     }
   };
-
-  // const handleShowDetail = async (id: string | number) => {
-  //   try {
-  //     const data = await ScheduleAPI.getAll();
-  //     const item = data.find((i) => i.id === id);
-  //     showToast("show details event " + item.title);
-  //   } catch (err) {
-  //     console.error(err);
-  //     showToast("Failed to remove task");
-  //   }
-  // };
 
   const handlePrev = () => {
     setCurrentDate((prev) => {
@@ -309,13 +294,13 @@ export function MySchedule() {
   // Date range title calculation dynamically from currentDate
   const currentRangeText = (() => {
     if (viewMode === "month") {
-      return currentDate.toLocaleDateString(undefined, {
+      return currentDate.toLocaleDateString(i18n.language, {
         month: "long",
         year: "numeric",
       });
     }
     if (viewMode === "day") {
-      return currentDate.toLocaleDateString(undefined, {
+      return currentDate.toLocaleDateString(i18n.language, {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -332,11 +317,11 @@ export function MySchedule() {
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
 
-    const monStr = monday.toLocaleDateString(undefined, {
+    const monStr = monday.toLocaleDateString(i18n.language, {
       month: "short",
       day: "numeric",
     });
-    const sunStr = sunday.toLocaleDateString(undefined, {
+    const sunStr = sunday.toLocaleDateString(i18n.language, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -374,8 +359,6 @@ export function MySchedule() {
 
       {/* Header Banner */}
       <ScheduleWelcome
-        activeTag={activeTag}
-        onSelectTag={setActiveTag}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
         currentRangeText={currentRangeText}
@@ -386,8 +369,8 @@ export function MySchedule() {
       {loadError && <p role="alert" className="rounded-lg bg-error/10 p-3 text-error">{loadError}</p>}
 
       {/* Bulk data: export, validated import, bulk delete */}
-      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-space-lg backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-4 sm:p-space-lg backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-headline-sm text-headline-sm font-semibold text-text-main">
               {t("schedule.dataTitle", "Import / export")}
@@ -396,11 +379,11 @@ export function MySchedule() {
               {t("schedule.dataSubtitle", "Move your schedule as JSON or CSV. Imports are validated before anything is written.")}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => void handleExport('csv')}
-              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">download</span>
               {t("schedule.exportCsv", "Export CSV")}
@@ -408,12 +391,12 @@ export function MySchedule() {
             <button
               type="button"
               onClick={() => void handleExport('json')}
-              className="inline-flex items-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg border border-outline px-3 py-2 text-xs font-semibold text-text-main hover:bg-white/5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">download</span>
               {t("schedule.exportJson", "Export JSON")}
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90">
+            <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90">
               <span className="material-symbols-outlined text-sm">upload</span>
               {importBusy ? t("schedule.importing", "Checking…") : t("schedule.import", "Import file")}
               <input
@@ -454,7 +437,7 @@ export function MySchedule() {
               <ul className="space-y-1 text-xs text-text-muted">
                 {importReport.preview.map((row, index) => (
                   <li key={`${row.name}-${index}`}>
-                    {row.date} {row.startTime} · {row.name} ({row.duration} min)
+                    {row.date} {row.startTime} · {row.name} ({formatDuration(Number(row.duration))})
                   </li>
                 ))}
               </ul>
@@ -466,7 +449,7 @@ export function MySchedule() {
                   type="button"
                   onClick={() => void confirmImport()}
                   disabled={importBusy}
-                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary border border-outline hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-sm">check</span>
                   {t("schedule.confirmImport", "Import valid rows")}
@@ -474,7 +457,7 @@ export function MySchedule() {
                 <button
                   type="button"
                   onClick={cancelImport}
-                  className="rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer"
+                  className="flex-1 sm:flex-initial rounded-lg border border-outline px-3 py-1.5 text-xs text-text-muted hover:bg-white/5 cursor-pointer text-center"
                 >
                   {t("common.cancel", "Cancel")}
                 </button>

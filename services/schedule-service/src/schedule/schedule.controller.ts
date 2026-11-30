@@ -23,14 +23,10 @@ export class ScheduleController {
   constructor(private readonly scheduleService: ScheduleService) {}
 
   @Get()
-  async findAll(
-    @Headers('x-user-tag') userTagId?: string,
-    @Query('tag') tag?: string,
-    @Query('status') status?: string,
-  ) {
+  async findAll(@Headers('x-user-tag') userTagId?: string) {
     const tagId = this.requireUserTag(userTagId);
     const user = await this.scheduleService.requireUser(tagId);
-    return this.scheduleService.findAll(user.id, tag, status);
+    return this.scheduleService.findAll(user.id);
   }
 
   @Post()
@@ -79,19 +75,6 @@ export class ScheduleController {
       res.setHeader('Content-Disposition', 'attachment; filename="schedules.csv"');
     }
     return result.body;
-  }
-
-  @Get('user/by-tag/:userTagId')
-  findUserByTag(@Param('userTagId') userTagId: string) {
-    return this.scheduleService.findUserByTag(userTagId);
-  }
-
-  @Get('user')
-  findUser(
-    @Query('userTagId') userTagId?: string,
-    @Query('userId') userId?: string,
-  ) {
-    return this.scheduleService.findUser(userTagId, userId);
   }
 
   @Get(':id')
