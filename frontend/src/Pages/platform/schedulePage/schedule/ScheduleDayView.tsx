@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
-import { parseTimeToMinutes, normalizeTimeFormat, formatDuration } from "./scheduleUtils";
+import { parseTimeToMinutes, normalizeTimeFormat, formatDuration, formatDateKey } from "./scheduleUtils";
 
 interface ScheduleDayViewProps {
   items: ScheduleItem[];
@@ -28,7 +28,7 @@ export function ScheduleDayView({
     year: "numeric",
   });
 
-  const currentDateIso = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const currentDateIso = formatDateKey(currentDate);
   const dayItems = items.filter((item) => {
     if (!item.date) return false;
     const itemDateStr = item.date.includes("T")

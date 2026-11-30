@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
-import { normalizeTimeFormat, formatDuration } from "./scheduleUtils";
+import { formatDuration } from "./scheduleUtils";
 
 interface detailsEventModalProps {
   isOpen: boolean;
@@ -68,11 +68,9 @@ export function DetailsEventModal({
             <label className="block font-label-md text-label-md text-text-muted mb-1">
               {t("schedule.detailsEventModal.startTime", "Start Time")}
             </label>
-            <label
-              className="font-label-md mb-1"
-            >
-              {normalizeTimeFormat(item.startTime || item.start_time) || item.startTime || item.start_time}
-            </label>
+            <p className="font-label-md mb-1">
+              {item.startTime || item.start_time}
+            </p>
           </div>
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">

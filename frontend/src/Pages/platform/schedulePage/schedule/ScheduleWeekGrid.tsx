@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ScheduleItem } from "../../../../api/platform/api";
-import { normalizeTimeFormat, formatDuration } from "./scheduleUtils";
+import { normalizeTimeFormat, formatDuration, formatDateKey } from "./scheduleUtils";
 
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
@@ -11,20 +11,19 @@ interface ScheduleWeekGridProps {
 }
 
 function getWeekDays(baseDate: Date, lang: string) {
-  const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const current = new Date(baseDate);
   const day = current.getDay();
   const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
   const monday = new Date(current);
   monday.setDate(diffToMonday);
 
-  const todayStr = dateKey(new Date());
+  const todayStr = formatDateKey(new Date());
   const days = [];
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const isoDate = dateKey(d);
+    const isoDate = formatDateKey(d);
     days.push({
       key: d.toLocaleDateString(lang, { weekday: "short" }),
       dateNum: d.getDate().toString(),

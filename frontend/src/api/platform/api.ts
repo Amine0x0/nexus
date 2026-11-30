@@ -1,9 +1,4 @@
 import { apiFetch, isOutageError } from './outage';
-// [hassan]
-// const rawSettingsUrl = (import.meta.env.VITE_SETTINGS_API_URL || import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
-// In browser, never use internal docker hostnames; always use relative URLs via Vite proxy
-// const API_BASE = rawSettingsUrl.includes("dashboard-settings") ? "" : rawSettingsUrl;
-// const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 // Same-origin behind the gateway (and the Vite dev proxy): use absolute
 // public paths so the constants do not depend on the current route. Without
@@ -87,7 +82,7 @@ export interface ScheduleItem {
   description: string;
   start_time: string;
   startTime?: string;
-  duration: number | string;
+  duration: number;
   status: string; // 'finished' | 'now' | 'upcoming'
   date?: string;
   badge_label?: string;
@@ -220,7 +215,7 @@ export interface DashboardPayload {
 
 export const DashboardAPI = {
   get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
-    const activeTag = userTagId || getActiveSettingsUserTag();
+    const activeTag = userTagId || '';
     const url = fresh ? `/api/dashboard?fresh=true&_t=${Date.now()}` : '/api/dashboard';
     let res: Response;
     try {
@@ -248,7 +243,7 @@ export const DashboardAPI = {
     return (await res.json()) as DashboardPayload;
   },
   invalidate: async (userTagId?: string): Promise<void> => {
-    const activeTag = userTagId || getActiveSettingsUserTag();
+    const activeTag = userTagId || '';
     try {
       await fetch('/api/dashboard/cache/invalidate', {
         method: 'POST',
@@ -266,26 +261,16 @@ export const DashboardAPI = {
 // Schedule API (powered by schedule-service)
 export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
-  getAll: async (
-    userTagId?: string,
-    _tag?: string,
-    _userId?: string,
-    legacyUserTagId?: string,
-  ): Promise<ScheduleItem[]> => {
-    const activeTagId = legacyUserTagId || userTagId || '';
+  getAll: async (userTagId?: string): Promise<ScheduleItem[]> => {
     const res = await apiFetch(SCHEDULE_API_URL, {
-      headers: {
-        'x-user-tag': activeTagId,
-      },
+      headers: userTagId ? { 'x-user-tag': userTagId } : {},
     });
 
     if (!res.ok) {
       throw new Error(`Could not load schedule (${res.status})`);
     }
 
-    const data = await res.json();
-
-    return data;
+    return await res.json();
   },
 
   // Create a new task (sends x-user-tag header)
@@ -295,12 +280,15 @@ export const ScheduleAPI = {
   ): Promise<ScheduleItem> => {
     const userTagId = userTagIdParam || item.userTagId || '';
 
-    // Guard & normalize start time format (e.g. "10:0 AM" -> "10:00 AM")
-    const rawTime = item.start_time || item.startTime || '10:00 AM';
-    const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
+    // Guard & normalize start time format (HH:mm)
+    const rawTime = (item.start_time || item.startTime || '10:00').trim();
+    const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})$/);
     const cleanStartTime = timeMatch
-      ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
+      ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${timeMatch[2]}`
       : rawTime;
+
+    // Ensure duration is a valid positive integer number of minutes
+    const cleanDuration = Number(item.duration) > 0 ? Math.round(Number(item.duration)) : 60;
 
     // Guard & normalize date format (prevent 0/0/0000 or 0000-00-00)
     const rawDate = item.date?.trim();
@@ -323,7 +311,7 @@ export const ScheduleAPI = {
         description: item.description || '',
         date: cleanDate,
         startTime: cleanStartTime,
-        duration: item.duration || '60 Mins',
+        duration: cleanDuration,
         status: item.status || 'upcoming',
       }),
     });
@@ -351,14 +339,19 @@ export const ScheduleAPI = {
       headers['x-user-tag'] = userTagId;
     }
 
-    const rawTime = item.start_time || item.startTime;
+    const rawTime = (item.start_time || item.startTime)?.trim();
     let cleanStartTime = rawTime;
     if (rawTime) {
-      const timeMatch = rawTime.trim().match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/i);
-      cleanStartTime = timeMatch
-        ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${String(parseInt(timeMatch[2], 10)).padStart(2, '0')} ${timeMatch[3].toUpperCase()}`
-        : rawTime;
+      const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})$/);
+      if (timeMatch) {
+        cleanStartTime = `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${timeMatch[2]}`;
+      }
     }
+
+    const cleanDuration =
+      item.duration !== undefined && Number(item.duration) > 0
+        ? Math.round(Number(item.duration))
+        : undefined;
 
     let cleanDate = item.date;
     if (item.date !== undefined) {
@@ -383,7 +376,7 @@ export const ScheduleAPI = {
         description: item.description,
         date: cleanDate,
         startTime: cleanStartTime,
-        duration: item.duration,
+        ...(cleanDuration !== undefined ? { duration: cleanDuration } : {}),
         status: item.status,
       }),
     });
@@ -476,15 +469,6 @@ export const ScheduleAPI = {
     if (!res.ok) throw new Error(`Bulk delete failed (${res.status})`);
     return res.json();
   },
-
-  syncCalendar: async () => {
-    return {
-      synced: true,
-      provider: 'CalDAV / Google Calendar',
-      lastSyncedAt: new Date().toISOString(),
-      message: 'All schedule blocks and sprint milestones are synchronized.',
-    };
-  },
 };
 
 function downloadBlob(content: string, filename: string, type: string) {
@@ -498,26 +482,11 @@ function downloadBlob(content: string, filename: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-// Helper to resolve currently active user tag from localStorage
-function getActiveSettingsUserTag(): string {
-  try {
-    const raw = localStorage.getItem('hassan_platform_user');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return parsed.userTagId || parsed.user_tag || parsed.userTag || '';
-    }
-  } catch {
-    // fallback
-  }
-  return '';
-}
-
 // Settings API
 export const SettingsAPI = {
   get: async (userTagId?: string): Promise<UserSettingsPayload> => {
-    const activeTag = userTagId || getActiveSettingsUserTag();
     const res = await fetch(API_BASE, {
-      headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      headers: userTagId ? { 'x-user-tag': userTagId } : {},
     });
     if (!res.ok) {
       throw new Error(`Could not load settings (${res.status})`);
@@ -529,7 +498,7 @@ export const SettingsAPI = {
     data: Partial<UserSettingsPayload['settings'] & UserSettingsPayload['profile']>,
     userTagId?: string,
   ) => {
-    const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || getActiveSettingsUserTag();
+    const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || '';
     // Prefer relative URL via Vite proxy (/api/settings)
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

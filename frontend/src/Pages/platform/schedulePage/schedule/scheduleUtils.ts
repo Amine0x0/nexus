@@ -18,32 +18,21 @@ export const TIME_OPTIONS_15_MIN: string[] = Array.from({ length: 96 }, (_, i) =
 });
 
 /**
- * Parses any time string (24-hour "HH:MM", or legacy 12-hour "HH:MM AM/PM")
- * into total minutes since midnight (0 - 1439).
+ * Parses a 24-hour time string ("HH:MM") into total minutes since midnight (0 - 1439).
  */
 export function parseTimeToMinutes(timeStr?: string | null): number | null {
   if (!timeStr) return null;
-  const match = timeStr.trim().match(/^(\d{1,2})(?::(\d{1,2}))?\s*(am|pm)?$/i);
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
 
-  const [, hStr, mStr = "0", period] = match;
-  let h = parseInt(hStr, 10);
-  const m = parseInt(mStr, 10);
-  if (m < 0 || m > 59) return null;
-
-  if (period) {
-    const isPm = period.toLowerCase() === "pm";
-    if (h < 1 || h > 12) return null;
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-  } else if (h < 0 || h > 23) {
-    return null;
-  }
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
   return h * 60 + m;
 }
 
 /**
- * Format total minutes since midnight to 24-hour format "HH:MM" (no AM/PM).
+ * Format total minutes since midnight to 24-hour format "HH:MM".
  */
 export function minutesToTimeStr(mins: number): string {
   const h24 = Math.floor(mins / 60) % 24;
@@ -52,37 +41,21 @@ export function minutesToTimeStr(mins: number): string {
 }
 
 /**
- * Normalizes user or API input into standard 24-hour "HH:MM" format.
- * Examples: "10:00 AM" -> "10:00", "2:30 PM" -> "14:30", "9:5" -> "09:05".
+ * Normalizes time input into standard 24-hour "HH:MM" format.
  */
 export function normalizeTimeFormat(timeStr?: string | null): string | null {
   const mins = parseTimeToMinutes(timeStr);
   return mins !== null ? minutesToTimeStr(mins) : null;
 }
 
-/** Check if time string can be parsed into a valid time */
-export function isValidTimeFormat(timeStr?: string | null): boolean {
-  return parseTimeToMinutes(timeStr) !== null;
-}
-
-/** Parse duration (number or string like "90 mins", "1h 30m", "60", 60) into total minutes */
+/** Parse duration (number of minutes) into a valid integer */
 export function parseDurationToMinutes(dur?: number | string | null): number {
-  if (dur === null || dur === undefined) return 60;
-  if (typeof dur === "number") {
-    return Number.isFinite(dur) && dur > 0 ? Math.round(dur) : 60;
-  }
-  const s = String(dur).trim().toLowerCase();
-  const h = s.match(/(\d+)\s*h/);
-  const m = s.match(/(\d+)\s*m/);
-  if (h || m) {
-    return (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
-  }
-  const val = parseInt(s, 10);
-  return Number.isFinite(val) && val > 0 ? val : 60;
+  const val = Number(dur);
+  return Number.isFinite(val) && val > 0 ? Math.round(val) : 60;
 }
 
 /** Format duration into a concise human-readable label (e.g. 60 -> "1h", 90 -> "1h 30m", 45 -> "45 min") */
-export function formatDuration(dur?: number | string | null): string {
+export function formatDuration(dur?: number | null): string {
   const mins = parseDurationToMinutes(dur);
   if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
@@ -90,13 +63,15 @@ export function formatDuration(dur?: number | string | null): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/** Get today's local date as "YYYY-MM-DD" */
-export function getTodayDateString(d: Date = new Date()): string {
+/** Format date as "YYYY-MM-DD" */
+export function formatDateKey(d: Date = new Date()): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
+
+export const getTodayDateString = formatDateKey;
 
 /** Validates if string represents a real date between years 1970 and 2100 */
 export function isValidDateString(dateStr?: string | null): boolean {
@@ -112,46 +87,26 @@ export function normalizeDateString(dateStr?: string | null, fallback?: string):
   if (isValidDateString(dateStr)) {
     const s = dateStr!.trim().split("T")[0];
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    return getTodayDateString(new Date(dateStr!.trim()));
+    return formatDateKey(new Date(dateStr!.trim()));
   }
-  return fallback || getTodayDateString();
-}
-
-/** Generate a future default 15-minute slot */
-export function getDefaultFutureScheduleTime(baseDate: Date = new Date()): {
-  date: string;
-  startTime: string;
-} {
-  const next = new Date(baseDate);
-  const remainder = next.getMinutes() % 15;
-  next.setMinutes(next.getMinutes() + (15 - remainder), 0, 0);
-  return {
-    date: getTodayDateString(next),
-    startTime: `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
-  };
+  return fallback || formatDateKey();
 }
 
 /** Parse date and time into a Date object */
 export function parseEventDateTime(dateStr?: string | Date | null, timeStr?: string | null): Date | null {
   if (!dateStr || !timeStr) return null;
-  const cleanDate = dateStr instanceof Date ? getTodayDateString(dateStr) : String(dateStr).split("T")[0];
+  const cleanDate = dateStr instanceof Date ? formatDateKey(dateStr) : String(dateStr).split("T")[0];
   const mins = parseTimeToMinutes(timeStr);
   if (mins === null || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return null;
   const [y, m, d] = cleanDate.split("-").map(Number);
   return new Date(y, m - 1, d, Math.floor(mins / 60), mins % 60);
 }
 
-/** Check if event start time has already passed */
-export function isEventTimePassed(dateStr?: string | null, timeStr?: string | null, now: Date = new Date()): boolean {
-  const eventStart = parseEventDateTime(dateStr, timeStr);
-  return eventStart ? eventStart.getTime() < now.getTime() : false;
-}
-
 /** Dynamically compute status: upcoming, now (in progress), or finished */
 export function getDynamicStatus(
   dateStr?: string | Date | null,
   timeStr?: string | null,
-  durationInput?: number | string | null,
+  durationInput?: number | null,
   now: Date = new Date()
 ): { status: DynamicStatus; badge_label: string } {
   const start = parseEventDateTime(dateStr, timeStr);
@@ -181,7 +136,7 @@ export function applyDynamicStatus<T extends ScheduleItem>(item: T, now: Date = 
 export function findScheduleConflict(
   targetDate: string,
   startTime: string,
-  duration: number | string,
+  duration: number,
   existingItems: ScheduleItem[],
   excludeId?: string | number
 ): ScheduleConflictResult | null {

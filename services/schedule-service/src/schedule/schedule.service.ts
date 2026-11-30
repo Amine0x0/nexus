@@ -4,50 +4,21 @@ import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { ImportScheduleDto } from './dto/import-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-/** Parse a time string like "10:00 AM" or "14:30" into total minutes since midnight. */
+/** Parse a 24-hour time string like "14:30" or "09:00" into total minutes since midnight. */
 function parseTimeToMinutes(timeStr: string): number | null {
   if (!timeStr) return null;
-  const s = timeStr.trim().toUpperCase();
-  // Matches "HH:MM AM/PM" or "HH:MM"
-  const ampmMatch = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
-  if (ampmMatch) {
-    let h = parseInt(ampmMatch[1], 10);
-    const m = parseInt(ampmMatch[2], 10);
-    const period = ampmMatch[3];
-    if (h < 1 || h > 12 || m > 59) return null;
-    if (period === 'AM' && h === 12) h = 0;
-    if (period === 'PM' && h !== 12) h += 12;
-    return h * 60 + m;
-  }
-  const plainMatch = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (plainMatch) {
-    const h = parseInt(plainMatch[1], 10);
-    const m = parseInt(plainMatch[2], 10);
-    return h <= 23 && m <= 59 ? h * 60 + m : null;
-  }
-  return null;
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  return h <= 23 && m <= 59 ? h * 60 + m : null;
 }
 
-/** Parse duration (number or string) like 60, "90 Mins", "60 min", "1h 30m" into minutes. */
-function parseDurationToMinutes(durStr?: number | string | null): number | null {
-  if (durStr === null || durStr === undefined) return null;
-  if (typeof durStr === 'number') {
-    return Number.isFinite(durStr) && durStr > 0 ? Math.round(durStr) : null;
-  }
-  const s = String(durStr).trim().toLowerCase();
-  if (!s) return null;
-  // "90 mins" / "60 min" / "45 minutes"
-  const minsOnly = s.match(/^(\d+)\s*(?:min|mins|minutes)$/);
-  if (minsOnly) return parseInt(minsOnly[1], 10);
-  // "1h 30m" / "2h"
-  const hhmm = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$/);
-  if (hhmm && (hhmm[1] || hhmm[2])) {
-    return (parseInt(hhmm[1] || '0', 10) * 60) + parseInt(hhmm[2] || '0', 10);
-  }
-  // Plain number — treat as minutes
-  const plain = s.match(/^(\d+)$/);
-  if (plain) return parseInt(plain[1], 10);
-  return null;
+/** Parse duration (number of minutes) into a valid integer. */
+function parseDurationToMinutes(dur?: number | null): number | null {
+  if (dur === null || dur === undefined) return null;
+  const n = Number(dur);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
 /** Format total minutes since midnight back to 24-hour "HH:MM". */
@@ -55,6 +26,20 @@ function minutesToTimeStr(mins: number): string {
   const h24 = Math.floor(mins / 60) % 24;
   const m = mins % 60;
   return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Validates that date input is a finite, reasonable date between 1970 and 2100. */
+function parseValidDate(dateInput: string): Date {
+  const raw = typeof dateInput === 'string' ? dateInput.trim() : '';
+  if (!raw || /^0+[\/\-]0+[\/\-]0+$/.test(raw)) {
+    throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
+  }
+  const parsed = new Date(raw);
+  const year = parsed.getFullYear();
+  if (!Number.isFinite(parsed.getTime()) || year < 1970 || year > 2100) {
+    throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
+  }
+  return parsed;
 }
 
 /**
@@ -66,7 +51,7 @@ function minutesToTimeStr(mins: number): string {
 function calculateDynamicStatus(
   dateInput: Date | string,
   startTimeStr?: string | null,
-  durationInput?: number | string | null,
+  durationInput?: number | null,
   now: Date = new Date()
 ): { status: 'upcoming' | 'now' | 'finished'; badge_label: string } {
   if (!startTimeStr) {
@@ -292,21 +277,6 @@ export class ScheduleService {
     throw new NotFoundException(`User with userTagId "${cleanTag}" was not found in database`);
   }
 
-  async findUser(userTagId?: string, userId?: string) {
-    if (userTagId) return this.findUserByTag(userTagId);
-    if (!userId) throw new BadRequestException('userId or userTagId is required');
-
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException(`User with id "${userId}" was not found`);
-    return {
-      id: user.id,
-      username: user.username,
-      email: user.email || `${user.username}@nexuscampus.io`,
-      avatarUrl: user.avatarUrl,
-      role: 'USER',
-    };
-  }
-
   private async assertNoTimeConflict(
     userId: string,
     taskDate: Date,
@@ -381,31 +351,29 @@ export class ScheduleService {
     }
   }
 
+  private toScheduleResponse(item: any) {
+    const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
+    return {
+      ...item,
+      title: item.name,
+      start_time: item.startTime,
+      status: dynamic.status,
+      badge_label: dynamic.badge_label,
+    };
+  }
+
   async create(userId: string, createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
-
-    const rawDate = typeof createScheduleDto.date === 'string' ? createScheduleDto.date.trim() : '';
-    if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
-      throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
-    }
-
-    const taskDate = new Date(createScheduleDto.date);
-    const taskYear = taskDate.getFullYear();
-    if (!Number.isFinite(taskDate.getTime()) || taskYear < 1970 || taskYear > 2100) {
-      throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
-    }
-
-    // ── Time-conflict detection (scoped to this specific user) ────────────────
+    const taskDate = parseValidDate(createScheduleDto.date);
     const newDur = Number(createScheduleDto.duration);
+
     await this.assertNoTimeConflict(
       userId,
       taskDate,
       createScheduleDto.startTime,
       newDur,
     );
-    // ─────────────────────────────────────────────────────────────────────────
 
-    // ── Compute dynamic status ────────────────────────────────────────────────
     const dynamic = calculateDynamicStatus(
       createScheduleDto.date,
       createScheduleDto.startTime,
@@ -424,33 +392,16 @@ export class ScheduleService {
       },
     });
 
-    return {
-      ...schedule,
-      title: schedule.name,
-      start_time: schedule.startTime,
-      status: dynamic.status,
-      badge_label: dynamic.badge_label,
-    };
+    return this.toScheduleResponse(schedule);
   }
 
-  async findAll(userId: string, status?: string) {
+  async findAll(userId: string) {
     const items = await this.prisma.schedule.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
     });
 
-    const mapped = items.map((item: any) => {
-      const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
-      return {
-        ...item,
-        title: item.name,
-        start_time: item.startTime,
-        status: dynamic.status,
-        badge_label: dynamic.badge_label,
-      };
-    });
-
-    return mapped;
+    return items.map((item: any) => this.toScheduleResponse(item));
   }
 
   async findOne(id: string, userId?: string) {
@@ -458,20 +409,11 @@ export class ScheduleService {
     if (userId) {
       where.userId = userId;
     }
-    const item = await this.prisma.schedule.findFirst({
-      where,
-    });
+    const item = await this.prisma.schedule.findFirst({ where });
     if (!item) {
       throw new NotFoundException(`Schedule item with id "${id}" not found`);
     }
-    const dynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
-    return {
-      ...item,
-      title: item.name,
-      start_time: item.startTime,
-      status: dynamic.status,
-      badge_label: dynamic.badge_label,
-    };
+    return this.toScheduleResponse(item);
   }
 
   async update(id: string, userId: string, updateScheduleDto: UpdateScheduleDto) {
@@ -484,18 +426,7 @@ export class ScheduleService {
     const name = updateScheduleDto.name || updateScheduleDto.title;
     if (name) data.name = name;
     if (updateScheduleDto.description !== undefined) data.description = updateScheduleDto.description;
-    if (updateScheduleDto.date !== undefined) {
-      const rawDate = typeof updateScheduleDto.date === 'string' ? updateScheduleDto.date.trim() : '';
-      if (!rawDate || /^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
-        throw new BadRequestException('A valid date is required (cannot be 0/0/0000).');
-      }
-      const parsedDate = new Date(updateScheduleDto.date);
-      const parsedYear = parsedDate.getFullYear();
-      if (!Number.isFinite(parsedDate.getTime()) || parsedYear < 1970 || parsedYear > 2100) {
-        throw new BadRequestException('A valid date is required (between years 1970 and 2100, not 0/0/0000).');
-      }
-      data.date = parsedDate;
-    }
+    if (updateScheduleDto.date !== undefined) data.date = parseValidDate(updateScheduleDto.date);
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
     if (updateScheduleDto.duration !== undefined) data.duration = Number(updateScheduleDto.duration);
     if (updateScheduleDto.status !== undefined) data.status = updateScheduleDto.status;
@@ -506,9 +437,8 @@ export class ScheduleService {
 
     await this.assertNoTimeConflict(existing.userId, nextDate, nextStart, nextDuration, id);
 
-    const dynamic = calculateDynamicStatus(nextDate, nextStart, nextDuration);
     if (updateScheduleDto.status === undefined) {
-      data.status = dynamic.status;
+      data.status = calculateDynamicStatus(nextDate, nextStart, nextDuration).status;
     }
 
     try {
@@ -517,14 +447,7 @@ export class ScheduleService {
         data,
       });
 
-      const updatedDynamic = calculateDynamicStatus(item.date, item.startTime, item.duration);
-      return {
-        ...item,
-        title: item.name,
-        start_time: item.startTime,
-        status: updatedDynamic.status,
-        badge_label: updatedDynamic.badge_label,
-      };
+      return this.toScheduleResponse(item);
     } catch (e: any) {
       if (e?.code === 'P2025') {
         throw new NotFoundException(`Schedule item with id "${id}" not found`);

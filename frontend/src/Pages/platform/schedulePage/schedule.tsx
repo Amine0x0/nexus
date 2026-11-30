@@ -97,6 +97,11 @@ export function MySchedule() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const notifyScheduleChange = () => {
+    if (userTagId) void DashboardAPI.invalidate(userTagId);
+    window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+  };
+
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
     if (!userTagId) {
       showToast(t("schedule.toasts.cannotAddNoUser"));
@@ -108,8 +113,7 @@ export function MySchedule() {
       const withDynamic = applyDynamicStatus(created);
       setItems((prev) => [withDynamic, ...prev]);
       showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       // If the error carries conflict info (409), re-throw so the modal can show it
@@ -126,8 +130,7 @@ export function MySchedule() {
         prev.map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
       );
       showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Failed to update item", err);
       throw err;
@@ -157,8 +160,7 @@ export function MySchedule() {
       }, userTagId);
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedUpdateStatus"));
@@ -173,8 +175,7 @@ export function MySchedule() {
         await ScheduleAPI.delete(id, userTagId);
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast(t("schedule.toasts.eventRemoved"));
-        void DashboardAPI.invalidate(userTagId);
-        window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+        notifyScheduleChange();
       } catch (err) {
         logFailure("Schedule request failed", err);
         showToast(t("schedule.toasts.failedRemove"));
@@ -231,7 +232,7 @@ export function MySchedule() {
       setImportReport(result);
       setPendingImport(null);
       await loadItems();
-      void DashboardAPI.invalidate(userTagId);
+      notifyScheduleChange();
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
       logFailure("Schedule request failed", err);
@@ -253,24 +254,12 @@ export function MySchedule() {
       const result = await ScheduleAPI.bulkDelete(ids, userTagId);
       setItems((prev) => prev.filter((item) => !ids.includes(item.id)));
       showToast(t("schedule.toasts.bulkDeleted", { count: result.deleted }));
-      void DashboardAPI.invalidate(userTagId);
-      window.dispatchEvent(new CustomEvent('nexus:schedule-updated'));
+      notifyScheduleChange();
     } catch (err) {
       logFailure("Schedule request failed", err);
       showToast(t("schedule.toasts.failedRemove"));
     }
   };
-
-  // const handleShowDetail = async (id: string | number) => {
-  //   try {
-  //     const data = await ScheduleAPI.getAll();
-  //     const item = data.find((i) => i.id === id);
-  //     showToast("show details event " + item.title);
-  //   } catch (err) {
-  //     console.error(err);
-  //     showToast("Failed to remove task");
-  //   }
-  // };
 
   const handlePrev = () => {
     setCurrentDate((prev) => {

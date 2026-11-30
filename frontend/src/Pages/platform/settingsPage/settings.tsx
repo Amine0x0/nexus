@@ -28,24 +28,14 @@ export function MySettings() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
-  const [profile, setProfile] = useState<ProfileFormState>(() => {
-    let storedUser: any = null;
-    try {
-      const raw = localStorage.getItem("hassan_platform_user");
-      if (raw) storedUser = JSON.parse(raw);
-    } catch {
-      // ignore
-    }
-
-    return {
-      username: user?.username || storedUser?.username || "",
-      userTag: user?.userTagId || storedUser?.userTagId || storedUser?.user_tag || "",
-      roleTitle: "",
-      email: user?.email || storedUser?.email || "",
-      status: "online",
-      avatarUrl: user?.avatarUrl || storedUser?.avatarUrl || storedUser?.avatar_url || "",
-    };
-  });
+  const [profile, setProfile] = useState<ProfileFormState>(() => ({
+    username: user?.username || "",
+    userTag: user?.userTagId || "",
+    roleTitle: "",
+    email: user?.email || "",
+    status: "online",
+    avatarUrl: user?.avatarUrl || "",
+  }));
 
   const [settings, setSettings] = useState<SettingsFormState>(() => ({
     ...DEFAULT_SETTINGS,
