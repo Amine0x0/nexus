@@ -3,7 +3,6 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthTokenService } from '../email/auth-token.service.js';
@@ -19,7 +18,6 @@ import {
   SeedClient,
   type WorkspaceSnapshot,
 } from '../../seeding/seed-client.service.js';
-import { AccountBlacklistService } from '../account-blacklist.service.js';
 import {
   profileCacheKey,
   sessionCacheKeyFromHash,
@@ -41,19 +39,15 @@ export class GdprService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly tokens: AuthTokenService,
     private readonly passwordHasher: PasswordHasher,
     private readonly redis: RedisService,
     private readonly seedClient: SeedClient,
-    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   private link(path: string, rawToken: string): string {
-    const base = this.config
-      .getOrThrow<string>('FRONTEND_URL')
-      .replace(/\/+$/, '');
+    const base = process.env.FRONTEND_URL;
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 
@@ -314,13 +308,6 @@ export class GdprService {
       // cascades to accounts / sessions / two_factor / auth_tokens.
       await tx.session.deleteMany({ where: { userId: user.userId } });
       await tx.user.delete({ where: { userId: user.userId } });
-      // Same transaction: deletion and blacklisting succeed or fail together,
-      // so a deleted account can never be signed up again (email/username).
-      await this.blacklist.block(tx, {
-        email,
-        username,
-        reason: 'gdpr_self_service',
-      });
     });
 
     // The account is gone; drop only THIS user's cached profile and session
