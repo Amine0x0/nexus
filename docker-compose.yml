@@ -585,7 +585,7 @@ services:
     volumes:
       - ./observability/config.alloy:/etc/alloy/config.alloy:ro
       - alloy_data:/var/lib/alloy/data
-      - ${DOCKER_SOCKET_PATH:-${XDG_RUNTIME_DIR:-/var/run}/docker.sock}:/var/run/docker.sock:ro
+      - ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock:ro
     depends_on:
       loki:
         condition: service_started

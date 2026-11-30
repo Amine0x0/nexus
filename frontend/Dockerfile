@@ -1,22 +1,19 @@
-FROM node:24-bookworm-slim AS dependencies
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
 COPY package*.json ./
-
 RUN npm install --no-audit --no-fund \
     && npm cache clean --force
 
-FROM dependencies AS build
 COPY . .
+RUN npm run build
 
-RUN npm run build \
-    && touch /build-verified
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /app
 
-FROM dependencies AS runner
-COPY . .
-COPY --from=build /build-verified /build-verified
+COPY --from=build /app/package*.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
 
 EXPOSE 5173
-
-CMD ["npm", "run", "dev", "--", "--host"]
+CMD ["npx", "vite", "preview", "--host", "0.0.0.0", "--port", "5173"]
