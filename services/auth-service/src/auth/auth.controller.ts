@@ -17,8 +17,6 @@ import {
   Header,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { ConfigService } from '@nestjs/config';
-import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { GdprService } from './gdpr/gdpr.service.js';
 import { isExportFormat } from './gdpr/gdpr-export.util.js';
@@ -27,7 +25,7 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
-import { isDependencyUnavailable } from '../common/prisma-errors.js';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
@@ -41,16 +39,11 @@ import {
 @Controller('auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
-
   constructor(
     private readonly authService: AuthService,
     private readonly gdpr: GdprService,
-    private readonly config: ConfigService,
   ) {}
 
-  // Hardcoded limits, matched by the nginx zones in
-  // services/gateway/conf.d/upstreams.conf (login_zone 60r/m, burst 20).
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(@Body() signupDto: SignUpDto) {
@@ -58,8 +51,10 @@ export class AuthController {
     return { message: result.message };
   }
 
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+
   @Post('signin')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   async signin(
     @Body() dto: SignInDto,
@@ -88,26 +83,10 @@ export class AuthController {
     const current = await this.authService.validateSession(token);
     if (!current) return { user: null };
 
-    try {
-      const profile = await this.authService.getDataProfile(current.sub);
-      // expiresAt is the absolute deadline (ms) of the DB session. The frontend
-      // uses it to warn the user before the session lapses.
-      return { ...profile, expiresAt: current.expiresAt };
-    } catch (error) {
-      // getDataProfile only throws UnauthorizedException, and only when the row
-      // is gone. A dependency error is not that: rethrow it so the filter
-      // answers 503 and the user keeps a session that is still valid. Swallowing
-      // it here signs the user out silently, which is worse than the outage.
-      if (isDependencyUnavailable(error)) throw error;
-      // Session points at a user that no longer exists: treat as anonymous.
-      return { user: null };
-    }
+    const profile = await this.authService.getDataProfile(current.sub);
+    return { ...profile, expiresAt: current.expiresAt };
   }
 
-  // Extend the current session before it lapses. The frontend calls this from
-  // the "session about to expire" dialog. Rotates the token and re-sets the
-  // cookie, so the browser keeps a fresh value.
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('session/refresh')
   @HttpCode(HttpStatus.OK)
   async refreshSession(
@@ -131,33 +110,28 @@ export class AuthController {
 
   /**
    * hadchi lik a fahd like recheck it and tell me cause this is a solution for a 500 inside my code
-   * verify must never be throttled.  
+   * verify must never be throttled.
    *
-   * Nginx calls this endpoint via `auth_request` for EVERY protected API  
-   * request (see services/gateway/conf.d/api-locations.conf). A throttle  
-   * rejection here (429) is not a 401/403, so nginx converts it into a  
-   * 500 for the client — meaning a burst of parallel requests from one  
-   * user (page load, reconnect, multiple tabs) could turn into 500s even  
-   * though the session is valid.  
+   * Nginx calls this endpoint via `auth_request` for EVERY protected API
+   * request (see services/gateway/conf.d/api-locations.conf). A throttle
+   * rejection here (429) is not a 401/403, so nginx converts it into a
+   * 500 for the client — meaning a burst of parallel requests from one
+   * user (page load, reconnect, multiple tabs) could turn into 500s even
+   * though the session is valid.
    *
-   * Rate limiting still applies at the edge: nginx's `api_zone` limit_req  
-   * bounds how fast any client can reach protected endpoints, so skipping  
-   * the throttle here does not open a brute-force path — it only removes  
-   * the throttle-to-500 conversion on the internal verify subrequest.  
+   * Rate limiting still applies at the edge: nginx's `api_zone` limit_req
+   * bounds how fast any client can reach protected endpoints, so skipping
+   * the throttle here does not open a brute-force path — it only removes
+   * the throttle-to-500 conversion on the internal verify subrequest.
    */
-  @SkipThrottle()
   @UseGuards(SessionAuthGuard)
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    // The guard already validated the session and cached the immutable tag with
-    // it. Returning only the tag avoids loading the full profile on every
-    // protected API request.
     res.setHeader('X-User-Tag', req.user.userTag);
     res.setHeader('Cache-Control', 'no-store');
     return { userTagId: req.user.userTag };
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('email/change')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -171,8 +145,6 @@ export class AuthController {
         not_found: 'Account not found.',
         same_email: 'That is already your email address.',
         email_taken: 'That email address is already in use.',
-        blacklisted:
-          'That email address belongs to a deleted account and cannot be used again.',
       };
       throw new ConflictException(messages[result.reason] ?? 'Request failed.');
     }
@@ -182,9 +154,6 @@ export class AuthController {
     };
   }
 
-  // --- GDPR (auth-only scope) ------------------------------------------------
-
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Get('gdpr/export')
   @Header('Cache-Control', 'no-store')
@@ -204,12 +173,9 @@ export class AuthController {
     );
 
     await this.gdpr.notifyExportReady(req.user.sub, chosen);
-    // StreamableFile writes the raw bytes. Returning a bare Buffer would let
-    // Nest JSON-serialize it (a PDF would arrive as {"type":"Buffer",...}).
     return new StreamableFile(file.body);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('gdpr/delete/request')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -266,7 +232,11 @@ export class AuthController {
     req: any,
     res: Response,
   ): Promise<void> {
-    const successUrl = this.config.getOrThrow<string>('FRONTEND_REDIRECT_URL');
+    const successUrl = process.env.FRONTEND_REDIRECT_URL;
+    if (!successUrl)
+      throw new Error(
+        'FRONTEND_REDIRECT_URL environment variable is missing or undefined',
+      );
     const frontendOrigin = new URL(successUrl).origin;
     const fail = (code: string) =>
       res.redirect(`${frontendOrigin}/auth?error=${code}`);
@@ -297,8 +267,6 @@ export class AuthController {
         );
         return fail('oauth_conflict');
       }
-      // Deleted accounts are blacklisted and cannot come back through a
-      // provider; tell the frontend why instead of a generic failure.
       if (error instanceof ForbiddenException) {
         this.logger.warn(
           `OAuth ${provider} sign-in blocked: the account was deleted`,
