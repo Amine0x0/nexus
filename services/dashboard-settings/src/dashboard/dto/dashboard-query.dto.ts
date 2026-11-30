@@ -5,8 +5,8 @@ export class GetDashboardQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(60)
-  @Matches(/^[a-zA-Z0-9_@.-]*$/, {
-    message: 'userTagId must contain only alphanumeric characters, underscores, dashes, dots, or @',
+  @Matches(/^[a-zA-Z0-9_.-]*$/, {
+    message: 'userTagId must contain only alphanumeric characters, underscores, dashes, or dots',
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   userTagId?: string;
@@ -21,8 +21,8 @@ export class InvalidateDashboardQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(60)
-  @Matches(/^[a-zA-Z0-9_@.-]*$/, {
-    message: 'userTagId must contain only alphanumeric characters, underscores, dashes, dots, or @',
+  @Matches(/^[a-zA-Z0-9_.-]*$/, {
+    message: 'userTagId must contain only alphanumeric characters, underscores, dashes, or dots',
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   userTagId?: string;

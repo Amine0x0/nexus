@@ -26,15 +26,16 @@ export function DashboardLayout() {
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
   const pathname = useLocation().pathname;
-  const isNotesPage = pathname === '/notes';
-  const isLiveRoomsPage = ['/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  const isNotesPage = normalizedPath === '/notes';
+  const isLiveRoomsPage = ['/Live-Study-Rooms', '/live-study-rooms'].includes(normalizedPath);
   const [isNotesCopilotOpen, setIsNotesCopilotOpen] = useState(true);
-  const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(pathname);
+  const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(normalizedPath);
 
   // Automatically close mobile drawer when navigating
   useEffect(() => {
     setIsMobileSidebarOpen(false);
-  }, [pathname]);
+  }, [normalizedPath]);
 
   useEffect(() => {
     if (!isLiveRoomsPage || getStoredTheme()) return;
@@ -117,32 +118,32 @@ export function DashboardLayout() {
           onClick={() => setIsMobileSidebarOpen(false)}
         />
       )}
-
-      <main className={`relative w-full bg-bg-main ${
-        isFixedCanvas
-          ? 'h-screen overflow-hidden pt-topbar-height'
-          : 'min-h-screen px-4 sm:px-6 lg:px-gutter-desktop pt-topbar-height'
-      }`}>
-        <div className={`flex w-full flex-col ${isFixedCanvas ? 'h-full min-h-0' : ''}`}>
-          <div className="flex flex-col gap-space-xl"></div>
+      <main
+        className={`relative w-full bg-bg-main pb-16 ${isFixedCanvas
+            ? 'h-dvh overflow-hidden pt-topbar-height flex flex-col'
+            : 'min-h-dvh px-4 sm:px-6 lg:px-gutter-desktop pt-topbar-height'
+          }`}
+      >
+        <div className={`flex w-full flex-col ${isFixedCanvas ? 'flex-1 min-h-0' : ''}`}>
           <div
-            className={`transition-all duration-300 ease-in-out pl-0 rtl:pr-0 ${
-              isSidebarCollapsed
-                ? 'lg:pl-18 rtl:lg:pl-0 rtl:lg:pr-18'
+            className={`transition-all duration-300 ease-in-out pl-0 rtl:pr-0 ${isSidebarCollapsed
+                ? 'lg:pl-[72px] rtl:lg:pl-0 rtl:lg:pr-[72px]'
                 : 'lg:pl-sidebar-width rtl:lg:pl-0 rtl:lg:pr-sidebar-width'
-            } ${isFixedCanvas ? 'h-full min-h-0' : ''}`}
+              } ${isFixedCanvas ? 'flex flex-col flex-1 min-h-0' : ''}`}
           >
-            <Outlet context={{
-              isNotesCopilotOpen,
-              onToggleNotesCopilot: () => setIsNotesCopilotOpen((prev) => !prev),
-              onCloseNotesCopilot: () => setIsNotesCopilotOpen(false),
-            }} />
-            {/* Legal links are reachable while signed in. Skipped on the
-                fixed-canvas pages, which own the full viewport height. */}
-            {!isFixedCanvas && <LegalFooter />}
+            <div className={isFixedCanvas ? 'flex-1 min-h-0 overflow-hidden' : ''}>
+              <Outlet
+                context={{
+                  isNotesCopilotOpen,
+                  onToggleNotesCopilot: () => setIsNotesCopilotOpen((prev) => !prev),
+                  onCloseNotesCopilot: () => setIsNotesCopilotOpen(false),
+                }}
+              />
+            </div>
           </div>
         </div>
       </main>
+      <LegalFooter />
       {!isNotesPage && isCopilotOpen && (
         <section
           aria-label={t('notes.copilot.chatAria', 'Copilot chat')}

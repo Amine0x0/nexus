@@ -35,6 +35,7 @@
   "notification": {
     "untitledTask": "Untitled Task",
     "untitledNote": "Untitled Note",
+    "untitledFriendReq": "Untitled friend request",
     "now": "Now",
     "defaultDuration": "60 min",
     "happeningNow": "Happening Now",
@@ -49,7 +50,9 @@
     "unspecifiedTime": "an unspecified time",
     "today": "Today",
     "noteCreated": "Note Created",
+    "friendreq": "Friend request",
     "noteCreatedDesc": "Study note “{{title}}” was added to your notes.",
+    "friendReqDesc": "your peer “{{title}}” send you a friend request.",
     "justNow": "Just now",
     "liveRooms": "Live Study Rooms",
     "liveRoomsDesc_one": "You have joined {{count}} active study room.",
@@ -334,8 +337,29 @@
       "confirmDelete": "Are you sure you want to delete this item?",
       "eventRemoved": "Event removed from schedule",
       "failedRemove": "Failed to remove task",
-      "loadError": "Could not load your schedule."
-    }
+      "loadError": "Could not load your schedule.",
+      "confirmDeleteSelected": "Delete {{count}} selected events?",
+      "bulkDeleted": "Deleted {{count}} events.",
+      "exported": "Export downloaded",
+      "exportFailed": "Export failed",
+      "imported": "Successfully imported {{count}} events",
+      "importFailed": "Import failed"
+    },
+    "dataTitle": "Import / export",
+    "dataSubtitle": "Move your schedule as JSON or CSV. Imports are validated before anything is written.",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "import": "Import file",
+    "importing": "Checking…",
+    "rows": "Rows",
+    "valid": "Valid",
+    "duplicates": "Duplicates skipped",
+    "errors": "Errors",
+    "row": "Row",
+    "confirmImport": "Import valid rows",
+    "selected": "selected",
+    "deleteSelected": "Delete selected",
+    "selectTask": "Select task"
   },
   "auth": {
     "branding": {

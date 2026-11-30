@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/url"
 	"os"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -998,7 +997,6 @@ SELECT jsonb_build_object(
       'start_time', s."startTime",
       'duration', s.duration,
       'status', s.status::text,
-      'tag', s.tag,
       'createdAt', s.created_at,
       'updatedAt', s.updated_at
     ) ORDER BY s.created_at DESC), '[]'::jsonb)
@@ -1102,41 +1100,34 @@ type dashboardResponse struct {
 	Cached         bool             `json:"cached"`
 }
 
-var dashboardDurationParts = regexp.MustCompile(`^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$`)
-
-func dashboardDurationMinutes(value string) int {
-	value = strings.ToLower(strings.TrimSpace(value))
-	for _, suffix := range []string{" minutes", " minute", " mins", " min"} {
-		if strings.HasSuffix(value, suffix) {
-			value = strings.TrimSpace(strings.TrimSuffix(value, suffix))
-			break
+func dashboardDurationMinutes(val any) int {
+	switch v := val.(type) {
+	case float64:
+		if v > 0 {
+			return int(v)
+		}
+	case int:
+		if v > 0 {
+			return v
+		}
+	case int64:
+		if v > 0 {
+			return int(v)
+		}
+	case string:
+		if mins, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && mins > 0 {
+			return mins
 		}
 	}
-	if mins, err := strconv.Atoi(value); err == nil && mins > 0 {
-		return mins
-	}
-	parts := dashboardDurationParts.FindStringSubmatch(value)
-	if parts == nil || (parts[1] == "" && parts[2] == "") {
-		return 60
-	}
-	hours, _ := strconv.Atoi(parts[1])
-	minutes, _ := strconv.Atoi(parts[2])
-	if hours*60+minutes == 0 {
-		return 60
-	}
-	return hours*60 + minutes
+	return 60
 }
 
 func dashboardScheduleStart(dateValue, timeValue string, location *time.Location) (time.Time, bool) {
-	timeValue = strings.ToUpper(strings.TrimSpace(timeValue))
-	var clock time.Time
-	var err error
-	for _, layout := range []string{"3:04 PM", "03:04 PM", "15:04"} {
-		clock, err = time.Parse(layout, timeValue)
-		if err == nil {
-			break
-		}
+	timeValue = strings.TrimSpace(timeValue)
+	if len(timeValue) == 4 && timeValue[1] == ':' {
+		timeValue = "0" + timeValue
 	}
+	clock, err := time.Parse("15:04", timeValue)
 	if err != nil {
 		return time.Time{}, false
 	}
@@ -1151,7 +1142,7 @@ func dashboardScheduleStart(dateValue, timeValue string, location *time.Location
 	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, location), true
 }
 
-func calculateDashboardScheduleStatus(dateValue, startTime, duration string, now time.Time) (string, string) {
+func calculateDashboardScheduleStatus(dateValue, startTime string, duration any, now time.Time) (string, string) {
 	start, ok := dashboardScheduleStart(dateValue, startTime, now.Location())
 	if !ok {
 		return "upcoming", "Upcoming"
@@ -1205,7 +1196,7 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 		for _, schedule := range snapshot.Schedules {
 			dateValue, _ := schedule["date"].(string)
 			startTime, _ := schedule["startTime"].(string)
-			duration, _ := schedule["duration"].(string)
+			duration := schedule["duration"]
 			status, badge := calculateDashboardScheduleStatus(dateValue, startTime, duration, now)
 			schedule["status"] = status
 			schedule["badge_label"] = badge
