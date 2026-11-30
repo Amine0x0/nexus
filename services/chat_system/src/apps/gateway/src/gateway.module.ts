@@ -13,9 +13,8 @@ import { SessionLoader } from './app/session-loader.service';
 
 @Module({
   imports: [],
-  controllers: [GatewayController, InfoController],
+  controllers: [],
   providers: [
-    GatewayService,
     MyGateway,
     PrismaService,
     RedisService,

@@ -38,12 +38,6 @@ export const STATUS_DOT: Record<Presence, string> = {
     dnd: 'bg-rose-500',
     offline: 'bg-zinc-400',
 };
-export const CONN_BADGE: Record<string, { key: string; cls: string; dot: boolean }> = {
-    ready: { key: 'chat.connection.live', cls: 'bg-emerald-500/15 text-emerald-500', dot: true },
-    connecting: { key: 'chat.connection.connecting', cls: 'bg-cont text-muted', dot: false },
-    reconnecting: { key: 'chat.connection.reconnecting', cls: 'bg-amber-500/15 text-amber-500', dot: false },
-    closed: { key: 'chat.connection.offline', cls: 'bg-danger/15 text-on-danger', dot: false },
-};
 
 export const iconBtn = 'grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-high hover:text-text disabled:opacity-40';
 export const pillBtn = 'inline-flex items-center gap-1 rounded-lg border border-border bg-cont px-2.5 py-1 text-xs font-medium text-text transition-colors hover:bg-high disabled:opacity-40';
@@ -543,7 +537,7 @@ export function ChatModals({
                                 <p className="mt-1 text-xs text-muted">{t('chat.dialogs.singleUse')}</p>
                                 <div className="mt-3 flex items-center gap-2">
                                     <code className="min-w-0 flex-1 truncate rounded-lg border border-border bg-cont px-3 py-2 text-xs">{modal.code}</code>
-                                    <button type="button" className={pillBtn} onClick={() => navigator.clipboard?.writeText(modal.code)}><Icon name="content_copy" size={15} />{t('chat.dialogs.copy')}</button>
+                                    <button type="button" className={pillBtn} onClick={() => { void navigator.clipboard?.writeText(modal.code)?.catch(() => {}); }}><Icon name="content_copy" size={15} />{t('chat.dialogs.copy')}</button>
                                 </div>
                                 <div className="mt-4 flex justify-end"><button type="button" className={pillBtn} onClick={onCloseModal}>{t('chat.dialogs.close')}</button></div>
                             </>

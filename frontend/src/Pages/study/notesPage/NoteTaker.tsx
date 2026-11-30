@@ -44,12 +44,24 @@ export function NoteTakerPage() {
       });
   }, [userTagId]);
 
+  useEffect(() => {
+    const timers = saveTimers.current;
+    return () => {
+      Object.values(timers).forEach((timerId) => window.clearTimeout(timerId));
+    };
+  }, []);
+
   const handleUpdateContent = (newContent: string) => {
     if (!activeNoteId || !userTagId) return;
-    setNodes(prev => prev.map(n => n.id === activeNoteId ? { ...n, content: newContent } : n));
-    window.clearTimeout(saveTimers.current[activeNoteId]);
-    saveTimers.current[activeNoteId] = window.setTimeout(() => {
-      void updateNote(activeNoteId, userTagId, { type: 'note', content: newContent });
+    const targetNoteId = activeNoteId;
+    setNodes(prev => prev.map(n => n.id === targetNoteId ? { ...n, content: newContent } : n));
+    window.clearTimeout(saveTimers.current[targetNoteId]);
+    saveTimers.current[targetNoteId] = window.setTimeout(() => {
+      void updateNote(targetNoteId, userTagId, { type: 'note', content: newContent }).catch(
+        (saveError: unknown) => {
+          setError(saveError instanceof Error ? saveError.message : 'Failed to save note');
+        },
+      );
     }, 400);
   };
 

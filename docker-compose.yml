@@ -16,10 +16,7 @@ services:
       SCHEDULE_DB_PASSWORD: ${SCHEDULE_DB_PASSWORD}
       SETTINGS_DB_PASSWORD: ${SETTINGS_DB_PASSWORD}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
-      PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}
-
-    ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" #this is dev only for prisma studio take care and know that i am gonna remove it when we are done
+      PGBOUNCER_AUTH_PASSWORD: ${PGBOUNCER_AUTH_PASSWORD}    
     volumes:
       - shared_pgdata:/var/lib/postgresql/data
       - ./shared/database/init:/docker-entrypoint-initdb.d:ro
@@ -27,16 +24,11 @@ services:
       - db-net
       - dev-host
     healthcheck:
-      # -h 127.0.0.1 is REQUIRED, not cosmetic: during first-time init the
-      # postgres entrypoint runs a temp server with listen_addresses='' (unix
-      # socket only). A bare `pg_isready` (no -h) is answered by that socket, so
-      # Docker reports the container healthy BEFORE the real TCP listener on
-      # :5432 exists. migrate (depends_on: service_healthy) then connects over
-      # TCP and dies with exit 2. Forcing -h makes "healthy" mean TCP is up.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app}"]
       interval: 3s
       timeout: 3s
-      retries: 10
+      retries: 20
+      start_period: 60s
 
   migrate:
     build:
@@ -101,8 +93,6 @@ services:
       sleep 1
       redis-cli MONITOR | grep --line-buffered -v '\"ping\"' &
       wait $$SRV_PID"
-    ports:
-      - "6380:6379"
     networks:
       - nexus-net
     healthcheck:
@@ -127,10 +117,6 @@ services:
       # Keep both origins and both port forms listed for the WebSocket origin.
       MP_API_CORS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
       MP_ALLOWED_HOSTS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
-    ports:
-      # Loopback only. Use http://localhost:8025/mailpit/ on the host, or the
-      # gateway path https://localhost:8443/mailpit/ for remote/LAN access.
-      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - nexus-net
       - dev-host
@@ -153,8 +139,6 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
-    ports:
-      - "9092:9092"
     networks:
       - nexus-net
     healthcheck:
@@ -194,9 +178,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    ports:
-      - "3010:3000"
-      - "3011:3001"
     networks:
       - nexus-net
 
@@ -216,8 +197,6 @@ services:
         condition: service_healthy
     networks:
       - nexus-net
-    ports:
-      - "4000:3000"
 
   schedule-service:
     build:
@@ -228,8 +207,6 @@ services:
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://schedule_user:${SCHEDULE_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=schedule&pgbouncer=true&connection_limit=5
-    # ports:
-    #   - "3002:3002"
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -254,8 +231,6 @@ services:
       SCHEDULE_SERVICE_URL: http://schedule-service:3002
       STUDY_SERVICE_URL: http://study-service:3000
       CHAT_SERVICE_URL: http://chat-system:3000
-    # ports:
-    #   - "3005:3005"
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -297,17 +272,9 @@ services:
       INTR42_CLIENT_ID: ${INTR42_CLIENT_ID:-placeholder}
       INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET:-placeholder}
       INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-https://localhost:8443/api/auth/intra42/callback}
-      # CHANGED BY FAHD: where the seed worker drains auth.seed_outbox to. The
-      # seeder is internal-only, so this is the in-network name.
       SEEDER_URL: http://user-seeder:6969
-      # Only the projections auth must publish into. Without a selector
-      # `POST /seed` fans out to every table with user_tag_id + username, and
-      # `auth.users` qualifies too; today seeder_user simply cannot see it
-      # (no grants in shared/database/grants/10-seeder.sql), which is exactly
-      # the kind of accident that stops being safe after one GRANT. Pin it.
       SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
       SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      # Email verification confirmation mail. Points at the Mailpit dev
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
@@ -327,8 +294,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # ports:
-    #   - "3333:3333"
     networks:
       - nexus-net
     volumes:
@@ -358,25 +323,15 @@ services:
       SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
       SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
     volumes:
-      # Chat attachments live here. The seeder unlinks the blobs of a deleted
-      # account after the DB transaction commits (best-effort: a failed unlink
-      # only logs, the rows are already gone).
       - chat_uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    # ports:
-    #   - "6969:6969"
     networks:
       - nexus-net
     healthcheck:
-      # [fahd]: this probed /health, which the service does not serve (the
-      # contract in the UserSeeder README exposes application routes (POST
-      # /seed, GET /user, GET /dashboard), so the container was permanently
-      # unhealthy and blocked `docker compose up --wait`. A process probe needs
-      # no route of theirs.
       test: ["CMD", "pidof", "user-seeder"]
       interval: 5s
       timeout: 3s
@@ -415,11 +370,9 @@ services:
       dockerfile: Dockerfile
     container_name: nexus_frontend
     restart: unless-stopped
-    # No host port: the browser reaches this container only through nginx.
     environment:
       - VITE_API_URL=${VITE_API_URL:-}
       - VITE_GATEWAY_URL=/gateway
-      # HMR websocket must be dialed on the gateway's TLS port, not :5173.
       - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
       - VITE_HMR_PROTOCOL=wss
     depends_on:
@@ -445,13 +398,9 @@ services:
     container_name: nexus_nginx
     restart: unless-stopped
     environment:
-      # Public HTTPS port, used by the HTTP->HTTPS redirect so the Location
-      # header points at the port the browser can actually reach.
       GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
     ports:
       - "${GATEWAY_HTTPS_PORT:-8443}:443"
-    # worker_connections is 2048 and every proxied request holds two sockets, so
-    # the soft limit must be well above it or nginx warns at startup.
     ulimits:
       nofile:
         soft: 8192
@@ -471,9 +420,6 @@ services:
         condition: service_started
       mailpit:
         condition: service_started
-      # nginx proxies /grafana/, so the name must resolve at startup. Without
-      # this the first requests race the DNS entry and log
-      # "grafana could not be resolved (3: Host not found)".
       grafana:
         condition: service_started
     networks:
@@ -491,8 +437,6 @@ services:
     image: prom/prometheus:v3.1.0
     container_name: prometheus
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./observability/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
@@ -501,8 +445,6 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
-    # No depends_on nginx: Prometheus scrapes its own metrics, node-exporter,
-    # and the auth health endpoint through blackbox-exporter.
     networks:
       - nexus-net
 
@@ -568,8 +510,6 @@ services:
     volumes:
       - ./observability/loki.yml:/etc/loki/loki.yml:ro
       - loki_data:/loki
-    # Loki receives pushes from alloy, not from the gateway, so it does not need
-    # to wait for nginx (and that edge closed a cycle once nginx waited on grafana).
     networks:
       - nexus-net
 
@@ -603,8 +543,6 @@ services:
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
-    ports:
-      - "127.0.0.1:3030:3000"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro

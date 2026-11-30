@@ -21,7 +21,7 @@ export function MyWelcome({ user }: WelcomeProps) {
                         </span>
                     </div>
                     <h1 className="font-headline-xl text-headline-xl text-text-main tracking-tight mt-1">
-                        {t('dashboard.welcome', 'Welcome back,')} {user.username.slice(0,9)}{user.username.length > 9 ? '...' : ''}
+                        {t('dashboard.welcome', 'Welcome back,')} {(user.username ?? '').slice(0, 9)}{(user.username ?? '').length > 9 ? '...' : ''}
                     </h1>
                     <p className="font-body-md text-body-md text-text-muted mt-0.5">
                         {t('dashboard.studySubtitle', 'Track your study sessions, tasks, and daily progress.')}

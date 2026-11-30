@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as Reac
 import { useTranslation } from 'react-i18next';
 import { ApiError, chatApi, type FriendRequests } from './api/chatApi.ts';
 import type { Attachment, Collective, Contact, Message, Presence, Room, User } from './api/types.ts';
-import { GatewayClient, type GatewayStatus } from './realtime/gatewayClient.ts';
+import { GatewayClient } from './realtime/gatewayClient.ts';
 import {
     ACCEPT_FILES,
     ALLOWED_EXTENSIONS,
     Avatar,
-    CONN_BADGE,
     ChatModals,
     ChatSidebar,
     FileItem,
@@ -102,7 +101,6 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
     const [profile, setProfile] = useState<ProfileTarget | null>(null);
 
     const [status, setStatus] = useState<PresenceChoice>('online');
-    const [connStatus, setConnStatus] = useState<GatewayStatus>('connecting');
     const [error, setError] = useState('');
     const [syncCount, setSyncCount] = useState(0);
     const [roomSync, setRoomSync] = useState(0);
@@ -293,7 +291,6 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
         let wasReady = false;
         const off = [
             gw.onStatus(s => {
-                setConnStatus(s);
                 if (s === 'unauthorized') onSignOut();
                 if (s === 'ready') { if (wasReady) { lastRoomKeyRef.current = ''; resync(); } wasReady = true; }
             }),
@@ -351,7 +348,6 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
     const isRosterOverlay = layout !== 'wide';
     const canShowRoster = Boolean(collective && room?.type !== 'DM');
     const hasOverlayOpen = (isNarrow && sidebarOpen) || (isRosterOverlay && canShowRoster && rosterOpen);
-    const live = CONN_BADGE[connStatus] ?? CONN_BADGE.closed;
     const visibleMessages = messages
         .filter(m => !blockedIds.has(m.senderId))
         .filter(m => !search || m.message.toLowerCase().includes(search.toLowerCase()));
@@ -572,9 +568,6 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
                                     ) : (
                                         <h1 className="truncate text-sm font-bold text-text">{room ? room.name : t('chat.stage.selectRoom')}</h1>
                                     )}
-                                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${live.cls}`}>
-                                        <i className={`size-1.5 rounded-full bg-current ${live.dot ? 'animate-pulse-dot' : ''}`} />{t(live.key)}
-                                    </span>
                                 </div>
                                 {room?.topic && <p className="truncate text-xs text-muted">{room.topic}</p>}
                             </div>

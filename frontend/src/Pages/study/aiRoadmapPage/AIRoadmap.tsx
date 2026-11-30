@@ -92,15 +92,19 @@ function getLegacyCustomRoadmaps(userTagId: string): StudyRoadmap[] {
 
 function removeLegacyCustomRoadmap(userTagId: string, roadmapId: string) {
   const key = legacyCustomRoadmapsKey(userTagId);
-  const ids: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]');
-  if (Array.isArray(ids)) {
-    window.localStorage.setItem(
-      key,
-      JSON.stringify(ids.filter((id) => id !== roadmapId)),
-    );
+  try {
+    const ids: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]');
+    if (Array.isArray(ids)) {
+      window.localStorage.setItem(
+        key,
+        JSON.stringify(ids.filter((id) => id !== roadmapId)),
+      );
+    }
+    window.localStorage.removeItem(roadmapDraftKey(userTagId, roadmapId));
+    window.localStorage.removeItem(roadmapPositionKey(userTagId, roadmapId));
+  } catch {
+    // Ignore corrupted or inaccessible localStorage
   }
-  window.localStorage.removeItem(roadmapDraftKey(userTagId, roadmapId));
-  window.localStorage.removeItem(roadmapPositionKey(userTagId, roadmapId));
 }
 
 function isStudyRoadmap(value: unknown): value is StudyRoadmap {
@@ -1078,8 +1082,12 @@ export function MyAiRoadmap() {
         await deleteRoadmap(selectedRoadmap.id);
       }
       if (user?.userTagId) {
-        window.localStorage.removeItem(roadmapDraftKey(user.userTagId, selectedRoadmap.id));
-        window.localStorage.removeItem(roadmapPositionKey(user.userTagId, selectedRoadmap.id));
+        try {
+          window.localStorage.removeItem(roadmapDraftKey(user.userTagId, selectedRoadmap.id));
+          window.localStorage.removeItem(roadmapPositionKey(user.userTagId, selectedRoadmap.id));
+        } catch {
+          // Ignore inaccessible localStorage
+        }
       }
       const remaining = savedRoadmaps.filter((roadmap) => roadmap.id !== selectedRoadmap.id);
       setSavedRoadmaps(remaining);

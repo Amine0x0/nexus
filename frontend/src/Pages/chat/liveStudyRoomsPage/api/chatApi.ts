@@ -13,13 +13,7 @@ import type {
 
 export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
-const TAG_KEY = 'chatsystem.user-tag-id';
 const NUMERIC_ID_RE = /^[1-9]\d{0,18}$/;
-
-export const setUserTag = (tag: string | null) => {
-    if (tag === null) localStorage.removeItem(TAG_KEY);
-    else localStorage.setItem(TAG_KEY, tag);
-};
 
 export class ApiError extends Error {
     status: number;
