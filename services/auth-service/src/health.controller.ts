@@ -2,17 +2,12 @@ import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PrismaService } from './prisma/prisma.service.js';
 import { RedisService } from './redis/redis.service.js';
-import { SeedClient } from './seeding/seed-client.service.js';
-import { SeedEventsService } from './seeding/seed-events.service.js';
-
 
 @Controller('health')
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly seedClient: SeedClient,
-    private readonly seedEvents: SeedEventsService,
   ) {}
 
   @Get()
@@ -28,9 +23,6 @@ export class HealthController {
   @Get('ready')
   async ready(@Res({ passthrough: true }) res: Response) {
     const db = await this.prisma.ping();
-    // Redis is a cache only, so an outage there is reported but never fails
-    // readiness: every read falls through to the database and the service still
-    // answers correctly, just slower.
     const cache = this.redis.available ? 'up' : 'down';
 
     res.status(db ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
@@ -44,27 +36,16 @@ export class HealthController {
     };
   }
 
-
   @Get('components')
   async components() {
-    const [db, seeder, pending] = await Promise.all([
-      this.prisma.ping(),
-      this.seedClient.ping(),
-      this.seedEvents.pendingCount(),
-    ]);
-
+    const db = await this.prisma.ping();
     const database = db ? 'up' : 'down';
+    const cache = this.redis.available ? 'up' : 'down';
 
     return {
-      status: database === 'up' && seeder !== 'down' ? 'ok' : 'degraded',
+      status: db ? 'ok' : 'degraded',
       service: 'auth',
-      components: {
-        auth: 'up',
-        database,
-        cache: this.redis.available ? 'up' : 'down',
-        seeder,
-      },
-      seed: { pending },
+      components: { auth: 'up', database, cache },
       time: new Date().toISOString(),
     };
   }
