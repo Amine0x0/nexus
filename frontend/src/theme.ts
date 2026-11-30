@@ -7,8 +7,12 @@ export function normalizeTheme(theme: unknown): AppTheme {
 }
 
 export function getStoredTheme(): AppTheme | null {
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return storedTheme === null ? null : normalizeTheme(storedTheme);
+  try {
+    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return storedTheme === null ? null : normalizeTheme(storedTheme);
+  } catch {
+    return null;
+  }
 }
 
 export function applyTheme(theme: unknown, persist = true): AppTheme {
@@ -17,7 +21,9 @@ export function applyTheme(theme: unknown, persist = true): AppTheme {
   document.documentElement.style.colorScheme = normalizedTheme;
 
   if (persist) {
-    window.localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
+    } catch {}
     window.dispatchEvent(new CustomEvent('nexus:theme-changed', { detail: { theme: normalizedTheme } }));
   }
 

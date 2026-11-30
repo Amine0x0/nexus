@@ -45,9 +45,7 @@ export function DashboardLayout() {
       .then(({ settings }) => {
         if (active && settings?.theme) applyTheme(settings.theme);
       })
-      .catch((error: unknown) => {
-        console.error('Failed to load theme settings:', error);
-      });
+      .catch(() => {});
 
     return () => {
       active = false;

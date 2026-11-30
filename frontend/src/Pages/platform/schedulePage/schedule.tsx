@@ -10,21 +10,7 @@ import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
 import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, DashboardAPI, type ScheduleItem, type ScheduleImportResult } from "../../../api/platform/api";
-import { isOutageError } from "../../../api/platform/outage";
 import { applyDynamicStatus, formatDuration } from "./schedule/scheduleUtils";
-
-/**
- * Logs a handled failure, except an outage.
- * [hassan]
- * An outage is announced app-wide by `apiFetch` (the waiting screen replaces the
- * router) and the browser already logs the 424 in its own network log, so
- * `console.error` here would only add a second, non-actionable line for a
- * condition this page is handling correctly. Every other failure is a real bug
- * and is still logged.
- */
-const logFailure = (label: string, err: unknown) => {
-  if (!isOutageError(err)) console.error(label, err);
-};
 
 export function MySchedule() {
   const { t, i18n } = useTranslation();
@@ -57,7 +43,6 @@ export function MySchedule() {
         setItems(data.map((item) => applyDynamicStatus(item)));
       }
     } catch (err) {
-      logFailure("Failed to load schedule items", err);
       if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : t("schedule.toasts.loadError"));
     }
   };
@@ -108,33 +93,22 @@ export function MySchedule() {
       return;
     }
 
-    try {
-      const created = await ScheduleAPI.create(newItem, userTagId);
-      const withDynamic = applyDynamicStatus(created);
-      setItems((prev) => [withDynamic, ...prev]);
-      showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
-      notifyScheduleChange();
-    } catch (err) {
-      logFailure("Schedule request failed", err);
-      // If the error carries conflict info (409), re-throw so the modal can show it
-      throw err;
-    }
+    const created = await ScheduleAPI.create(newItem, userTagId);
+    const withDynamic = applyDynamicStatus(created);
+    setItems((prev) => [withDynamic, ...prev]);
+    showToast(t("schedule.toasts.addedEvent", { title: withDynamic.title }));
+    notifyScheduleChange();
   };
 
   const handleUpdateItem = async (id: string | number, updated: Partial<ScheduleItem>) => {
     if (!userTagId) return;
-    try {
-      const res = await ScheduleAPI.update(id, updated, userTagId);
-      const withDynamic = applyDynamicStatus(res);
-      setItems((prev) =>
-        prev.map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
-      );
-      showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
-      notifyScheduleChange();
-    } catch (err) {
-      logFailure("Failed to update item", err);
-      throw err;
-    }
+    const res = await ScheduleAPI.update(id, updated, userTagId);
+    const withDynamic = applyDynamicStatus(res);
+    setItems((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, ...withDynamic } : i))
+    );
+    showToast(t("schedule.toasts.updatedEvent", { title: withDynamic.title || updated.title }));
+    notifyScheduleChange();
   };
 
   const handleToggleStatus = async (item: ScheduleItem) => {
@@ -161,8 +135,7 @@ export function MySchedule() {
       setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
       notifyScheduleChange();
-    } catch (err) {
-      logFailure("Schedule request failed", err);
+    } catch {
       showToast(t("schedule.toasts.failedUpdateStatus"));
     }
   };
@@ -176,8 +149,7 @@ export function MySchedule() {
         setItems((prev) => prev.filter((i) => i.id !== id));
         showToast(t("schedule.toasts.eventRemoved"));
         notifyScheduleChange();
-      } catch (err) {
-        logFailure("Schedule request failed", err);
+      } catch {
         showToast(t("schedule.toasts.failedRemove"));
       }
     }
@@ -190,8 +162,7 @@ export function MySchedule() {
     try {
       await ScheduleAPI.exportSchedules(format, userTagId);
       showToast(t("schedule.toasts.exported", "Export downloaded"));
-    } catch (err) {
-      logFailure("Schedule request failed", err);
+    } catch {
       showToast(t("schedule.toasts.exportFailed", "Export failed"));
     }
   };
@@ -212,7 +183,6 @@ export function MySchedule() {
       setImportReport(report);
       setPendingImport({ format, data });
     } catch (err) {
-      logFailure("Schedule request failed", err);
       setImportReport(null);
       setPendingImport(null);
       showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
@@ -235,7 +205,6 @@ export function MySchedule() {
       notifyScheduleChange();
       showToast(t("schedule.toasts.imported", { count: result.created ?? 0 }));
     } catch (err) {
-      logFailure("Schedule request failed", err);
       showToast(err instanceof Error ? err.message : t("schedule.toasts.importFailed", "Import failed"));
     } finally {
       setImportBusy(false);
@@ -255,8 +224,7 @@ export function MySchedule() {
       setItems((prev) => prev.filter((item) => !ids.includes(item.id)));
       showToast(t("schedule.toasts.bulkDeleted", { count: result.deleted }));
       notifyScheduleChange();
-    } catch (err) {
-      logFailure("Schedule request failed", err);
+    } catch {
       showToast(t("schedule.toasts.failedRemove"));
     }
   };

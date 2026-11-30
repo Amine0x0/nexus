@@ -43,9 +43,11 @@ applyDocumentDirection(i18n.language || 'en');
 // Update document direction and localStorage on language changes
 i18n.on('languageChanged', (lng: string) => {
   applyDocumentDirection(lng);
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem('nexus_language', lng);
-  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexus_language', lng);
+    }
+  } catch {}
 });
 
 export default i18n;

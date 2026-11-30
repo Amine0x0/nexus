@@ -2,7 +2,14 @@ import type { Presence } from '../api/types';
 
 export const GATEWAY_URL: string = import.meta.env.VITE_GATEWAY_URL ?? '/gateway';
 
-export const socketUrl = (url: string) => new URL(url, location.href.replace(/^http/, 'ws')).href;
+export const socketUrl = (url: string) => {
+    const base = location.href.replace(/^http/, 'ws');
+    try {
+        return new URL(url, base).href;
+    } catch {
+        return new URL('/gateway', base).href;
+    }
+};
 
 export type GatewayEvent = { op: number; t?: string; d?: any };
 export type GatewayStatus = 'connecting' | 'ready' | 'reconnecting' | 'closed' | 'unauthorized';

@@ -123,11 +123,10 @@ export function MySettings() {
           }));
           applyTheme(theme);
           if (data.settings.language && data.settings.language !== i18n.language) {
-            void i18n.changeLanguage(data.settings.language);
+            void i18n.changeLanguage(data.settings.language).catch(() => {});
           }
         }
       } catch (err) {
-        console.error("Error loading settings:", err);
         if (isMounted) {
           setLoadError(
             err instanceof Error ? err.message : t("common.error")
@@ -192,7 +191,6 @@ export function MySettings() {
 
       showToast(t("common.saved"), "success");
     } catch (err) {
-      console.error("Error saving settings:", err);
       showToast(
         err instanceof Error ? `${t("common.error")}: ${err.message}` : t("common.error"),
         "error"

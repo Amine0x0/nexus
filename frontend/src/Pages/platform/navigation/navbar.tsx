@@ -321,9 +321,7 @@ function NotificationDropdown() {
             };
             rawDataRef.current = data;
             computeNotificationItems(data);
-        } catch (err) {
-            console.error('Failed to sync notifications:', err);
-        }
+        } catch {}
     };
 
     // Close on outside click
@@ -522,7 +520,7 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
             )}
         </div>
         <div className="hidden md:flex flex-col">
-            <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username.slice(0, 10)}{userProf.username.length > 10 ? '...' : ''}</span>
+            <span className="font-label-md text-label-md text-text-main leading-tight">{(userProf.username ?? '').slice(0, 10)}{(userProf.username ?? '').length > 10 ? '...' : ''}</span>
             <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>
@@ -554,14 +552,12 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
     }, []);
 
     const handleSelect = (code: string) => {
-        void i18n.changeLanguage(code);
+        void i18n.changeLanguage(code).catch(() => {});
         setIsOpen(false);
 
         // Persist directly to backend database (PostgreSQL settings)
         if (userTagId) {
-            void SettingsAPI.update({ language: code }, userTagId).catch((err) => {
-                console.warn('Failed to save language to backend settings:', err);
-            });
+            void SettingsAPI.update({ language: code }, userTagId).catch(() => {});
         }
     };
 
@@ -644,17 +640,17 @@ export function MyNavbar({
                 });
             })
             .catch(() => { });
-        SettingsAPI.get(activeTag).then(
-            (res) => {
+        SettingsAPI.get(activeTag)
+            .then((res) => {
                 if (!isMounted) return;
                 if (res.settings?.theme && !getStoredTheme()) {
                     applyTheme(res.settings.theme);
                 }
                 if (res.settings?.language) {
-                    void i18n.changeLanguage(res.settings.language);
+                    void i18n.changeLanguage(res.settings.language).catch(() => {});
                 }
-            }
-        )
+            })
+            .catch(() => {});
         return () => {
             isMounted = false;
         };
