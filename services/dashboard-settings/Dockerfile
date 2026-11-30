@@ -44,4 +44,4 @@ COPY --from=builder /usr/src/prisma/schema/${SCHEMA_NAME}/ /usr/src/prisma/schem
 
 EXPOSE 3005
 
-CMD ["npm", "run", "start:dev"]
+CMD ["npm", "run", "start"]

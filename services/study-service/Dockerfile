@@ -21,4 +21,4 @@ RUN DATABASE_URL="postgresql://build:build@localhost:5432/app?schema=${SCHEMA_NA
     npx --no-install prisma generate --schema /usr/src/prisma/schema/${SCHEMA_NAME}/schema.prisma
 
 EXPOSE 3000
-CMD ["npm", "run", "start:dev"]
+CMD ["npm", "run", "start"]

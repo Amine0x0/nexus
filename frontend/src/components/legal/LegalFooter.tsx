@@ -39,17 +39,19 @@ export default function LegalFooter({ variant = 'bar' }: LegalFooterProps) {
   }
 
   return (
-    <footer className="fixed bottom-0 inset-x-0 z-30 min-h-16 border-t bg-background/95 backdrop-blur-sm px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-center">
-      <nav
-        aria-label={t('legal.footerNav', 'Legal')}
-        className="flex flex-wrap items-center justify-center gap-x-space-md gap-y-space-xs font-label-sm text-label-sm text-text-muted"
-      >
-        {termsLink}
-        <span aria-hidden="true" className="text-outline">
-          ·
-        </span>
-        {privacyLink}
-      </nav>
-    </footer>
-  );
+      <footer className="fixed bottom-0 inset-x-0 z-30 border-t border-outline/20 bg-background/85 backdrop-blur-sm px-4 py-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] flex items-center justify-center">
+        <nav
+          aria-label={t('legal.footerNav', 'Legal')}
+          className="flex items-center justify-center gap-x-2.5 text-[11px] leading-4 text-text-muted/75"
+        >
+          <Link to="/terms" className="hover:text-text-muted hover:underline transition-colors">
+            {t('legal.termsTitle', 'Terms of Service')}
+          </Link>
+          
+          <Link to="/privacy" className="hover:text-text-muted hover:underline transition-colors">
+            {t('legal.privacyTitle', 'Privacy Policy')}
+          </Link>
+        </nav>
+      </footer>
+    );
 }

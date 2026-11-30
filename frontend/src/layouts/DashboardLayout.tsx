@@ -117,7 +117,7 @@ export function DashboardLayout() {
         />
       )}
       <main
-        className={`relative w-full bg-bg-main pb-16 ${isFixedCanvas
+        className={`relative w-full bg-bg-main pb-4 ${isFixedCanvas
             ? 'h-dvh overflow-hidden pt-topbar-height flex flex-col'
             : 'min-h-dvh px-4 sm:px-6 lg:px-gutter-desktop pt-topbar-height'
           }`}

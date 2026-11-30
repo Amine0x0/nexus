@@ -58,4 +58,4 @@ FROM builder AS dev
 ENV NODE_ENV=development
 
 EXPOSE 3333
-CMD ["npm", "run", "start:dev"]
+CMD ["npm", "run", "start"]
