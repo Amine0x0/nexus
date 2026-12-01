@@ -5,8 +5,6 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-// Generated Prisma 7 client (see prisma.service.ts for why not '@prisma/client').
-// `.js` extension required: this package is ESM ("type": "module", nodenext).
 import type { Role } from '../generated/prisma/client.js';
 import { ROLES_KEY } from './roles.js';
 

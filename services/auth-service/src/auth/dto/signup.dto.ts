@@ -16,11 +16,6 @@ export class SignUpDto {
   })
   username: string;
 
-  // @IsString()
-  // @IsNotEmpty({ message: 'Role title is required!' })
-  // @MaxLength(40)
-  // roleTitle: string;
-
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )

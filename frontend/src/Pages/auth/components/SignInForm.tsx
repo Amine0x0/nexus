@@ -53,7 +53,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           className="flex items-center justify-between font-label-md text-label-md text-text-main"
           htmlFor="campus-id"
         >
-          <span>{t('auth.signInForm.campusEmailLabel', 'Campus Email / Developer ID')}</span>
+          <span>{t('auth.signInForm.campusEmailLabel', 'Campus Email')}</span>
         </label>
         <div className="relative flex items-center">
           <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
@@ -63,7 +63,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
             {...register('email')}
             autoComplete="username"
             className="auth-input"
-            placeholder={t('auth.signInForm.campusEmailPlaceholder', 'name@nexus.com or UID')}
+            placeholder={t('auth.signInForm.campusEmailPlaceholder', 'name@nexus.com')}
             type="text"
           />
         </div>

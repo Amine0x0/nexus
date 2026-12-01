@@ -4,8 +4,6 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashToken } from '../../common/token.util.js';
 import type { AuthTokenPurpose } from '../../generated/prisma/client.js';
 
-// How long an emailed link stays valid. Short windows limit the damage if an
-// inbox is compromised; the user can always ask for a fresh link.
 export const TOKEN_TTL_MS = 30 * 60 * 1000;
 
 @Injectable()

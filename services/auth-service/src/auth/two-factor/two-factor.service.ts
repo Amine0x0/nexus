@@ -109,8 +109,6 @@ export class TwoFactorService {
       data: { isEnabled: true },
     });
 
-    // The profile payload carries twoFactorEnabled; drop this user's stale copy
-    // so the settings badge flips immediately.
     await this.redis.del(profileCacheKey(userId));
 
     return { message: '2FA has been successfully verified and enabled.' };
@@ -146,13 +144,10 @@ export class TwoFactorService {
       throw new BadRequestException('2FA is not enabled for this account.');
     }
 
-    // Verifies the code (TOTP or backup) and applies the same lockout policy as
-    // login. Runs before any mutation so a bad code changes nothing.
     await this.checkCode(userId, code, 'login');
 
     await this.prisma.$transaction([
       this.prisma.twoFactor.delete({ where: { userId } }),
-      // Any half-finished sign-in challenge is meaningless once 2FA is off.
       this.prisma.twoFactorChallenge.deleteMany({ where: { userId } }),
     ]);
 
@@ -218,8 +213,6 @@ export class TwoFactorService {
       }
     }
 
-    // Anything that is not exactly 6 digits is handled by the backup-code
-    // branch above, so `code` is guaranteed to be 6 digits here.
     const totpResult = await verify({ token: code, secret: record.secret });
 
     if (!totpResult || !totpResult.valid) {
@@ -250,7 +243,6 @@ export class TwoFactorService {
 
   private generatePlaintextBackupCodes(count = 10): string[] {
     return Array.from({ length: count }, () => {
-      // 10 bytes -> 80 bits of entropy per code (was 40 bits).
       const hex = randomBytes(10).toString('hex');
       return `${hex.slice(0, 5)}-${hex.slice(5, 10)}-${hex.slice(10, 15)}-${hex.slice(15, 20)}`;
     });

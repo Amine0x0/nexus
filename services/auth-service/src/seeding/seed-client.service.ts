@@ -11,8 +11,6 @@ export type SeedResult =
   | { ok: true; created: number; updated: number }
   | { ok: false; retryable: boolean; error: string };
 
-// Subset of the documented response bodies we care about. The seeder returns
-// `{ status, code, message, ... }` on successes and errors alike.
 type SeedResponseBody = {
   code?: string;
   message?: string;
@@ -33,8 +31,6 @@ const parseBody = (text: string): SeedResponseBody | undefined => {
   }
 };
 
-// The seeder's `GET /dashboard` cross-service snapshot. Only the keys we merge
-// into an export are typed; the rest is passed through untouched.
 export type WorkspaceSnapshot = {
   profile?: Record<string, unknown>;
   schedules?: unknown[];
@@ -61,8 +57,6 @@ export class SeedClient {
       .split(',')
       .map((schema) => schema.trim())
       .filter(Boolean);
-    // Commas stay literal, like the README examples (`?schemas=study,chat`);
-    // each name is still escaped in case one ever needs it.
     const selector =
       schemas.length > 0
         ? `?schemas=${schemas.map((schema) => encodeURIComponent(schema)).join(',')}`
@@ -114,13 +108,7 @@ export class SeedClient {
     }
   }
 
-  /**
-   * Ask the seeder to remove every workspace row this user owns (chat, study,
-   * schedule, settings). auth-service deletes its own `auth.*` rows afterwards,
-   * so a failed call leaves the account untouched instead of half-deleted.
-   *
-   * Uses the ADMIN key: the read/seed key must not be able to delete accounts.
-   */
+
   async deleteWorkspace(
     userTagId: string,
   ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -201,7 +189,6 @@ export class SeedClient {
         updated: body?.tables?.updated ?? 0,
       };
     } catch (err) {
-      // Timeout or connection refused: transient, safe to retry.
       return { ok: false, retryable: true, error: (err as Error).message };
     }
   }
