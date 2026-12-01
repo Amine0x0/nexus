@@ -10,3 +10,5 @@ node_modules
 prisma/studio
 backups/
 todo
+docs-guides/
+truth/
