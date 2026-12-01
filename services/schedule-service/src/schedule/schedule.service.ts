@@ -190,91 +190,14 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    let user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { userTagId: cleanTag },
     });
-
-    if (!user) {
-      try {
-        const synced = await this.findUserByTag(cleanTag);
-        user = await this.prisma.user.findUnique({ where: { id: synced.id } });
-      } catch {
-        // user not found in UserSeeder
-      }
-    }
 
     if (!user) {
       throw new NotFoundException('User not found');
     }
     return user;
-  }
-
-  async findUserByTag(userTagId: string) {
-    if (!userTagId || !userTagId.trim()) {
-      throw new BadRequestException('userTagId is required');
-    }
-    const cleanTag = userTagId.trim();
-
-    // 1. Check in schedule.users strictly by userTagId
-    let user = await this.prisma.user.findUnique({
-      where: { userTagId: cleanTag },
-    });
-
-    if (user) {
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email || `${user.username}@nexuscampus.io`,
-        avatarUrl: user.avatarUrl,
-        role: 'USER',
-      };
-    }
-
-    // 2. Try fetching from UserSeeder if available and sync to schedule.users
-    const seederUrl = process.env.USER_SEEDER_URL || 'http://user-seeder:6969';
-    const candidateUrls = [seederUrl, 'http://localhost:6969', 'http://127.0.0.1:6969'];
-    for (const base of candidateUrls) {
-      try {
-        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`, {
-          signal: AbortSignal.timeout(1500),
-        });
-        if (res.ok) {
-          const body = (await res.json()) as any;
-          if (body?.data) {
-            const firstTable = Object.values(body.data)[0] as any;
-            if (firstTable) {
-              const userTagID = firstTable.userTagId || firstTable.user_tag_id || cleanTag;
-              const username = firstTable.username || cleanTag;
-              const email = firstTable.email || null;
-              const avatarUrl = firstTable.avatarUrl || firstTable.avatar_url || null;
-
-              user = await this.prisma.user.upsert({
-                where: { userTagId: userTagID },
-                update: { username, email, avatarUrl },
-                create: {
-                  userTagId: userTagID,
-                  username,
-                  email,
-                  avatarUrl,
-                },
-              });
-
-              return {
-                id: user.id,
-                username: user.username,
-                email: user.email || `${user.username}@nexuscampus.io`,
-                avatarUrl: user.avatarUrl,
-                role: 'USER',
-              };
-            }
-          }
-        }
-      } catch {
-        // Continue checking other candidates
-      }
-    }
-
-    throw new NotFoundException(`User with userTagId "${cleanTag}" was not found in database`);
   }
 
   private async assertNoTimeConflict(
