@@ -7,13 +7,9 @@ import {
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthTokenService } from './auth-token.service.js';
 
-// An unverified signup older than this is considered abandoned and removed.
-// Without this, someone could "squat" an address (including a victim's) forever
-// with a row nobody ever verified.
 const ABANDONED_AFTER_MS = 48 * 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000; // hourly
 
-// delete unverified accounts after a period of time and drop expired tokens
 @Injectable()
 export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AuthCleanupService.name);
@@ -26,13 +22,11 @@ export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    // Allow disabling in tests / one-off runs.
     if(process.env.AUTH_CLEANUP_DISABLED! === '1')
         return ;
 
     this.timer = setInterval(() => void this.tick(), SWEEP_INTERVAL_MS);
     this.timer.unref?.();
-    // Run once shortly after boot so a freshly started stack cleans up too.
     const first = setTimeout(() => void this.tick(), 15_000);
     first.unref?.();
   }
@@ -81,13 +75,10 @@ export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
 
   private async deleteAbandoned() {
     const cutoff = new Date(Date.now() - ABANDONED_AFTER_MS);
-    // Only rows that never verified AND never signed in are safe to drop; a
-    // verified row has emailVerifiedAt set and is excluded by the filter.
     const { count } = await this.prisma.user.deleteMany({
       where: {
         emailVerifiedAt: null,
         createdAt: { lt: cutoff },
-        // Never touch the bootstrap admin, even if it somehow stayed unverified.
         role: { not: 'ADMIN' },
       },
     });
