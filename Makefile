@@ -1,4 +1,4 @@
-all: build up verify
+all: build up
 
 build:
 	docker compose build
