@@ -119,7 +119,7 @@
       "focus": "Mode Concentration",
       "tasksRemaining": "tâches restantes",
       "docSingular": "Note / Document",
-      "docPlural": "Notes & Documents",
+      "docPlural": "Notes et documents",
       "inKnowledgeBase": "dans la base de connaissances",
       "recentNote": "Note récente",
       "document": "Document",
@@ -178,7 +178,14 @@
       "changePhoto": "Changer la photo",
       "fileTypes": "JPG, PNG ou WebP. Format carré, 5 Mo max.",
       "usernamePlaceholder": "Nom d'utilisateur",
-      "roleTitlePlaceholder": "Titre du rôle"
+      "roleTitlePlaceholder": "Titre du rôle",
+      "upload": "Téléverser une image",
+      "remove": "Supprimer la photo",
+      "errInvalidImage": "Veuillez sélectionner un fichier image valide (PNG, JPG ou WebP).",
+      "errImageTooLarge": "La taille de l'image doit être inférieure à 5 Mo.",
+      "errUsernameEmpty": "Le nom d'utilisateur ne peut pas être vide",
+      "errUsernameTooLong": "Le nom d'utilisateur ne peut pas dépasser 20 caractères",
+      "errRoleTooLong": "Le titre du rôle ne peut pas dépasser 10 caractères"
     },
     "email": {
       "title": "Adresse e-mail",
@@ -248,8 +255,12 @@
       "twoFactorDescEnabled": "L'authentification à deux facteurs est active sur votre compte.",
       "twoFactorDescDisabled": "Requiert un code TOTP d'une application d'authentification à la connexion.",
       "enableBtn": "Activer 2FA",
-      "disableBtn": "Désactiver 2FA"
-    }
+      "disableBtn": "Désactiver 2FA",
+      "twoFactorEnabledToast": "Authentification à deux facteurs activée !",
+      "twoFactorDisabledToast": "Authentification à deux facteurs désactivée."
+    },
+    "loadErrorBackend": "Les modifications ne seront pas enregistrées tant que le serveur est inaccessible.",
+    "loading": "Chargement des paramètres..."
   },
   "schedule": {
     "title": "Planning & Emploi du temps",
@@ -309,7 +320,8 @@
       "conflictTitle": "Créneau horaire déjà occupé",
       "conflictWith": "En conflit avec",
       "nextAvailable": "Prochain disponible :",
-      "useThisTime": "Utiliser cette heure"
+      "useThisTime": "Utiliser cette heure",
+      "errorCreate": "Impossible d'enregistrer cette tâche."
     },
     "editEventModal": {
       "title": "Modifier la tâche",
@@ -562,6 +574,13 @@
       "email": "Adresse e-mail invalide",
       "password": "Le mot de passe doit contenir au moins 8 caractères",
       "username": "Le nom d’utilisateur doit contenir au moins 3 caractères"
+    },
+    "sessionExpiry": {
+      "title": "Votre session est sur le point d'expirer",
+      "body": "Pour votre sécurité, vous serez déconnecté automatiquement. Restez connecté pour continuer à travailler.",
+      "seconds": "s",
+      "refreshing": "Actualisation…",
+      "staySignedIn": "Rester connecté"
     }
   },
   "roadmap": {
@@ -576,7 +595,34 @@
     "generateBtn": "Générer le parcours",
     "generatingBtn": "Génération en cours…",
     "emptyPrompt": "Créez un parcours ou choisissez-en un enregistré.",
-    "deleteRoadmap": "Supprimer le parcours"
+    "deleteRoadmap": "Supprimer le parcours",
+    "addStep": "Ajouter une étape",
+    "deleteStep": "Supprimer l'étape",
+    "doneEditing": "Terminer la modification",
+    "editNode": "Modifier le nœud",
+    "done": "Terminé",
+    "enterToFinish": "Entrée pour terminer · Maj+Entrée pour une nouvelle ligne",
+    "nodeTitle": "Titre",
+    "overview": "Aperçu",
+    "objective": "Objectif",
+    "duration": "Durée",
+    "tasks": "Tâches (une par ligne)",
+    "insertStep": "Insérer une étape du parcours",
+    "addFirstStep": "Ajouter la première étape",
+    "workspaceNavigation": "Panneaux de l'espace Parcours",
+    "canvasPanel": "Carte",
+    "generatorPanel": "Générer",
+    "name": "Nom du parcours",
+    "saveName": "Enregistrer le nom du parcours",
+    "editName": "Modifier le nom du parcours",
+    "saveFailed": "Échec de l'enregistrement",
+    "saving": "Enregistrement…",
+    "unsavedChanges": "Modifications non enregistrées",
+    "savedToDatabase": "Enregistré",
+    "saveChanges": "Enregistrer les modifications",
+    "save": "Enregistrer",
+    "dailyGenerationsLeft": "{{remaining}} sur {{limit}} générations restantes aujourd'hui",
+    "dailyUsageResetTooltip": "Réinitialisation le {{resetsAt}}"
   },
   "notes": {
     "explorer": "Explorateur",
@@ -602,7 +648,25 @@
       "close": "Fermer le Copilot",
       "thinkingStatus": "Nexus réfléchit",
       "noResponse": "Aucune réponse reçue.",
-      "chatAria": "Discussion Copilot"
+      "chatAria": "Discussion Copilot",
+      "dailyChatLimit": "Vous avez atteint la limite quotidienne de messages de discussion.",
+      "dailyMessagesLeft": "{{count}}/{{limit}} messages restants aujourd'hui",
+      "dailyMessagesLeft_one": "{{count}}/{{limit}} message restant aujourd'hui",
+      "dailyMessagesLeft_other": "{{count}}/{{limit}} messages restants aujourd'hui",
+      "dailyUsageTooltip": "{{used}}/{{limit}} messages utilisés. Réinitialisation le {{resetsAt}}.",
+      "newConversation": "Nouvelle conversation",
+      "newChat": "Nouvelle discussion",
+      "loadingConversations": "Chargement des conversations…",
+      "selectConversation": "Sélectionner une conversation",
+      "conversationHistory": "Historique des conversations",
+      "noConversations": "Aucune conversation enregistrée pour le moment.",
+      "errLoadConversations": "Échec du chargement des conversations",
+      "errConnect": "Échec de la connexion au service Copilot",
+      "errCreateConversation": "Échec de la création de la conversation",
+      "errOpenConversation": "Échec de l'ouverture de la conversation",
+      "yourProfile": "Votre profil",
+      "userProfileAlt": "Profil de {{name}}",
+      "removeNoteContext": "Retirer {{name}} du contexte"
     },
     "testUser": "Utilisateur test de notes",
     "testUserDesc": "Entrez un tag utilisateur synchronisé dans la base de données.",
@@ -623,7 +687,11 @@
     },
     "editor": {
       "placeholder": "Commencez à écrire en Markdown..."
-    }
+    },
+    "workspaceNavigation": "Panneaux de l'espace Notes",
+    "notesPanel": "Notes",
+    "editorPanel": "Éditeur",
+    "copilotPanel": "Copilote IA"
   },
   "legal": {
     "backToSignIn": "Retour à la connexion",
@@ -631,7 +699,91 @@
     "privacyTitle": "Politique de confidentialité",
     "termsTitle": "Conditions d'utilisation",
     "footerNav": "Mentions légales",
-    "backToDashboard": "Retour au tableau de bord"
+    "backToDashboard": "Retour au tableau de bord",
+    "projectNote": "NexusCampus est un projet étudiant réalisé dans le cadre du cursus 42 transcendence. Les questions relatives à ce document peuvent être adressées aux mainteneurs du projet via le dépôt.",
+    "privacy": {
+      "intro": "Cette politique explique ce que NexusCampus collecte, pourquoi ces données sont collectées et comment elles sont protégées. NexusCampus est un espace d'étude : les comptes, notes, emplois du temps, paramètres et messages de discussion sont stockés afin que le service fonctionne sur tous vos appareils.",
+      "sections": {
+        "dataCollect": {
+          "heading": "Données collectées",
+          "account": "Données de compte : nom d'utilisateur, adresse e-mail, mot de passe haché, rôle, avatar et identifiant utilisateur.",
+          "signIn": "Données de connexion : identifiants de fournisseur OAuth lorsque vous choisissez GitHub, Google ou 42, ainsi que les métadonnées de session telles que l'adresse IP et l'agent utilisateur du navigateur.",
+          "twoFactor": "Données d'authentification à deux facteurs : secret TOTP chiffré, empreintes de codes de secours et compteurs d'échecs de vérification.",
+          "workspace": "Contenu de l'espace de travail : notes, événements d'emploi du temps, paramètres, messages de discussion, réactions, fichiers téléversés et relations d'amitié.",
+          "technical": "Données techniques : journaux serveur contenant les chemins de requête, horodatages et détails d'erreur."
+        },
+        "whyUse": {
+          "heading": "Pourquoi nous les utilisons",
+          "body": "Nous utilisons ces données pour vous authentifier, maintenir votre espace de travail disponible, assurer la messagerie et la présence en temps réel, protéger les comptes contre les abus, diagnostiquer les pannes et répondre aux exigences du projet scolaire. Nous ne vendons pas de données personnelles et ne les utilisons pas à des fins publicitaires."
+        },
+        "cookies": {
+          "heading": "Cookies et stockage local",
+          "body": "NexusCampus définit un cookie de session HttpOnly après la connexion et, lors de la vérification à deux facteurs, un cookie de défi de courte durée. Le navigateur peut également conserver les préférences d'interface et l'identité de discussion active dans le stockage local. Ces valeurs sont nécessaires au fonctionnement du service ; aucun cookie publicitaire ou de suivi intersite n'est utilisé."
+        },
+        "sharing": {
+          "heading": "Partage",
+          "body": "Les données restent au sein du déploiement NexusCampus, sauf lorsqu'un fournisseur OAuth est utilisé pour vous connecter ou lorsqu'un administrateur du déploiement exploite l'infrastructure qui les traite. Nous ne partageons aucune donnée personnelle avec des tiers pour leur propre marketing."
+        },
+        "retention": {
+          "heading": "Conservation",
+          "body": "Les données de compte et d'espace de travail sont conservées tant que le compte existe. Les sessions expirent après la durée configurée et sont supprimées lors de la déconnexion. Les fichiers téléversés dans le chat restent accessibles aux membres du salon jusqu'à la suppression du message ou du fichier. Les journaux serveur ne sont conservés que le temps nécessaire au débogage et à l'analyse de sécurité."
+        },
+        "security": {
+          "heading": "Sécurité",
+          "body": "Les mots de passe sont hachés avec scrypt, les jetons de session sont stockés uniquement sous forme de condensats, les cookies de session sont HttpOnly et Secure en production, et les secrets TOTP sont chiffrés au repos. L'accès aux API des services est appliqué au niveau de la passerelle. Aucun système n'étant infaillible, veuillez utiliser un mot de passe unique et activer l'authentification à deux facteurs."
+        },
+        "choices": {
+          "heading": "Vos choix",
+          "beforeLink": "Vous pouvez consulter et mettre à jour votre profil et vos préférences dans Paramètres, retirer des amis et supprimer les messages ou fichiers qui vous appartiennent. Vous pouvez également télécharger une copie des données de votre compte ou supprimer votre compte vous-même depuis la page",
+          "linkLabel": "Confidentialité et données",
+          "afterLink": ". La suppression du compte est confirmée par un lien envoyé par e-mail et supprime votre compte ainsi que vos données personnelles ; certains enregistrements peuvent être conservés lorsque la sécurité ou le traitement de signalements d'abus l'exige."
+        },
+        "changes": {
+          "heading": "Modifications",
+          "body": "Si cette politique évolue de manière significative, la version mise à jour sera publiée sur cette page avec une nouvelle date. La poursuite de l'utilisation de NexusCampus après une mise à jour vaut acceptation de la politique révisée."
+        }
+      }
+    },
+    "terms": {
+      "intro": "Ces conditions régissent votre utilisation de NexusCampus. En créant un compte ou en vous connectant, vous les acceptez. Si vous ne les acceptez pas, n'utilisez pas le service.",
+      "sections": {
+        "service": {
+          "heading": "Le service",
+          "body": "NexusCampus est un espace d'étude éducatif combinant notes, emplois du temps, salles d'étude, messagerie et paramètres de compte. Il est exploité comme un projet étudiant, fourni gratuitement, et peut évoluer ou être indisponible pendant son développement."
+        },
+        "accounts": {
+          "heading": "Comptes",
+          "body": "Vous devez fournir des informations exactes, garder vos identifiants confidentiels et utiliser uniquement votre propre compte. Vous êtes responsable de l'activité effectuée via votre session. Prévenez rapidement les mainteneurs si vous pensez que votre compte a été compromis. Les comptes peuvent être suspendus s'ils sont utilisés pour attaquer le service, harceler d'autres personnes ou enfreindre ces conditions."
+        },
+        "acceptableUse": {
+          "heading": "Utilisation acceptable",
+          "malware": "Ne téléversez pas de logiciels malveillants, ne tentez pas d'obtenir un accès non autorisé et ne sondez pas le service sans autorisation.",
+          "impersonate": "N'usurpez pas l'identité d'une autre personne et ne falsifiez pas votre identité.",
+          "harass": "N'utilisez pas la messagerie ou le téléversement de fichiers pour harceler, menacer ou publier du contenu illicite.",
+          "scrape": "N'effectuez pas d'extraction automatisée, de surcharge ou d'automatisation dégradant le service pour les autres."
+        },
+        "content": {
+          "heading": "Votre contenu",
+          "body": "Vous conservez la propriété des notes, messages, fichiers et autres contenus que vous créez. Vous accordez au déploiement l'autorisation limitée nécessaire pour stocker, traiter et afficher ce contenu aux personnes avec lesquelles vous le partagez. Vous êtes responsable de détenir les droits nécessaires sur tout ce que vous soumettez."
+        },
+        "ai": {
+          "heading": "Fonctionnalités d'IA",
+          "body": "Les fonctionnalités assistées par l'IA peuvent être inexactes, incomplètes ou obsolètes. Les résultats constituent une aide à l'étude, et non un avis professionnel, et doivent être vérifiés avant de vous y fier. Ne soumettez pas de secrets, de données privées d'autrui ou de documents que vous n'êtes pas autorisé à partager."
+        },
+        "availability": {
+          "heading": "Disponibilité et résiliation",
+          "body": "Le service est fourni « en l'état » et « selon disponibilité », sans garantie de disponibilité continue ni de pérennité des données. Vous pouvez cesser de l'utiliser à tout moment et demander la suppression de votre compte. Nous pouvons restreindre ou mettre fin à l'accès en cas de violation de ces conditions ou lors de l'arrêt du projet."
+        },
+        "liability": {
+          "heading": "Responsabilité",
+          "body": "Dans les limites permises par la loi, les mainteneurs ne sont pas responsables des pertes indirectes ou consécutives, des pertes de données ou des dommages découlant de l'utilisation du service. Rien dans ces conditions n'exclut une responsabilité qui ne peut légalement être exclue."
+        },
+        "changes": {
+          "heading": "Modifications",
+          "body": "Ces conditions peuvent être mises à jour à mesure que le projet évolue. La version en vigueur est toujours publiée sur cette page. Les changements importants seront reflétés par la date ci-dessus."
+        }
+      }
+    }
   },
   "unassigned": {
     "pageNotFound": "404 - Page non trouvée",
@@ -963,5 +1115,29 @@
     "retrying": "En attente du service des comptes…",
     "checking": "Nouvelle vérification…",
     "retry": "Réessayer"
+  },
+  "help": {
+    "faq": {
+      "2fa": {
+        "q": "Comment activer l'authentification à deux facteurs (2FA) ?",
+        "a": "Allez dans Paramètres et activez l'authentification à deux facteurs. Vous aurez besoin d'une application d'authentification."
+      },
+      "csv": {
+        "q": "Comment importer ou exporter mon emploi du temps ?",
+        "a": "Sur la page Emploi du temps, utilisez le bouton d'importation pour téléverser un fichier CSV ou le bouton d'exportation pour télécharger vos tâches."
+      },
+      "ai": {
+        "q": "L'IA ne répond pas.",
+        "a": "L'IA dépend d'un fournisseur externe et peut être brièvement indisponible. Patientez un instant et réessayez."
+      },
+      "language": {
+        "q": "Comment changer la langue ou le thème ?",
+        "a": "Allez dans Paramètres. L'anglais, le français et l'arabe sont pris en charge."
+      },
+      "data": {
+        "q": "Comment exporter ou supprimer mes données ?",
+        "a": "Ouvrez Confidentialité et données pour exporter vos données ou supprimer votre compte. La suppression est définitive."
+      }
+    }
   }
 }

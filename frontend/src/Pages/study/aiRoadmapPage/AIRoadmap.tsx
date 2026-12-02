@@ -1338,7 +1338,7 @@ export function MyAiRoadmap() {
             {dailyUsage && (
               <p
                 className="mb-2 text-center text-[10px] text-text-muted"
-                title={`Resets ${new Date(dailyUsage.resetsAt).toLocaleString()}`}
+                title={t('roadmap.dailyUsageResetTooltip', 'Resets {{resetsAt}}', { resetsAt: new Date(dailyUsage.resetsAt).toLocaleString() })}
               >
                 {t('roadmap.dailyGenerationsLeft', '{{remaining}} of {{limit}} generations left today', {
                   remaining: dailyUsage.roadmapGenerations.remaining,
