@@ -178,7 +178,14 @@
       "changePhoto": "Change photo",
       "fileTypes": "JPG, PNG, or WebP. Square aspect ratio, max 5MB.",
       "usernamePlaceholder": "Username",
-      "roleTitlePlaceholder": "Role title"
+      "roleTitlePlaceholder": "Role title",
+      "upload": "Upload Image",
+      "remove": "Remove Photo",
+      "errInvalidImage": "Please select a valid image file (PNG, JPG, or WebP).",
+      "errImageTooLarge": "Image size must be less than 5MB.",
+      "errUsernameEmpty": "Username cannot be empty",
+      "errUsernameTooLong": "Username cannot be longer than 20 characters",
+      "errRoleTooLong": "Role title cannot be longer than 10 characters"
     },
     "email": {
       "title": "Email Address",
@@ -248,8 +255,12 @@
       "twoFactorDescEnabled": "Two-factor authentication is active on your account.",
       "twoFactorDescDisabled": "Require a TOTP verification code from an authenticator app on login.",
       "enableBtn": "Enable 2FA",
-      "disableBtn": "Disable 2FA"
-    }
+      "disableBtn": "Disable 2FA",
+      "twoFactorEnabledToast": "Two-factor authentication enabled!",
+      "twoFactorDisabledToast": "Two-factor authentication disabled."
+    },
+    "loadErrorBackend": "Changes will not be saved until the backend is reachable.",
+    "loading": "Loading settings..."
   },
   "schedule": {
     "title": "Schedule Planner",
@@ -309,7 +320,8 @@
       "conflictTitle": "Time slot already taken",
       "conflictWith": "Conflicts with",
       "nextAvailable": "Next available:",
-      "useThisTime": "Use this time"
+      "useThisTime": "Use this time",
+      "errorCreate": "Could not save this task."
     },
     "editEventModal": {
       "title": "Update Schedule Task",
@@ -562,6 +574,13 @@
       "email": "Invalid email address",
       "password": "Password must be at least 8 characters",
       "username": "Username must be at least 3 characters"
+    },
+    "sessionExpiry": {
+      "title": "Your session is about to expire",
+      "body": "For your security you will be signed out automatically. Stay signed in to keep working.",
+      "seconds": "s",
+      "refreshing": "Refreshing…",
+      "staySignedIn": "Stay signed in"
     }
   },
   "roadmap": {
@@ -576,7 +595,34 @@
     "generateBtn": "Generate roadmap",
     "generatingBtn": "Generating…",
     "emptyPrompt": "Create a roadmap or choose a saved one.",
-    "deleteRoadmap": "Delete roadmap"
+    "deleteRoadmap": "Delete roadmap",
+    "addStep": "Add step",
+    "deleteStep": "Delete step",
+    "doneEditing": "Done editing",
+    "editNode": "Edit node",
+    "done": "Done",
+    "enterToFinish": "Enter to finish · Shift+Enter for a new line",
+    "nodeTitle": "Title",
+    "overview": "Overview",
+    "objective": "Objective",
+    "duration": "Duration",
+    "tasks": "Tasks (one per line)",
+    "insertStep": "Insert roadmap step",
+    "addFirstStep": "Add first step",
+    "workspaceNavigation": "Roadmap workspace panels",
+    "canvasPanel": "Map",
+    "generatorPanel": "Generate",
+    "name": "Roadmap name",
+    "saveName": "Save roadmap name",
+    "editName": "Edit roadmap name",
+    "saveFailed": "Save failed",
+    "saving": "Saving…",
+    "unsavedChanges": "Unsaved changes",
+    "savedToDatabase": "Saved",
+    "saveChanges": "Save changes",
+    "save": "Save",
+    "dailyGenerationsLeft": "{{remaining}} of {{limit}} generations left today",
+    "dailyUsageResetTooltip": "Resets {{resetsAt}}"
   },
   "notes": {
     "explorer": "Explorer",
@@ -602,7 +648,25 @@
       "close": "Close Copilot",
       "thinkingStatus": "Nexus is thinking",
       "noResponse": "No response received.",
-      "chatAria": "Copilot chat"
+      "chatAria": "Copilot chat",
+      "dailyChatLimit": "You have reached today’s chat message limit.",
+      "dailyMessagesLeft": "{{count}}/{{limit}} messages left today",
+      "dailyMessagesLeft_one": "{{count}}/{{limit}} message left today",
+      "dailyMessagesLeft_other": "{{count}}/{{limit}} messages left today",
+      "dailyUsageTooltip": "{{used}}/{{limit}} messages used. Resets {{resetsAt}}.",
+      "newConversation": "New conversation",
+      "newChat": "New chat",
+      "loadingConversations": "Loading conversations…",
+      "selectConversation": "Select a conversation",
+      "conversationHistory": "Conversation history",
+      "noConversations": "No saved conversations yet.",
+      "errLoadConversations": "Failed to load conversations",
+      "errConnect": "Failed to connect to Copilot service",
+      "errCreateConversation": "Failed to create conversation",
+      "errOpenConversation": "Failed to open conversation",
+      "yourProfile": "Your profile",
+      "userProfileAlt": "{{name}}'s profile",
+      "removeNoteContext": "Remove {{name}} from context"
     },
     "testUser": "Study notes test user",
     "testUserDesc": "Enter a user tag that has been synchronized into the study database.",
@@ -623,7 +687,11 @@
     },
     "editor": {
       "placeholder": "Start writing Markdown..."
-    }
+    },
+    "workspaceNavigation": "Notes workspace panels",
+    "notesPanel": "Notes",
+    "editorPanel": "Editor",
+    "copilotPanel": "AI Copilot"
   },
   "legal": {
     "backToSignIn": "Back to sign in",
@@ -631,7 +699,91 @@
     "privacyTitle": "Privacy Policy",
     "termsTitle": "Terms of Service",
     "footerNav": "Legal",
-    "backToDashboard": "Back to dashboard"
+    "backToDashboard": "Back to dashboard",
+    "projectNote": "NexusCampus is a student project built for the 42 transcendence curriculum. Questions about this document can be raised with the project maintainers through the repository.",
+    "privacy": {
+      "intro": "This policy explains what NexusCampus collects, why it is collected, and how it is protected. NexusCampus is a study workspace: accounts, notes, schedules, settings and chat messages are stored so that the service can work across devices.",
+      "sections": {
+        "dataCollect": {
+          "heading": "Data we collect",
+          "account": "Account data: username, email address, hashed password, role, avatar and user tag.",
+          "signIn": "Sign-in data: OAuth provider identifiers when you choose GitHub, Google or 42, plus session metadata such as IP address and browser user agent.",
+          "twoFactor": "Two-factor authentication data: an encrypted TOTP secret, backup-code hashes and failed verification counters.",
+          "workspace": "Workspace content: notes, schedule events, settings, chat messages, reactions, files you upload and friendship records.",
+          "technical": "Technical data: server logs containing request paths, timestamps and error details."
+        },
+        "whyUse": {
+          "heading": "Why we use it",
+          "body": "We use this data to authenticate you, keep your workspace available, deliver chat and real-time presence, protect accounts from abuse, diagnose failures and meet the requirements of the school project. We do not sell personal data or use it for advertising."
+        },
+        "cookies": {
+          "heading": "Cookies and local storage",
+          "body": "NexusCampus sets an HttpOnly session cookie after sign-in and, during two-factor verification, a short-lived challenge cookie. The browser may also keep interface preferences and the active chat identity in local storage. These values are required for the service to function; there is no advertising or cross-site tracking cookie."
+        },
+        "sharing": {
+          "heading": "Sharing",
+          "body": "Data stays inside the NexusCampus deployment except when an OAuth provider is used to sign you in, or when an administrator of the deployment operates infrastructure that processes it. We do not share personal data with third parties for their own marketing."
+        },
+        "retention": {
+          "heading": "Retention",
+          "body": "Account and workspace data is kept while the account exists. Sessions expire after the configured lifetime and are deleted on sign-out. Uploaded chat files remain available to room members until the message or file is deleted. Server logs are kept only as long as needed for debugging and security review."
+        },
+        "security": {
+          "heading": "Security",
+          "body": "Passwords are hashed with scrypt, session tokens are stored only as hashes, session cookies are HttpOnly and Secure in production, and TOTP secrets are encrypted at rest. Access to service APIs is enforced at the gateway. No system is perfectly secure, so please use a unique password and enable two-factor authentication."
+        },
+        "choices": {
+          "heading": "Your choices",
+          "beforeLink": "You can review and update your profile and preferences in Settings, remove friends and delete messages or files you own. You can also download a copy of your account data or delete your account yourself from the",
+          "linkLabel": "Privacy & data",
+          "afterLink": "page. Account deletion is confirmed by an emailed link and removes your account and personal data; some records may be retained where required for security or to resolve abuse reports."
+        },
+        "changes": {
+          "heading": "Changes",
+          "body": "If this policy changes materially, the updated version will be published on this page with a new date. Continued use of NexusCampus after an update means you accept the revised policy."
+        }
+      }
+    },
+    "terms": {
+      "intro": "These terms govern your use of NexusCampus. By creating an account or signing in, you agree to them. If you do not agree, do not use the service.",
+      "sections": {
+        "service": {
+          "heading": "The service",
+          "body": "NexusCampus is an educational study workspace that combines notes, schedules, study rooms, chat and account settings. It is operated as a student project, is provided free of charge, and may change or be unavailable while it is being developed."
+        },
+        "accounts": {
+          "heading": "Accounts",
+          "body": "You must provide accurate account information, keep your credentials confidential and use only your own account. You are responsible for activity performed through your session. Notify the maintainers promptly if you believe your account has been compromised. Accounts may be suspended when they are used to attack the service, harass other people or break these terms."
+        },
+        "acceptableUse": {
+          "heading": "Acceptable use",
+          "malware": "Do not upload malware, attempt to gain unauthorized access, or probe the service without permission.",
+          "impersonate": "Do not impersonate another person or misrepresent your identity.",
+          "harass": "Do not use chat or file uploads to harass, threaten or publish unlawful content.",
+          "scrape": "Do not scrape, overload or automate the service in a way that degrades it for others."
+        },
+        "content": {
+          "heading": "Your content",
+          "body": "You keep ownership of the notes, messages, files and other content you create. You grant the deployment the limited permission needed to store, process and display that content to the people you share it with. You are responsible for having the right to upload everything you submit."
+        },
+        "ai": {
+          "heading": "AI features",
+          "body": "AI-assisted features can be wrong, incomplete or out of date. Output is a study aid, not professional advice, and should be checked before you rely on it. Do not submit secrets, another person's private data or material you are not allowed to share."
+        },
+        "availability": {
+          "heading": "Availability and termination",
+          "body": "The service is provided on an \"as is\" and \"as available\" basis without a guarantee of uptime or data durability. You may stop using it at any time and ask for your account to be removed. We may restrict or end access when these terms are violated or when the project is retired."
+        },
+        "liability": {
+          "heading": "Liability",
+          "body": "To the extent permitted by law, the maintainers are not liable for indirect or consequential loss, lost data or loss arising from use of the service. Nothing in these terms excludes liability that cannot lawfully be excluded."
+        },
+        "changes": {
+          "heading": "Changes",
+          "body": "These terms may be updated as the project evolves. The current version is always published on this page. Material changes will be reflected by the date above."
+        }
+      }
+    }
   },
   "unassigned": {
     "pageNotFound": "404 - Page Not Found",
@@ -963,5 +1115,29 @@
     "retrying": "Waiting for the account service…",
     "checking": "Checking again…",
     "retry": "Try again"
+  },
+  "help": {
+    "faq": {
+      "2fa": {
+        "q": "How do I enable 2FA?",
+        "a": "Go to Settings and enable two-factor authentication. You will need an authenticator app."
+      },
+      "csv": {
+        "q": "How do I import or export my schedule?",
+        "a": "On the Schedule page, use the import button to upload a CSV or the export button to download your tasks."
+      },
+      "ai": {
+        "q": "The AI is not responding.",
+        "a": "The AI depends on an external provider and can be briefly unavailable. Wait a moment and try again."
+      },
+      "language": {
+        "q": "How do I change the language or theme?",
+        "a": "Go to Settings. English, French and Arabic are supported."
+      },
+      "data": {
+        "q": "How do I export or delete my data?",
+        "a": "Open Privacy & Data to export your data or delete your account. Deletion is permanent."
+      }
+    }
   }
 }

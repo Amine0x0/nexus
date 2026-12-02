@@ -8,9 +8,9 @@ interface LanguageSectionProps {
 }
 
 const LANGUAGES = [
-  { code: "en", name: "English", nativeName: "English", flag: "" },
-  { code: "fr", name: "French", nativeName: "Français", flag: "" },
-  { code: "ar", name: "Arabic", nativeName: "العربية", flag: "" },
+  { code: "en", labelKey: "settings.english", defaultName: "English", nativeName: "English", flag: "" },
+  { code: "fr", labelKey: "settings.french", defaultName: "French", nativeName: "Français", flag: "" },
+  { code: "ar", labelKey: "settings.arabic", defaultName: "Arabic", nativeName: "العربية", flag: "" },
 ];
 
 export function LanguageSection({ language, onChangeLanguage, userTagId }: LanguageSectionProps) {
@@ -60,7 +60,7 @@ export function LanguageSection({ language, onChangeLanguage, userTagId }: Langu
                   {lang.nativeName}
                 </span>
                 <span className="block font-body-sm text-body-sm text-xs opacity-75 truncate">
-                  {lang.name}
+                  {t(lang.labelKey, lang.defaultName)}
                 </span>
               </div>
             </button>
@@ -70,4 +70,3 @@ export function LanguageSection({ language, onChangeLanguage, userTagId }: Langu
     </div>
   );
 }
-

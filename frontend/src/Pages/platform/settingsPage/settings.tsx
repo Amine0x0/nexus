@@ -153,15 +153,15 @@ export function MySettings() {
     const trimmedUsername = profile.username.trim();
     const trimmedRoleTitle = profile.roleTitle.trim();
     if (!trimmedUsername) {
-      showToast("Username cannot be empty", "error");
+      showToast(t("settings.profile.errUsernameEmpty", "Username cannot be empty"), "error");
       return;
     }
     if (trimmedUsername.length > 20) {
-      showToast("Username cannot be longer than 20 characters", "error");
+      showToast(t("settings.profile.errUsernameTooLong", "Username cannot be longer than 20 characters"), "error");
       return;
     }
     if (trimmedRoleTitle.length > 10) {
-      showToast("Role title cannot be longer than 10 characters", "error");
+      showToast(t("settings.profile.errRoleTooLong", "Role title cannot be longer than 10 characters"), "error");
       return;
     }
     setSaving(true);
@@ -228,12 +228,12 @@ export function MySettings() {
           role="alert"
           className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-body-sm text-error"
         >
-          {loadError} Changes will not be saved until the backend is reachable.
+          {loadError} {t("settings.loadErrorBackend", "Changes will not be saved until the backend is reachable.")}
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-text-muted">Loading settings...</div>
+        <div className="py-20 text-center text-text-muted">{t("settings.loading", "Loading settings...")}</div>
       ) : (
         /* Unified 2-Column Settings Layout (No Sidebar) */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
@@ -273,7 +273,7 @@ export function MySettings() {
               currentEmail={profile.email}
               onEmailUpdated={(newEmail) => {
                 setProfile((prev) => ({ ...prev, email: newEmail }));
-                showToast("Email address updated successfully!");
+                showToast(t("settings.email.successUpdated", "Email address updated successfully!"));
               }}
             />
 
@@ -294,7 +294,7 @@ export function MySettings() {
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: true }));
           void refresh();
-          showToast("Two-factor authentication enabled!");
+          showToast(t("settings.security.twoFactorEnabledToast", "Two-factor authentication enabled!"));
         }}
       />
 
@@ -305,7 +305,7 @@ export function MySettings() {
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: false }));
           void refresh();
-          showToast("Two-factor authentication disabled.");
+          showToast(t("settings.security.twoFactorDisabledToast", "Two-factor authentication disabled."));
         }}
       />
     </div>
