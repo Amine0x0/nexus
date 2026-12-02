@@ -21,7 +21,8 @@ export type ProfileTarget = {
 };
 export type ModalState =
     | { mode: 'invite'; code: string }
-    | { mode: 'create-collective' | 'join' | 'rename' | 'create-room'; value: string; topic: string };
+    | { mode: 'create-collective' | 'join' | 'rename' | 'create-room'; value: string; topic: string }
+    | { mode: 'confirm'; onConfirm: () => void };
 export type UploadState = { pct: number; count: number; size: number };
 
 export const QUICK_EMOJIS = ['👍', '❤️', '🔥', '😂'];
@@ -529,7 +530,7 @@ export function ChatModals({
     return (
         <>
             {modal && (
-                <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-xs" onClick={onCloseModal}>
+                <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-xs" onClick={onCloseModal}>
                     <div className="w-full max-w-sm rounded-2xl border border-border bg-lowest p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
                         {modal.mode === 'invite' ? (
                             <>
@@ -541,13 +542,31 @@ export function ChatModals({
                                 </div>
                                 <div className="mt-4 flex justify-end"><button type="button" className={pillBtn} onClick={onCloseModal}>{t('chat.dialogs.close')}</button></div>
                             </>
+                        ) : modal.mode === 'confirm' ? (
+                            <div className="space-y-4">
+                                <h3 className="text-base font-bold text-text">{t('chat.dialogs.confirmPrompt', 'Are you sure?')}</h3>
+                                <div className="flex justify-end gap-2">
+                                    <button type="button" className={pillBtn} onClick={onCloseModal}>{t('chat.dialogs.cancel')}</button>
+                                    <button
+                                        type="button"
+                                        className="rounded-lg bg-on-danger px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                                        onClick={() => {
+                                            const run = modal.onConfirm;
+                                            onCloseModal();
+                                            run();
+                                        }}
+                                    >
+                                        {t('chat.dialogs.confirmAction', 'Confirm')}
+                                    </button>
+                                </div>
+                            </div>
                         ) : (
                             <form onSubmit={onSubmitModal} className="space-y-3">
                                 <h3 className="text-base font-bold">{modalTitle}</h3>
-                                <input autoFocus required value={modal.value} onChange={e => onChangeModal(m => m && m.mode !== 'invite' ? { ...m, value: e.target.value } : m)}
+                                <input autoFocus required value={modal.value} onChange={e => onChangeModal(m => m && m.mode !== 'invite' && m.mode !== 'confirm' ? { ...m, value: e.target.value } : m)}
                                     placeholder={modal.mode === 'join' ? t('chat.dialogs.joinCodePlaceholder') : t('chat.dialogs.namePlaceholder')} className={inputCls} />
                                 {modal.mode === 'create-room' && (
-                                    <input value={modal.topic} onChange={e => onChangeModal(m => m && m.mode !== 'invite' ? { ...m, topic: e.target.value } : m)} placeholder={t('chat.dialogs.topicPlaceholder')} className={inputCls} />
+                                    <input value={modal.topic} onChange={e => onChangeModal(m => m && m.mode !== 'invite' && m.mode !== 'confirm' ? { ...m, topic: e.target.value } : m)} placeholder={t('chat.dialogs.topicPlaceholder')} className={inputCls} />
                                 )}
                                 <div className="flex justify-end gap-2">
                                     <button type="button" className={pillBtn} onClick={onCloseModal}>{t('chat.dialogs.cancel')}</button>

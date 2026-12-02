@@ -357,8 +357,8 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return;
             if (preview) setPreview(null);
-            else if (profile) setProfile(null);
             else if (modal) setModal(null);
+            else if (profile) setProfile(null);
             else { if (isNarrow) setSidebarOpen(false); if (isRosterOverlay) setRosterOpen(false); }
         };
         window.addEventListener('keydown', onKey);
@@ -430,11 +430,11 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
 
     const submitModal = (e: FormEvent) => {
         e.preventDefault();
-        if (!modal || modal.mode === 'invite') return;
+        if (!modal || modal.mode === 'invite' || modal.mode === 'confirm') return;
         const v = modal.value.trim();
         if (!v) { notify(t('chat.errors.actionFailed')); return; }
         if ((modal.mode === 'rename' || modal.mode === 'create-room') && !collective) { setModal(null); return; }
-        const actions: Record<Exclude<ModalState['mode'], 'invite'>, () => Promise<void>> = {
+        const actions: Record<Exclude<ModalState['mode'], 'invite' | 'confirm'>, () => Promise<void>> = {
             'create-collective': () => chatApi.createCollective(v).then(c => { setCollectiveId(c.id); resync(); }),
             join: () => chatApi.joinInvite(v).then(c => { setCollectiveId(c.id); resync(); }),
             rename: () => chatApi.updateCollective(collective!.id, { name: v }).then(() => { resync(); }),
@@ -442,6 +442,8 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
         };
         lock('modal:submit', actions[modal.mode], () => setModal(null));
     };
+
+    const askConfirm = (onConfirm: () => void) => setModal({ mode: 'confirm', onConfirm });
 
     const loadOlder = () => {
         if (!room?.id || !hasMore || !messages.length) return;
@@ -474,7 +476,7 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
         });
 
     const handleBlockUser = (userId: string, closeProfileModal = false) =>
-        lock(`block:add:${userId}`, () => chatApi.blockUser(userId), () => {
+        askConfirm(() => lock(`block:add:${userId}`, () => chatApi.blockUser(userId), () => {
             leaveDmIfOpen(userId);
             if (closeProfileModal) setProfile(null);
             resync();
@@ -482,7 +484,7 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
             leaveDmIfOpen(userId);
             if (closeProfileModal) setProfile(null);
             resync();
-        });
+        }));
 
     const handleUnblockUser = (userId: string, closeProfileModal = false) =>
         lock(`block:remove:${userId}`, () => chatApi.unblockUser(userId), () => {
@@ -493,7 +495,7 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
             void loadBlocked();
         });
 
-    const modalTitle = modal && modal.mode !== 'invite' ? ({
+    const modalTitle = modal && modal.mode !== 'invite' && modal.mode !== 'confirm' ? ({
         'create-collective': t('chat.dialogs.createCollectiveTitle'),
         join: t('chat.dialogs.joinTitle'),
         rename: t('chat.dialogs.renameTitle'),
@@ -531,14 +533,14 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
                     onSelectCollective={id => { setRoom(null); setCollectiveId(id); }}
                     onOpenModal={setModal}
                     onCreateInvite={id => lock(`collective:invite:${id}`, () => chatApi.createInvite(id), r => setModal({ mode: 'invite', code: r.code }))}
-                    onDeleteCollective={id => lock(`collective:delete:${id}`, () => chatApi.deleteCollective(id), () => dropCollectiveLocally(id), [403, 404], () => dropCollectiveLocally(id))}
-                    onLeaveCollective={id => lock(`collective:leave:${id}`, () => chatApi.leaveCollective(id), () => dropCollectiveLocally(id), [403, 404], () => dropCollectiveLocally(id))}
+                    onDeleteCollective={id => askConfirm(() => lock(`collective:delete:${id}`, () => chatApi.deleteCollective(id), () => dropCollectiveLocally(id), [403, 404], () => dropCollectiveLocally(id)))}
+                    onLeaveCollective={id => askConfirm(() => lock(`collective:leave:${id}`, () => chatApi.leaveCollective(id), () => dropCollectiveLocally(id), [403, 404], () => dropCollectiveLocally(id)))}
                     onCloseSidebar={() => setSidebarOpen(false)}
                     onSetTab={setTab}
                     onSelectRoom={selectRoom}
-                    onDeleteRoom={id => lock(`room:delete:${id}`, () => chatApi.deleteRoom(id), () => dropRoomLocally(id), [403, 404], () => dropRoomLocally(id))}
+                    onDeleteRoom={id => askConfirm(() => lock(`room:delete:${id}`, () => chatApi.deleteRoom(id), () => dropRoomLocally(id), [403, 404], () => dropRoomLocally(id)))}
                     onOpenProfile={openProfile}
-                    onDeleteDm={id => lock(`dm:delete:${id}`, () => chatApi.deleteDm(id), () => { leaveDmIfOpen(id); resync(); }, [404], () => { leaveDmIfOpen(id); resync(); })}
+                    onDeleteDm={id => askConfirm(() => lock(`dm:delete:${id}`, () => chatApi.deleteDm(id), () => { leaveDmIfOpen(id); resync(); }, [404], () => { leaveDmIfOpen(id); resync(); }))}
                     onAcceptRequest={id => lock(`req:accept:${id}`, () => chatApi.acceptFriendRequest(id), resync, [404, 409], resync)}
                     onDeclineRequest={id => lock(`req:decline:${id}`, () => chatApi.declineFriendRequest(id), () => void loadRequests(), [404, 409], () => void loadRequests())}
                     onCancelRequest={id => lock(`req:cancel:${id}`, () => chatApi.cancelFriendRequest(id), () => void loadRequests(), [404, 409], () => void loadRequests())}
@@ -793,7 +795,8 @@ function ChatApp({ me, onSignOut }: { me: User; onSignOut: () => void }) {
                         }}
                         onRemoveMember={id => {
                             if (!collective) return;
-                            lock(`member:remove:${id}`, () => chatApi.removeMember(collective.id, id), resync, [404], resync);
+                            const collectiveId = collective.id;
+                            askConfirm(() => lock(`member:remove:${id}`, () => chatApi.removeMember(collectiveId, id), resync, [404], resync));
                         }}
                         onUnbanMember={targetId => {
                             if (!collective) return;
