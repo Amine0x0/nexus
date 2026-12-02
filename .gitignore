@@ -8,10 +8,11 @@ services/*/src/generated
 node_modules
 .env
 prisma/studio
-backups/
+.backups/
 todo
 docs-guides/
 truth/
+<<<<<<< HEAD
 
 services/UserSeeder
 services/study-service
@@ -21,3 +22,6 @@ services/pgbouncer
 services/migrator
 services/dashboard-settings
 services/chat_system
+=======
+audits/
+>>>>>>> b0f602f (fix: build time errors due to dependency on root package.json)

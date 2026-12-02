@@ -105,8 +105,8 @@ func respondError(c *fiber.Ctx, err error) error {
 			"status": "error", "code": "database_unavailable", "message": "The database is unavailable",
 		})
 	}
-	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-		"status": "error", "code": "database_operation_failed", "message": "The database operation failed",
+	return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+		"status": "error", "code": "user_seeder_operation_failed", "message": "The account service could not complete the database operation",
 	})
 }
 
@@ -1082,12 +1082,12 @@ SELECT jsonb_build_object(
 )`
 
 type dashboardSnapshot struct {
-	Profile       map[string]any   `json:"profile"`
-	Schedules     []map[string]any `json:"schedules"`
-	Notes         []map[string]any `json:"notes"`
-	Peers         []map[string]any `json:"peers"`
+	Profile        map[string]any   `json:"profile"`
+	Schedules      []map[string]any `json:"schedules"`
+	Notes          []map[string]any `json:"notes"`
+	Peers          []map[string]any `json:"peers"`
 	FriendRequests []map[string]any `json:"friendRequests"`
-	RoomsCount    int              `json:"roomsCount"`
+	RoomsCount     int              `json:"roomsCount"`
 }
 
 type dashboardResponse struct {

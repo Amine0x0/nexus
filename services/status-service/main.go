@@ -36,6 +36,8 @@ type seederUserResponse struct {
 
 type promoteUserRequest struct {
 	UserTagID string `json:"userTagId"`
+	Username  string `json:"username,omitempty"`
+	Role      string `json:"role,omitempty"`
 }
 
 type serviceCheck struct {
@@ -90,7 +92,7 @@ func (s *server) currentUser(w http.ResponseWriter, r *http.Request) (authentica
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, s.authURL, nil)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not validate session"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "Authentication service is unavailable"})
 		return authenticatedUser{}, false
 	}
 	req.AddCookie(cookie)
@@ -138,7 +140,7 @@ func (s *server) currentUser(w http.ResponseWriter, r *http.Request) (authentica
 func (s *server) userRole(ctx context.Context, userTagID string) (string, int) {
 	target, err := url.Parse(s.seederURL + "/user")
 	if err != nil {
-		return "", http.StatusInternalServerError
+		return "", http.StatusServiceUnavailable
 	}
 	query := target.Query()
 	query.Set("userTagId", userTagID)
@@ -149,7 +151,7 @@ func (s *server) userRole(ctx context.Context, userTagID string) (string, int) {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
-		return "", http.StatusInternalServerError
+		return "", http.StatusServiceUnavailable
 	}
 	req.Header.Set("X-Seeder-Key", s.seederKey)
 	req.Header.Set("X-Seeder-Caller", "admin-status")
@@ -223,7 +225,7 @@ func (s *server) usersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, s.seederURL+"/users", nil)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare user listing request"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	req.Header.Set("X-Seeder-Admin-Key", s.seederAdminKey)
@@ -235,7 +237,7 @@ func (s *server) usersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder could not list users"})
+		forwardSeederError(w, resp)
 		return
 	}
 	var body seederUsersResponse
@@ -274,10 +276,14 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, http.StatusConflict, map[string]string{"message": "Administrator accounts cannot be deleted here"})
 		return
 	}
+	if role != "USER" {
+		jsonResponse(w, http.StatusConflict, map[string]string{"message": "Only regular users can be deleted"})
+		return
+	}
 
 	target, err := url.Parse(s.seederURL + "/user")
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Invalid user seeder URL"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	query := target.Query()
@@ -285,7 +291,7 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	target.RawQuery = query.Encode()
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodDelete, target.String(), nil)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare deletion request"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	req.Header.Set("X-Seeder-Admin-Key", s.seederAdminKey)
@@ -301,7 +307,7 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if resp.StatusCode != http.StatusOK {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder could not delete this user"})
+		forwardSeederError(w, resp)
 		return
 	}
 	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was deleted", userTagID)})
@@ -321,7 +327,8 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "userTagId is required"})
 		return
 	}
-	role, roleStatus := s.userRole(r.Context(), userTagID)
+
+	_, roleStatus := s.userRole(r.Context(), userTagID)
 	if roleStatus == http.StatusNotFound {
 		jsonResponse(w, http.StatusNotFound, map[string]string{"message": "User was not found"})
 		return
@@ -330,14 +337,29 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, roleStatus, map[string]string{"message": "Could not verify the user's role"})
 		return
 	}
-	if role != "USER" {
-		jsonResponse(w, http.StatusConflict, map[string]string{"message": "Only regular users can be promoted"})
+
+	fields := make(map[string]string)
+	if strings.TrimSpace(body.Username) != "" {
+		fields["username"] = strings.TrimSpace(body.Username)
+	}
+	requestedRole := strings.ToUpper(strings.TrimSpace(body.Role))
+	if requestedRole != "" {
+		switch requestedRole {
+		case "ADMIN", "USER", "GUEST":
+			fields["role"] = requestedRole
+		default:
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "Role must be one of ADMIN, USER, or GUEST"})
+			return
+		}
+	}
+	if len(fields) == 0 {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "At least one field to update is required"})
 		return
 	}
 
 	target, err := url.Parse(s.seederURL + "/user")
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Invalid user seeder URL"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	query := target.Query()
@@ -346,15 +368,15 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 	target.RawQuery = query.Encode()
 	payload, err := json.Marshal(map[string]any{
 		"userTagId": userTagID,
-		"fields":    map[string]string{"role": "ADMIN"},
+		"fields":    fields,
 	})
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare promotion request"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPatch, target.String(), strings.NewReader(string(payload)))
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, map[string]string{"message": "Could not prepare promotion request"})
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -371,10 +393,10 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if resp.StatusCode != http.StatusOK {
-		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder could not promote this user"})
+		forwardSeederError(w, resp)
 		return
 	}
-	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was promoted to administrator", userTagID)})
+	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was updated", userTagID), "role": requestedRole})
 }
 
 func main() {
@@ -416,4 +438,29 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func forwardSeederError(w http.ResponseWriter, resp *http.Response) {
+	status := resp.StatusCode
+	var body map[string]any
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil {
+		body = nil
+	}
+
+	message := "The account service could not complete the request"
+	if body != nil {
+		if value, ok := body["message"].(string); ok && strings.TrimSpace(value) != "" {
+			message = value
+		}
+	}
+
+	switch status {
+	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden,
+		http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity:
+		jsonResponse(w, status, map[string]string{"message": message})
+	case http.StatusServiceUnavailable:
+		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "The account service is unavailable"})
+	default:
+		jsonResponse(w, http.StatusBadGateway, map[string]string{"message": "The account service could not complete the request"})
+	}
 }
