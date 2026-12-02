@@ -396,8 +396,8 @@
       "createAccount": "Créer un compte"
     },
     "signInForm": {
-      "campusEmailLabel": "E-mail de campus / ID Développeur",
-      "campusEmailPlaceholder": "nom@nexus.com ou UID",
+      "campusEmailLabel": "E-mail de campus",
+      "campusEmailPlaceholder": "nom@nexus.com",
       "masterPasswordLabel": "Mot de passe principal",
       "passwordPlaceholder": "••••••••••••••••",
       "submitBtn": "Initialiser l'espace",

@@ -396,8 +396,8 @@
       "createAccount": "Create Account"
     },
     "signInForm": {
-      "campusEmailLabel": "Campus Email / Developer ID",
-      "campusEmailPlaceholder": "name@nexus.com or UID",
+      "campusEmailLabel": "Campus Email",
+      "campusEmailPlaceholder": "name@nexus.com",
       "masterPasswordLabel": "Master Password",
       "passwordPlaceholder": "••••••••••••••••",
       "submitBtn": "Initialize Workspace",

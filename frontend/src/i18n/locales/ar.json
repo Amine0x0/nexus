@@ -402,8 +402,8 @@
       "createAccount": "إنشاء حساب"
     },
     "signInForm": {
-      "campusEmailLabel": "بريد الحرم الجامعي / معرّف المطور",
-      "campusEmailPlaceholder": "name@nexus.com أو المعرف",
+      "campusEmailLabel": "بريد الحرم الجامعي",
+      "campusEmailPlaceholder": "name@nexus.com",
       "masterPasswordLabel": "كلمة المرور الرئيسية",
       "passwordPlaceholder": "••••••••••••••••",
       "submitBtn": "تهيئة مساحة العمل",

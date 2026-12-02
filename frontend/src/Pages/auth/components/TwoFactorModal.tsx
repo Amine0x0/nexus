@@ -117,7 +117,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
+      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
