@@ -259,6 +259,7 @@ export class AuthController {
       }
 
       res.cookie('session', result.session_token, cookieOptions);
+      console.log('successUrl=====> ', successUrl);
       return res.redirect(successUrl);
     } catch (error) {
       if (error instanceof ConflictException) {

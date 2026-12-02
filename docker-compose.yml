@@ -24,7 +24,7 @@ services:
       - db-net
       - dev-host
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p ${POSTGRES_PORT} -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -48,8 +48,8 @@ services:
       SETTINGS_DB_PASSWORD: ${SETTINGS_DB_PASSWORD}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD}
       DB_HOST: postgres
-      DB_PORT: "5432"
-      FORCE_MIGRATE: ${FORCE_MIGRATE:-1}
+      DB_PORT: ${POSTGRES_PORT}
+      FORCE_MIGRATE: ${FORCE_MIGRATE}
     depends_on:
       postgres:
         condition: service_healthy
@@ -111,10 +111,6 @@ services:
       MP_MAX_MESSAGES: 500
       MP_MAX_MESSAGE_SIZE: 10
       MP_WEBROOT: /mailpit
-      # Include localhost and any extra hosts in CORS and Allowed Hosts
-      # Through the gateway the UI is https://localhost:8443/mailpit/; the
-      # loopback publish (http://localhost:8025/mailpit/) is the dev shortcut.
-      # Keep both origins and both port forms listed for the WebSocket origin.
       MP_API_CORS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
       MP_ALLOWED_HOSTS: "localhost,localhost:8443,localhost:8025,127.0.0.1,127.0.0.1:8443,127.0.0.1:8025${MAILPIT_EXTRA_HOSTS:+,${MAILPIT_EXTRA_HOSTS}}"
     networks:
@@ -166,8 +162,8 @@ services:
       GATEWAY_PORT: 3001
       # FRONTEND_ORIGIN: http://localhost:5173
       # GATEWAY_PUBLIC_URL: ws://localhost:3011/gateway
-      FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
-      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-wss://localhost:8443/gateway}
+      FRONTEND_ORIGIN: ${FRONTEND_URL}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL}
       UPLOAD_DIR: /data/uploads
     volumes:
       - chat_uploads:/data/uploads
@@ -191,7 +187,7 @@ services:
       - ./.env
     environment:
       STUDY_DATABASE_URL: postgresql://study_user:${STUDY_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=study&pgbouncer=true&connection_limit=5
-      FRONTEND_ORIGIN: ${FRONTEND_URL:-https://localhost:8443}
+      FRONTEND_ORIGIN: ${FRONTEND_URL}
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -226,8 +222,8 @@ services:
       PORT: 3005
       DATABASE_URL: postgresql://settings_user:${SETTINGS_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=settings&pgbouncer=true&connection_limit=5
       USER_SEEDER_URL: http://user-seeder:6969
-      USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      REDIS_URL: redis://redis:6379
+      USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET}
+      REDIS_URL: ${REDIS_URL}
       SCHEDULE_SERVICE_URL: http://schedule-service:3002
       STUDY_SERVICE_URL: http://study-service:3000
       CHAT_SERVICE_URL: http://chat-system:3000
@@ -251,40 +247,37 @@ services:
     container_name: shared_db-auth-service-1
     restart: unless-stopped
     environment:
-      LOG_FORMAT: ${LOG_FORMAT:-pretty}
-      LOG_LEVEL: ${LOG_LEVEL:-debug}
       NODE_ENV: production
-      AUTH_PORT: "3333"
+      AUTH_PORT: ${AUTH_PORT}
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@pgbouncer:6432/${POSTGRES_DB}?schema=auth&pgbouncer=true&connection_limit=10
-      FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
-      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-https://localhost:8443/}
-      ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
-      REDIS_URL: redis://redis:6379
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-placeholder}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-placeholder}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://localhost:8443/api/auth/github/callback}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-placeholder}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-placeholder}
-      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-https://localhost:8443/api/auth/google/callback}
-      INTR42_CLIENT_ID: ${INTR42_CLIENT_ID:-placeholder}
-      INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET:-placeholder}
-      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-https://localhost:8443/api/auth/intra42/callback}
-      SEEDER_URL: http://user-seeder:6969
-      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS:-chat,study,schedule,settings}
-      SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
-      MAIL_FROM: "${MAIL_FROM:-NexusCampus <no-reply@nexuscampus.local>}"
-      AVATAR_DIR: "${AVATAR_DIR:-/data/avatars}"
-      AVATAR_PUBLIC_BASE: "${AVATAR_PUBLIC_BASE:-/uploads/avatars}"
+      FRONTEND_URL: ${FRONTEND_URL}
+      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL}
+      REDIS_URL: ${REDIS_URL}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+      INTR42_CLIENT_ID: ${INTR42_CLIENT_ID}
+      INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET}
+      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL}
+      SEEDER_URL: ${SEEDER_URL}
+      SEEDER_SCHEMAS: ${SEEDER_SCHEMAS}
+      SEEDER_SHARED_SECRET: ${SEEDER_SHARED_SECRET}
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_SECURE: ${SMTP_SECURE}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS}
+      MAIL_FROM: "${MAIL_FROM}"
+      AVATAR_DIR: "${AVATAR_DIR}"
+      AVATAR_PUBLIC_BASE: "${AVATAR_PUBLIC_BASE}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -320,8 +313,8 @@ services:
       SEEDER_DATABASE_URL: postgresql://seeder_user:${SEEDER_DB_PASSWORD}@pgbouncer:6432/app?default_query_exec_mode=simple_protocol
       SEEDER_BOOTSTRAP_AUDIT: "false"
       SEEDER_PORT: "6969"
-      SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+      SEEDER_KEY: ${SEEDER_SHARED_SECRET}
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY}
     volumes:
       - chat_uploads:/data/uploads
     depends_on:
@@ -347,8 +340,8 @@ services:
     environment:
       AUTH_VERIFY_URL: http://auth-service:3333/api/auth/verify
       SEEDER_URL: http://user-seeder:6969
-      SEEDER_KEY: ${SEEDER_SHARED_SECRET:-change_me_seeder_secret}
-      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY:-dev-admin}
+      SEEDER_KEY: ${SEEDER_SHARED_SECRET}
+      SEEDER_ADMIN_KEY: ${SEEDER_ADMIN_KEY}
     depends_on:
       auth-service:
         condition: service_healthy
@@ -371,10 +364,10 @@ services:
     container_name: nexus_frontend
     restart: unless-stopped
     environment:
-      - VITE_API_URL=${VITE_API_URL:-}
-      - VITE_GATEWAY_URL=/gateway
-      - VITE_HMR_PORT=${GATEWAY_HTTPS_PORT:-8443}
-      - VITE_HMR_PROTOCOL=wss
+       VITE_API_URL : ${VITE_API_URL}
+       VITE_GATEWAY_URL : ${VITE_GATEWAY_URL}
+       VITE_HMR_PORT : ${GATEWAY_HTTPS_PORT}
+       VITE_HMR_PROTOCOL : ${VITE_HMR_PROTOCOL}
     depends_on:
       auth-service:
         condition: service_healthy
@@ -398,9 +391,9 @@ services:
     container_name: nexus_nginx
     restart: unless-stopped
     environment:
-      GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT:-8443}
+      GATEWAY_HTTPS_PORT: ${GATEWAY_HTTPS_PORT}
     ports:
-      - "${GATEWAY_HTTPS_PORT:-8443}:443"
+      - "${GATEWAY_HTTPS_PORT}:443"
     ulimits:
       nofile:
         soft: 8192
@@ -461,17 +454,17 @@ services:
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
-    user: "${BACKUP_UID:-0}:${BACKUP_GID:-0}"
+    user: "${BACKUP_UID}:${BACKUP_GID}"
     entrypoint: ["/bin/sh", "/opt/backup/backup-loop.sh"]
     command: ["loop"]
     environment:
       PGHOST: postgres
-      PGPORT: "5432"
+      PGPORT: ${POSTGRES_PORT}
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
-      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
-      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
       - chat_uploads:/source/chat_uploads:ro
@@ -537,9 +530,9 @@ services:
     container_name: nexus_grafana
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
-      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://localhost:8443/grafana/}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL}
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"

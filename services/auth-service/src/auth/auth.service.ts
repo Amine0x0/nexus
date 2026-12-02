@@ -4,8 +4,6 @@ import {
   UnauthorizedException,
   ForbiddenException,
   ServiceUnavailableException,
-  // HttpException,
-  // HttpStatus,
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
@@ -17,7 +15,6 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import type { OAuthProfile } from './interfaces/oauth-profile.interface.js';
 import { Role } from '../generated/prisma/client.js';
-// import type { Prisma } from '../generated/prisma/client.js';
 
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedClient } from '../seeding/seed-client.service.js';
@@ -544,7 +541,7 @@ export class AuthService implements OnModuleInit {
     }
 
     const session = await this.createSession(user.userId, meta);
-
+    console.log('suuuuuuuuuuuuucess session !!!!');
     return {
       isTwoFactorRequired: false as const,
       message: 'User logged in successfully',
