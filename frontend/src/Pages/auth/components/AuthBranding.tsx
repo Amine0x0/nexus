@@ -15,18 +15,8 @@ export default function AuthBranding() {
     },
     {
       icon: 'corporate_fare',
-      title: t('auth.branding.orgsTitle', 'Organizations and roles'),
+      title: t('auth.branding.orgsTitle', 'Collectives'),
       desc: t('auth.branding.orgsDesc', 'Create cohorts, manage members, and control access by role.'),
-    },
-    {
-      icon: 'folder_special',
-      title: t('auth.branding.vaultTitle', 'Resource vault'),
-      desc: t('auth.branding.vaultDesc', 'Upload, preview and manage your study files.'),
-    },
-    {
-      icon: 'terminal',
-      title: t('auth.branding.apiTitle', 'Public API'),
-      desc: t('auth.branding.apiDesc', 'Build on your data with an API key and documentation.'),
     },
     {
       icon: 'lock',
@@ -36,7 +26,7 @@ export default function AuthBranding() {
   ];
 
   return (
-      <section className="self-stretch lg:col-span-7 flex flex-col rounded-l-2xl bg-bg-main px-6 py-8 lg:px-10 lg:py-12">
+      <section className="hidden self-stretch lg:col-span-7 lg:flex flex-col rounded-l-2xl bg-bg-main px-6 py-8 lg:px-10 lg:py-12">
       <div className="flex items-center gap-3">
         <div className="relative flex h-14 w-14 items-center justify-center rounded-xl bg-surface-container p-2.5 border border-outline ring-1 ring-primary-container/30">
           <img

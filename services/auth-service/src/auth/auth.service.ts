@@ -237,6 +237,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async validateSession(token: string) {
+    if (typeof token !== 'string' || token.length === 0) return null;
     const cacheKey = sessionCacheKey(token);
 
     const cached = await this.redis.getJson<{
@@ -284,15 +285,17 @@ export class AuthService implements OnModuleInit {
   }
 
   async signout(token?: string) {
-    if (!token) return;
+    if (typeof token !== 'string' || token.length === 0) return;
     await this.prisma.session.deleteMany({
       where: { tokenHash: hashToken(token) },
     });
     await this.redis.del(sessionCacheKey(token));
   }
 
-  async rotateSession(token: string, meta: SessionMeta = {}) {
-    if (!token) throw new UnauthorizedException();
+  async rotateSession(token?: string, meta: SessionMeta = {}) {
+    if (typeof token !== 'string' || token.length === 0) {
+      throw new UnauthorizedException();
+    }
     const current = await this.validateSession(token);
     if (!current) return null;
 
@@ -403,6 +406,10 @@ export class AuthService implements OnModuleInit {
   ) {
     const expired = () =>
       new UnauthorizedException('Your sign-in expired. Please sign in again.');
+
+    if (typeof challengeToken !== 'string' || challengeToken.length === 0) {
+      throw expired();
+    }
 
     const tokenHash = hashToken(challengeToken);
 

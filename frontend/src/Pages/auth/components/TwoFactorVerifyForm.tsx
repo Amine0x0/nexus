@@ -91,7 +91,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
       <form onSubmit={handleVerify} className="space-y-6">
         {!useBackupCode ? (
           /* 6 Separate OTP Digit Inputs */
-          <div className="flex justify-between gap-2">
+          <div className="flex justify-between gap-1.5 sm:gap-2">
             {digits.map((digit, idx) => (
               <input
                 key={idx}
@@ -102,7 +102,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
                 onChange={(e) => handleChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 placeholder="·"
-                className={`w-11 sm:w-12 h-13 py-3 text-center text-xl font-mono font-semibold text-text-main placeholder:text-text-muted bg-bg-input border ${
+                className={`w-10 sm:w-12 h-13 py-3 text-center text-xl font-mono font-semibold text-text-main placeholder:text-text-muted bg-bg-input border ${
                   digit ? 'border-primary' : 'border-outline'
                 } rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-outline transition-all`}
               />

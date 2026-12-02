@@ -381,7 +381,7 @@
       "roomsDesc": "Chat, présence et amis en direct dans chaque navigateur.",
       "copilotTitle": "Copilote de notes IA",
       "copilotDesc": "Réponses instantanées, résumés et fiches de révision.",
-      "orgsTitle": "Organisations et rôles",
+      "orgsTitle": "Collectifs",
       "orgsDesc": "Créez des promotions, gérez les membres et les accès.",
       "vaultTitle": "Coffre de ressources",
       "vaultDesc": "Téléversez, prévisualisez et gérez vos fichiers d'étude.",
@@ -573,7 +573,7 @@
     "validation": {
       "email": "Adresse e-mail invalide",
       "password": "Le mot de passe doit contenir au moins 8 caractères",
-      "username": "Le nom d’utilisateur doit contenir au moins 3 caractères"
+      "username": "Le nom d’utilisateur doit contenir 3 à 32 caractères : lettres, chiffres, _ ou -"
     },
     "sessionExpiry": {
       "title": "Votre session est sur le point d'expirer",
@@ -818,6 +818,8 @@
       "isFull": "Le collectif est complet ({{current}}/{{max}})"
     },
     "dialogs": {
+      "confirmPrompt": "Êtes-vous sûr ?",
+      "confirmAction": "Confirmer",
       "cancel": "Annuler",
       "delete": "Supprimer",
       "create": "Créer",

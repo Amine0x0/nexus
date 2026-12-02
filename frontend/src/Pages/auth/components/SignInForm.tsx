@@ -9,7 +9,10 @@ import { ErrorBanner } from './AuthCard';
 
 const schemaSignIn = z.object({
   email: z.string().email('auth.validation.email'),
-  password: z.string().min(8, 'auth.validation.password'),
+  password: z
+    .string()
+    .min(8, 'auth.validation.password')
+    .regex(/\S/, 'auth.validation.passwordWhitespace'),
 });
 
 type SignInFormProps = {
@@ -56,13 +59,14 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           <span>{t('auth.signInForm.campusEmailLabel', 'Campus Email')}</span>
         </label>
         <div className="relative flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
+          <span className="material-symbols-outlined absolute left-3 text-primary text-headline-sm pointer-events-none">
             terminal
           </span>
           <input
             {...register('email')}
             autoComplete="username"
             className="auth-input"
+            id="campus-id"
             placeholder={t('auth.signInForm.campusEmailPlaceholder', 'name@nexus.com')}
             type="text"
           />
@@ -76,13 +80,14 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
           </label>
         </div>
         <div className="relative flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
+          <span className="material-symbols-outlined absolute left-3 text-primary text-headline-sm pointer-events-none">
             key
           </span>
           <input
             {...register('password')}
             autoComplete="current-password"
             className="auth-input auth-input--password"
+            id="master-pwd"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}
           />

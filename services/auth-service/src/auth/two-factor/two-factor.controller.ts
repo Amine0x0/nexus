@@ -14,6 +14,7 @@ import { TwoFactorCodeDto } from './dto/two-factor-code.dto.js';
 import { AuthService } from '../auth.service.js';
 import {
   cookieOptions,
+  getStringCookie,
   TWO_FACTOR_COOKIE,
   TWO_FACTOR_COOKIE_PATH,
 } from '../cookie.config.js';
@@ -72,7 +73,7 @@ export class TwoFactorController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const challengeToken = req.cookies?.[TWO_FACTOR_COOKIE];
+    const challengeToken = getStringCookie(req.cookies?.[TWO_FACTOR_COOKIE]);
     if (!challengeToken) {
       throw new UnauthorizedException(
         '2FA session missing or expired. Please sign in again.',
