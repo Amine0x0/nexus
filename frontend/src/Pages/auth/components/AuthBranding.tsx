@@ -65,7 +65,7 @@ export default function AuthBranding() {
               className="rounded-xl border border-border-subtle bg-surface-container-low/70 p-4 backdrop-blur-sm transition-all hover:border-primary-container/40 hover:bg-surface-container"
             >
               <div className="mb-2 flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <span className="material-symbols-outlined text-[19px]">{item.icon}</span>
                 </span>
                 <h3 className="text-sm font-semibold text-text-main">{item.title}</h3>

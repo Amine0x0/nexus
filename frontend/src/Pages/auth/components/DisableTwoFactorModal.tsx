@@ -57,11 +57,11 @@ export const DisableTwoFactorModal = ({
         <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
             <ShieldOff className="text-red-400" size={22} />
-            <h3 className="text-lg font-bold text-white">{t('auth.disable2fa.title', 'Disable Two-Factor Authentication')}</h3>
+            <h3 className="text-lg font-bold text-text-main">{t('auth.disable2fa.title', 'Disable Two-Factor Authentication')}</h3>
           </div>
           <button
             onClick={handleClose}
-            className="rounded-lg p-1 text-text-muted hover:bg-surface-container-high hover:text-white"
+            className="rounded-lg p-1 text-text-muted hover:bg-surface-container-high hover:text-text-main"
             type="button"
           >
             <X size={18} />
@@ -89,7 +89,7 @@ export const DisableTwoFactorModal = ({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={t('auth.disable2fa.pwdPlaceholder', 'Enter current password, or leave empty for OAuth-only')}
-            className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
+            className="w-full h-11 px-3 rounded-xl bg-bg-input text-text-main text-sm outline-none ring-1 ring-outline focus:ring-2 focus:ring-primary-container font-mono"
           />
           <p className="mt-1 text-[10px] text-text-muted">
             {t('auth.twoFactorModal.oauthNote', 'OAuth-only accounts have no password; the server skips this check for them.')}
@@ -104,14 +104,14 @@ export const DisableTwoFactorModal = ({
             value={code}
             onChange={(e) => setCode(e.target.value.trim())}
             placeholder="000000"
-            className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm text-center outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono tracking-widest"
+            className="w-full h-11 px-3 rounded-xl bg-bg-input text-text-main text-sm text-center outline-none ring-1 ring-outline focus:ring-2 focus:ring-primary-container font-mono tracking-widest"
           />
 
           <div className="mt-6 flex gap-3">
             <button
               type="button"
               onClick={handleClose}
-              className="w-1/2 rounded-xl bg-surface-container-high py-3 text-xs font-semibold text-white hover:bg-surface-bright"
+              className="w-1/2 rounded-xl bg-surface-container-high py-3 text-xs font-semibold text-on-surface hover:bg-surface-bright"
             >
               {t('auth.disable2fa.keepOn', 'Keep 2FA on')}
             </button>

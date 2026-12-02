@@ -78,7 +78,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
         <Shield size={24} />
       </div>
 
-      <h2 className="text-2xl font-bold text-white tracking-tight mb-2">
+      <h2 className="text-2xl font-bold text-text-main tracking-tight mb-2">
         {useBackupCode ? t('auth.twoFactor.useBackupTitle', 'Use an Emergency Backup Code') : t('auth.twoFactor.enterCodeTitle', 'Enter your 6-digit code')}
       </h2>
 
@@ -102,7 +102,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
                 onChange={(e) => handleChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 placeholder="·"
-                className={`w-11 sm:w-12 h-13 py-3 text-center text-xl font-mono font-semibold text-white bg-[#070c18] border ${
+                className={`w-11 sm:w-12 h-13 py-3 text-center text-xl font-mono font-semibold text-text-main placeholder:text-text-muted bg-bg-input border ${
                   digit ? 'border-primary' : 'border-outline'
                 } rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-outline transition-all`}
               />
@@ -117,20 +117,20 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
               onChange={(e) => setBackupCodeInput(e.target.value)}
               placeholder="4f666-875db-1a2b3-4c5d6"
               maxLength={23}
-              className="w-full h-12 px-4 text-center font-mono text-lg text-white bg-[#070c18] border border-amber-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full h-12 px-4 text-center font-mono text-lg text-text-main placeholder:text-text-muted bg-bg-input border border-outline rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
         )}
 
         {error && (
-          <div className="flex items-center justify-center gap-1.5 text-xs text-rose-400 font-medium">
+          <div className="flex items-center justify-center gap-1.5 text-xs text-error font-medium">
             <AlertCircle size={14} />
             <span>{error}</span>
           </div>
         )}
 
         {verified && (
-          <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-400 font-medium">
+          <div className="flex items-center justify-center gap-1.5 text-xs text-text-main font-medium">
             <CheckCircle size={14} />
             <span>{t('auth.twoFactor.verifiedSuccess', 'Verified successfully!')}</span>
           </div>
@@ -139,7 +139,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-primary hover:bg-primary/90 active:scale-[0.99] text-on-primary-container font-semibold text-sm rounded-xl border border-outline transition-all cursor-pointer disabled:opacity-50"
+          className="w-full py-3 px-4 bg-primary hover:bg-primary/90 active:scale-[0.99] text-on-primary font-semibold text-sm rounded-xl border border-primary transition-all cursor-pointer disabled:opacity-50"
         >
           {loading ? t('auth.twoFactor.verifying', 'Verifying...') : t('auth.twoFactor.verifyBtn', 'Verify')}
         </button>
@@ -152,7 +152,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
               setUseBackupCode(!useBackupCode);
               setError(null);
             }}
-            className="inline-flex items-center justify-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors font-medium cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 text-xs text-text-main hover:text-primary transition-colors font-medium cursor-pointer"
           >
             <KeyRound size={14} />
             <span>
@@ -165,7 +165,7 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center justify-center gap-1.5 text-xs text-text-muted hover:text-white transition-colors font-medium cursor-pointer mt-1"
+            className="inline-flex items-center justify-center gap-1.5 text-xs text-text-muted hover:text-text-main transition-colors font-medium cursor-pointer mt-1"
           >
             <ArrowLeft size={14} />
             <span>{t('auth.twoFactor.backToSignIn', 'Back to sign in')}</span>
