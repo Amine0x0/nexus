@@ -32,6 +32,7 @@ import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
 import { getOAuthProviderAvailability } from './oauth-providers.js';
 import {
   cookieOptions,
+  getStringCookie,
   sessionMeta,
   TWO_FACTOR_COOKIE,
   twoFactorCookieOptions,
@@ -78,7 +79,7 @@ export class AuthController {
   }
   @Get('session')
   async session(@Req() req: Request) {
-    const token = req.cookies?.session;
+    const token = getStringCookie(req.cookies?.session);
     if (!token) return { user: null };
 
     const current = await this.authService.validateSession(token);
@@ -100,7 +101,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.rotateSession(
-      req.cookies?.session,
+      getStringCookie(req.cookies?.session),
       sessionMeta(req),
     );
     if (!result) {
@@ -114,22 +115,6 @@ export class AuthController {
     };
   }
 
-  /**
-   * hadchi lik a fahd like recheck it and tell me cause this is a solution for a 500 inside my code
-   * verify must never be throttled.
-   *
-   * Nginx calls this endpoint via `auth_request` for EVERY protected API
-   * request (see services/gateway/conf.d/api-locations.conf). A throttle
-   * rejection here (429) is not a 401/403, so nginx converts it into a
-   * 500 for the client — meaning a burst of parallel requests from one
-   * user (page load, reconnect, multiple tabs) could turn into 500s even
-   * though the session is valid.
-   *
-   * Rate limiting still applies at the edge: nginx's `api_zone` limit_req
-   * bounds how fast any client can reach protected endpoints, so skipping
-   * the throttle here does not open a brute-force path — it only removes
-   * the throttle-to-500 conversion on the internal verify subrequest.
-   */
   @UseGuards(SessionAuthGuard)
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
@@ -215,7 +200,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.signout(req.cookies?.session);
+    await this.authService.signout(getStringCookie(req.cookies?.session));
 
     res.clearCookie('session', {
       path: '/',
@@ -247,7 +232,13 @@ export class AuthController {
     const fail = (code: string) =>
       res.redirect(`${frontendOrigin}/auth?error=${code}`);
 
-    if (!req.user) return fail(cancelledCode);
+    if (!req.user) {
+      const providerError =
+        typeof req.query?.error === 'string' ? req.query.error : '';
+      return fail(
+        providerError === 'access_denied' ? cancelledCode : 'oauth_failed',
+      );
+    }
 
     try {
       const result = await this.authService.loginWithOAuth(

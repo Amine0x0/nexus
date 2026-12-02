@@ -15,16 +15,15 @@ export function FieldError({ message }: { message?: string }) {
 }
 
 const schemaSignUp = z.object({
-  username: z.string().min(3, 'auth.validation.username'),
-  // enforce the input  to the role
-  // role: z.enum(['USER', 'ADMIN'], {
-  //   message: 'Role must be either USER or ADMIN',
-  // }),
-  // roleTitle: z.string().min(1, 'Role title is required'), // need to specify more
+  username: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{3,32}$/, 'auth.validation.username'),
   email: z.string().email('auth.validation.email'),
-  password: z.string().min(8, 'auth.validation.password'),
+  password: z
+    .string()
+    .min(8, 'auth.validation.password')
+    .regex(/\S/, 'auth.validation.passwordWhitespace'),
 });
-// Zod automatically creates the type for you based on the schema!
 type SignUpFormValues = z.infer<typeof schemaSignUp>;
 
 type SignUpProps = {
@@ -59,10 +58,10 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           <span>{t('auth.signUpForm.usernameLabel', 'Username')}</span>
         </label>
         <div className="relative flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
+          <span className="material-symbols-outlined absolute left-3 text-primary text-headline-sm pointer-events-none">
             person
           </span>
-          <input {...register('username')} autoComplete="username" className="auth-input" placeholder={t('auth.signUpForm.usernamePlaceholder')} type="text" />
+          <input {...register('username')} autoComplete="username" className="auth-input" id="username" placeholder={t('auth.signUpForm.usernamePlaceholder')} type="text" />
         </div>
         <FieldError message={errors.username?.message && t(errors.username.message)} />
       </div>
@@ -75,13 +74,14 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           <span>{t('auth.signUpForm.campusEmailLabel', 'Campus Email')}</span>
         </label>
         <div className="relative flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
+          <span className="material-symbols-outlined absolute left-3 text-primary text-headline-sm pointer-events-none">
             terminal
           </span>
           <input
             {...register('email')}
             autoComplete="email"
             className="auth-input"
+            id="campus-id"
             placeholder={t('auth.signUpForm.campusEmailPlaceholder')}
             type="text"
           />
@@ -95,14 +95,14 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
           </label>
         </div>
         <div className="relative flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-text-muted text-headline-sm pointer-events-none">
+          <span className="material-symbols-outlined absolute left-3 text-primary text-headline-sm pointer-events-none">
             key
           </span>
           <input
             className="auth-input auth-input--password"
             {...register('password')}
             autoComplete="new-password"
-            id="password"
+            id="master-pwd"
             placeholder="••••••••••••••••"
             type={showPassword ? 'text' : 'password'}
           />

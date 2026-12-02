@@ -117,16 +117,16 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
+      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-primary" size={22} />
-            <h3 className="text-lg font-bold text-white">{t('auth.twoFactorModal.title', 'Two-Factor Authentication')}</h3>
+            <h3 className="text-lg font-bold text-text-main">{t('auth.twoFactorModal.title', 'Two-Factor Authentication')}</h3>
           </div>
           <button
             onClick={handleClose}
-            className="rounded-lg p-1 text-text-muted hover:bg-surface-container-high hover:text-white"
+            className="rounded-lg p-1 text-text-muted hover:bg-surface-container-high hover:text-text-main"
             type="button"
           >
             <X size={18} />
@@ -147,7 +147,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-container/20 text-primary mb-4">
               <Key size={32} />
             </div>
-            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.protectAccount', 'Protect Your Account')}</h4>
+            <h4 className="text-base font-semibold text-text-main">{t('auth.twoFactorModal.protectAccount', 'Protect Your Account')}</h4>
             <p className="mt-2 text-xs text-text-muted leading-relaxed mb-4">
               {t('auth.twoFactorModal.protectDesc', 'An extra layer of security to your NexusCampus account using Google Authenticator, Authy, or 1Password.')}
             </p>
@@ -163,7 +163,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('auth.twoFactorModal.pwdPlaceholder', 'Enter current password, or leave empty for OAuth-only')}
-                className="w-full h-11 px-3 rounded-xl bg-bg-input text-white text-sm outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container font-mono"
+                className="w-full h-11 px-3 rounded-xl bg-bg-input text-text-main text-sm outline-none ring-1 ring-outline focus:ring-2 focus:ring-primary-container font-mono"
               />
               <p className="mt-1 text-[10px] text-text-muted text-left">
                 {t('auth.twoFactorModal.oauthNote', 'OAuth-only accounts have no password; the server skips this check for them.')}
@@ -201,7 +201,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               </div>
               <button
                 onClick={handleCopySecret}
-                className="ml-2 rounded-md p-1.5 text-text-muted hover:bg-surface-container-high hover:text-white"
+                className="ml-2 rounded-md p-1.5 text-text-muted hover:bg-surface-container-high hover:text-text-main"
                 title={t('auth.twoFactorModal.copySecret', 'Copy Secret')}
                 type="button"
               >
@@ -213,13 +213,13 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
             {backupCodes.length > 0 && (
               <div className="mt-3 w-full rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-amber-400">
+                  <span className="text-xs font-semibold text-text-main">
                     {t('auth.twoFactorModal.emergencyBackup', 'Emergency Backup Codes')}
                   </span>
                   <div className="flex gap-1">
                     <button
                       onClick={handleCopyBackupCodes}
-                      className="rounded p-1 text-text-muted hover:text-white"
+                      className="rounded p-1 text-text-muted hover:text-text-main"
                       title={t('auth.twoFactorModal.copyAllCodes', 'Copy All Codes')}
                       type="button"
                     >
@@ -231,7 +231,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
                     </button>
                     <button
                       onClick={handleDownloadBackupCodes}
-                      className="rounded p-1 text-text-muted hover:text-white"
+                      className="rounded p-1 text-text-muted hover:text-text-main"
                       title={t('auth.twoFactorModal.downloadCodes', 'Download Codes')}
                       type="button"
                     >
@@ -239,7 +239,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-amber-200/90 bg-black/30 p-2 rounded border border-amber-500/10">
+                <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-text-main bg-surface-container-low p-2 rounded border border-outline">
                   {backupCodes.map((code, idx) => (
                     <div key={idx} className="text-center">
                       {code}
@@ -275,14 +275,14 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               placeholder="000000"
-              className="h-12 w-48 rounded-xl bg-bg-input text-center text-2xl font-mono tracking-widest text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-primary-container"
+              className="h-12 w-48 rounded-xl bg-bg-input text-center text-2xl font-mono tracking-widest text-text-main outline-none ring-1 ring-outline focus:ring-2 focus:ring-primary-container"
             />
 
             <div className="mt-6 flex gap-3 w-full">
               <button
                 type="button"
                 onClick={() => setStep('qr')}
-                className="w-1/2 rounded-xl bg-surface-container-high py-3 text-xs font-semibold text-white hover:bg-surface-bright cursor-pointer"
+                className="w-1/2 rounded-xl bg-surface-container-high py-3 text-xs font-semibold text-on-surface hover:bg-surface-bright cursor-pointer"
               >
                 {t('common.back', 'Back')}
               </button>
@@ -303,7 +303,7 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 text-green-400 mb-4">
               <ShieldCheck size={36} />
             </div>
-            <h4 className="text-base font-semibold text-white">{t('auth.twoFactorModal.activated', '2FA Activated!')}</h4>
+            <h4 className="text-base font-semibold text-text-main">{t('auth.twoFactorModal.activated', '2FA Activated!')}</h4>
             <p className="mt-2 text-xs text-text-muted">
               {t('auth.twoFactorModal.activatedDesc', 'Your account is now secured with Two-Factor Authentication.')}
             </p>

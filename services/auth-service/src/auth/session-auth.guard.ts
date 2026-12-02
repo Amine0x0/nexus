@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
+import { getStringCookie } from './cookie.config.js';
 
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
@@ -12,7 +13,7 @@ export class SessionAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const token = request.cookies?.session;
+    const token = getStringCookie(request.cookies?.session);
     if (!token) throw new UnauthorizedException('No session cookie found');
 
     const user = await this.authService.validateSession(token);

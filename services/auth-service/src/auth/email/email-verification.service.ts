@@ -24,17 +24,21 @@ export class EmailVerificationService {
   ) {}
 
   private link(path: string, rawToken: string): string {
-    const base = process.env.FRONTEND_URL;
+    const base = (process.env.FRONTEND_URL ?? '').replace(/\/+$/, '');
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 
-  async sendVerification(userId: number, email: string, username: string) {
+  async sendVerification(
+    userId: number,
+    email: string,
+    username: string,
+  ): Promise<boolean> {
     const { raw } = await this.tokens.issue(userId, 'EMAIL_VERIFICATION');
     const content = verificationEmail(
       this.link('/verify-email', raw),
       username,
     );
-    await this.mail.send({
+    return this.mail.send({
       to: email,
       subject: content.subject,
       html: content.html,

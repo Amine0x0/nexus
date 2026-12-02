@@ -381,7 +381,7 @@
       "roomsDesc": "Chat, presence and friends, live across every connected browser.",
       "copilotTitle": "AI note copilot",
       "copilotDesc": "Streamed answers, summaries and flashcards next to your notes.",
-      "orgsTitle": "Organizations and roles",
+      "orgsTitle": "Collectives",
       "orgsDesc": "Create cohorts, manage members, and control access by role.",
       "vaultTitle": "Resource vault",
       "vaultDesc": "Upload, preview and manage your study files.",
@@ -396,8 +396,8 @@
       "createAccount": "Create Account"
     },
     "signInForm": {
-      "campusEmailLabel": "Campus Email / Developer ID",
-      "campusEmailPlaceholder": "name@nexus.com or UID",
+      "campusEmailLabel": "Campus Email",
+      "campusEmailPlaceholder": "name@nexus.com",
       "masterPasswordLabel": "Master Password",
       "passwordPlaceholder": "••••••••••••••••",
       "submitBtn": "Initialize Workspace",
@@ -573,7 +573,7 @@
     "validation": {
       "email": "Invalid email address",
       "password": "Password must be at least 8 characters",
-      "username": "Username must be at least 3 characters"
+      "username": "Username must be 3-32 characters: letters, numbers, _ or -"
     },
     "sessionExpiry": {
       "title": "Your session is about to expire",
@@ -818,6 +818,8 @@
       "isFull": "Collective is full ({{current}}/{{max}})"
     },
     "dialogs": {
+      "confirmPrompt": "Are you sure?",
+      "confirmAction": "Confirm",
       "cancel": "Cancel",
       "delete": "Delete",
       "create": "Create",
