@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsObject,
   IsString,
   MaxLength,
   ValidateNested,
@@ -53,6 +54,7 @@ export class RoadmapContentDto {
 
   @IsArray()
   @ArrayMaxSize(100)
+  @IsObject({ each: true })
   @Type(() => RoadmapStepDto)
   @ValidateNested({ each: true })
   steps!: RoadmapStepDto[];
