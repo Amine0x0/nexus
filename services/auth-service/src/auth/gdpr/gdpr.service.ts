@@ -37,7 +37,7 @@ export class GdprService {
   ) {}
 
   private link(path: string, rawToken: string): string {
-    const base = process.env.FRONTEND_URL;
+    const base = (process.env.FRONTEND_URL ?? '').replace(/\/+$/, '');
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 

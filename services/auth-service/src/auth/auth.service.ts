@@ -51,6 +51,8 @@ const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
 const SEEDER_UNAVAILABLE_MESSAGE =
   'Could not create your account right now. Please try again.';
+const MAIL_UNAVAILABLE_MESSAGE =
+  'Your account was created, but the verification email could not be sent. Use "Resend verification email" once mail delivery is available.';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (
@@ -334,11 +336,14 @@ export class AuthService implements OnModuleInit {
         throw new ServiceUnavailableException(SEEDER_UNAVAILABLE_MESSAGE);
       }
 
-      await this.emailVerification.sendVerification(
+      const sent = await this.emailVerification.sendVerification(
         created.userId,
         created.email,
         created.username,
       );
+      if (!sent) {
+        throw new ServiceUnavailableException(MAIL_UNAVAILABLE_MESSAGE);
+      }
 
       return { message: SIGNUP_PENDING_MESSAGE };
     } catch (error) {
