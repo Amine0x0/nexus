@@ -117,7 +117,7 @@ export function AiCopilot({
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : 'Failed to load conversations');
+          setError(loadError instanceof Error ? loadError.message : t('notes.copilot.errLoadConversations', 'Failed to load conversations'));
         }
       })
       .finally(() => {
@@ -212,7 +212,7 @@ export function AiCopilot({
       const latestConversations = await listCopilotConversations(userTagId);
       setConversations(latestConversations);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Failed to connect to Copilot service');
+      setError(requestError instanceof Error ? requestError.message : t('notes.copilot.errConnect', 'Failed to connect to Copilot service'));
     } finally {
       try {
         setDailyUsage(await getAiDailyUsage(userTagId));
@@ -237,7 +237,7 @@ export function AiCopilot({
       setMessages([createWelcomeMessage()]);
       setContextNoteIds([]);
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Failed to create conversation');
+      setError(createError instanceof Error ? createError.message : t('notes.copilot.errCreateConversation', 'Failed to create conversation'));
     } finally {
       setIsConversationLoading(false);
     }
@@ -264,7 +264,7 @@ export function AiCopilot({
         : [createWelcomeMessage()]);
       setContextNoteIds([]);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Failed to open conversation');
+      setError(loadError instanceof Error ? loadError.message : t('notes.copilot.errOpenConversation', 'Failed to open conversation'));
     } finally {
       setIsConversationLoading(false);
     }
@@ -372,7 +372,11 @@ export function AiCopilot({
           {dailyUsage && (
             <span
               className="text-[10px] text-text-muted"
-              title={`${dailyUsage.chatMessages.used}/${dailyUsage.chatMessages.limit} messages used. Resets ${new Date(dailyUsage.resetsAt).toLocaleString()}.`}
+              title={t('notes.copilot.dailyUsageTooltip', '{{used}}/{{limit}} messages used. Resets {{resetsAt}}.', {
+                used: dailyUsage.chatMessages.used,
+                limit: dailyUsage.chatMessages.limit,
+                resetsAt: new Date(dailyUsage.resetsAt).toLocaleString(),
+              })}
             >
               {t('notes.copilot.dailyMessagesLeft', '{{count}}/{{limit}} messages left today', {
                 count: dailyUsage.chatMessages.remaining,
@@ -401,12 +405,12 @@ export function AiCopilot({
                 </div>
                 <div
                   className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-container-high text-[11px] font-semibold text-on-surface"
-                  title={profileName || 'Your profile'}
+                  title={profileName || t('notes.copilot.yourProfile', 'Your profile')}
                 >
                   <span>{profileName?.trim().charAt(0).toUpperCase() || 'Y'}</span>
                   {profileAvatarUrl && (
                     <img
-                      alt={profileName ? `${profileName}'s profile` : 'Your profile'}
+                      alt={profileName ? t('notes.copilot.userProfileAlt', "{{name}}'s profile", { name: profileName }) : t('notes.copilot.yourProfile', 'Your profile')}
                       className="absolute inset-0 h-full w-full object-cover"
                       onError={(event) => {
                         event.currentTarget.style.display = 'none';
@@ -547,7 +551,7 @@ export function AiCopilot({
                     type="button"
                     onClick={() => setContextNoteIds((current) => current.filter((id) => id !== note.id))}
                     className="text-primary hover:text-text-main cursor-pointer"
-                    aria-label={`Remove ${note.name} from context`}
+                    aria-label={t('notes.copilot.removeNoteContext', 'Remove {{name}} from context', { name: note.name })}
                   >
                     <X size={11} />
                   </button>

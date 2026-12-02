@@ -22,12 +22,12 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setUploadError("Please select a valid image file (PNG, JPG, or WebP).");
+      setUploadError(t("settings.profile.errInvalidImage", "Please select a valid image file (PNG, JPG, or WebP)."));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setUploadError("Image size must be less than 5MB.");
+      setUploadError(t("settings.profile.errImageTooLarge", "Image size must be less than 5MB."));
       return;
     }
 
@@ -196,7 +196,7 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
           />
           {usernameInvalid && (
             <p role="alert" className="text-error text-xs mt-1 font-medium">
-              {t("auth.validation.usernameRule", "Username must be 3-32 characters: letters, numbers, _ or -")}
+              {t("auth.validation.username", "Username must be 3-32 characters: letters, numbers, _ or -")}
             </p>
           )}
         </div>

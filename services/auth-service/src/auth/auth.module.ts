@@ -15,6 +15,7 @@ import { TwoFactorController } from './two-factor/two-factor.controller.js';
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { EmailModule } from './email/email.module.js';
 import { GdprModule } from './gdpr/gdpr.module.js';
+import { getOAuthProviderAvailability } from './oauth-providers.js';
 
 @Module({
   imports: [
@@ -31,9 +32,21 @@ import { GdprModule } from './gdpr/gdpr.module.js';
     PasswordHasher,
     SessionAuthGuard,
     RolesGuard,
-    GithubStrategy,
-    GoogleStrategy,
-    IntraStrategy,
+    {
+      provide: GithubStrategy,
+      useFactory: () =>
+        getOAuthProviderAvailability().github ? new GithubStrategy() : null,
+    },
+    {
+      provide: GoogleStrategy,
+      useFactory: () =>
+        getOAuthProviderAvailability().google ? new GoogleStrategy() : null,
+    },
+    {
+      provide: IntraStrategy,
+      useFactory: () =>
+        getOAuthProviderAvailability().intra42 ? new IntraStrategy() : null,
+    },
     TwoFactorService,
   ],
   exports: [AuthService, SessionAuthGuard, RolesGuard, TwoFactorService],

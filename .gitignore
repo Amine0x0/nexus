@@ -10,3 +10,14 @@ node_modules
 prisma/studio
 backups/
 todo
+docs-guides/
+truth/
+
+services/UserSeeder
+services/study-service
+services/status-service
+services/schedule-service
+services/pgbouncer
+services/migrator
+services/dashboard-settings
+services/chat_system

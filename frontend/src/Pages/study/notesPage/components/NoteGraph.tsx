@@ -88,6 +88,15 @@ function sameGraph(left: GraphData, right: GraphData) {
   );
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps) {
   const { t } = useTranslation();
   const themeColors = useMemo(() => {
@@ -174,7 +183,7 @@ export function NoteGraph({ nodes, activeNoteId, onSelectNote }: NoteGraphProps)
                 graphData={graph}
                 backgroundColor={themeColors.background}
                 enableNodeDrag
-                nodeLabel="name"
+                nodeLabel={(node: GraphNode) => escapeHtml(node.name ?? '')}
                 nodeRelSize={5}
                 nodeColor={(node: GraphNode) => {
                   if (node.id === activeNoteId) return themeColors.active;

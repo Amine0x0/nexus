@@ -18,8 +18,8 @@ export class MailService implements OnModuleInit {
       return;
     }
 
-    const user =   process.env.SMTP_USER?.trim();
-    const pass =   process.env.SMTP_PASS ?? '';
+    const user = process.env.SMTP_USER?.trim();
+    const pass = process.env.SMTP_PASS ?? '';
     const secure = process.env.SMTP_SECURE === 'true';
 
     this.transporter = createTransport({
@@ -47,19 +47,29 @@ export class MailService implements OnModuleInit {
       return false;
     }
     try {
-      await this.transporter.sendMail({
+      const info = await this.transporter.sendMail({
         from: this.from,
         to: options.to,
         subject: options.subject,
         html: options.html,
         text: options.text,
       });
+
+      if (info.rejected.length > 0 || info.accepted.length === 0) {
+        this.logger.error(
+          `recipient rejected: ${info.rejected.map(String).join(', ')} response=${info.response}`,
+        );
+        return false;
+      }
       return true;
     } catch (err) {
+      const e = err as Error & {
+        code?: string;
+        command?: string;
+        responseCode?: number;
+      };
       this.logger.error(
-        `failed to send "${options.subject}" to ${options.to}: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        `send failed: code=${e.code} command=${e.command} responseCode=${e.responseCode} msg=${e.message}`,
       );
       return false;
     }

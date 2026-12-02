@@ -2,19 +2,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 type LegalFooterProps = {
-  // "inline" is the login card's one-line notice ("By continuing you accept
-  // the Terms and Privacy Policy"). "bar" is the standalone footer used on
-  // authenticated pages, where the visitor is no longer accepting anything.
   variant?: 'inline' | 'bar';
 };
 
-/**
- * The only place the Terms and Privacy Policy links are rendered.
- *
- * They used to live in AuthFooter, which is mounted by AuthCard, so they were
- * reachable only while signed out. Signed-in users had no link to either
- * document anywhere in the app.
- */
 export default function LegalFooter({ variant = 'bar' }: LegalFooterProps) {
   const { t } = useTranslation();
 
