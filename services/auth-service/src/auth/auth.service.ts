@@ -290,6 +290,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async rotateSession(token: string, meta: SessionMeta = {}) {
+    if (!token) throw new UnauthorizedException();
     const current = await this.validateSession(token);
     if (!current) return null;
 
@@ -541,7 +542,6 @@ export class AuthService implements OnModuleInit {
     }
 
     const session = await this.createSession(user.userId, meta);
-    console.log('suuuuuuuuuuuuucess session !!!!');
     return {
       isTwoFactorRequired: false as const,
       message: 'User logged in successfully',
