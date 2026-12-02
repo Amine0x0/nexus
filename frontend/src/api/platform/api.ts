@@ -318,9 +318,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to save task: ${res.statusText}`);
     }
 
     return await res.json();
@@ -383,9 +382,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to update task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to update task: ${res.statusText}`);
     }
 
     return await res.json();

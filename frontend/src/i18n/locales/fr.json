@@ -301,15 +301,10 @@
       "cancel": "Annuler",
       "saveEvent": "Enregistrer l'événement",
       "creating": "Création en cours...",
-      "slotTaken": "Créneau occupé",
       "invalidTime": "Heure invalide",
       "invalidDate": "Date invalide",
       "timeFormatHelp": "Format : HH:MM AM/PM (ex. 10:00 AM)",
-      "dateFormatHelp": "Veuillez entrer une date valide (ne peut pas être 0/0/0000).",
-      "conflictTitle": "Créneau horaire déjà occupé",
-      "conflictWith": "En conflit avec",
-      "nextAvailable": "Prochain disponible :",
-      "useThisTime": "Utiliser cette heure"
+      "dateFormatHelp": "Veuillez entrer une date valide (ne peut pas être 0/0/0000)."
     },
     "editEventModal": {
       "title": "Modifier la tâche",

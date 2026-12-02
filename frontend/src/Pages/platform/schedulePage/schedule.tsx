@@ -111,35 +111,6 @@ export function MySchedule() {
     notifyScheduleChange();
   };
 
-  const handleToggleStatus = async (item: ScheduleItem) => {
-    if (!userTagId) return;
-    const nextStatus =
-      item.status === "upcoming"
-        ? "now"
-        : item.status === "now"
-          ? "finished"
-          : "upcoming";
-
-    const nextBadge =
-      nextStatus === "finished"
-        ? "Finished"
-        : nextStatus === "now"
-          ? "In Progress"
-          : "Upcoming";
-
-    try {
-      const updated = await ScheduleAPI.update(item.id, {
-        status: nextStatus,
-        badge_label: nextBadge,
-      }, userTagId);
-      setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
-      showToast(t("schedule.toasts.updatedStatusTo", { status: nextBadge }));
-      notifyScheduleChange();
-    } catch {
-      showToast(t("schedule.toasts.failedUpdateStatus"));
-    }
-  };
-
   const handleDeleteItem = async (id: string | number) => {
     if (!userTagId) return;
     const result = confirm(t("schedule.toasts.confirmDelete"));
@@ -440,7 +411,7 @@ export function MySchedule() {
         <ScheduleWeekGrid
           items={items}
           currentDate={currentDate}
-          onToggleStatus={handleToggleStatus}
+          // onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
           onEditItem={(item) => setEditingItem(item)}
         />
@@ -450,7 +421,7 @@ export function MySchedule() {
         <ScheduleDayView
           items={items}
           currentDate={currentDate}
-          onToggleStatus={handleToggleStatus}
+          // onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
           onEditItem={(item) => setEditingItem(item)}
         />
@@ -463,7 +434,7 @@ export function MySchedule() {
       {/* Full Task List & Sprints Section */}
       <ScheduleTaskList
         items={items}
-        onToggleStatus={handleToggleStatus}
+        // onToggleStatus={handleToggleStatus}
         onDeleteItem={handleDeleteItem}
         onEditItem={(item) => setEditingItem(item)}
         onShowDetail={(item) => setShowItem(item)}
@@ -476,7 +447,6 @@ export function MySchedule() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateItem}
-        existingItems={items}
       />
 
       {/* Edit Event Modal */}
@@ -485,7 +455,6 @@ export function MySchedule() {
         item={editingItem}
         onClose={() => setEditingItem(null)}
         onUpdate={handleUpdateItem}
-        existingItems={items}
       />
 
       {/* show event Module */}

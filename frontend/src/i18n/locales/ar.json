@@ -307,15 +307,10 @@
       "cancel": "إلغاء",
       "saveEvent": "حفظ الحدث",
       "creating": "جاري الإنشاء...",
-      "slotTaken": "الوقت محجوز",
       "invalidTime": "وقت غير صالح",
       "invalidDate": "تاريخ غير صالح",
       "timeFormatHelp": "الصيغة: HH:MM AM/PM (مثال: 10:00 AM)",
-      "dateFormatHelp": "يرجى إدخال تاريخ صالح (لا يمكن أن يكون 0/0/0000).",
-      "conflictTitle": "الوقت محجوز مسبقاً",
-      "conflictWith": "يتعارض مع",
-      "nextAvailable": "الموعد المتاح التالي:",
-      "useThisTime": "استخدام هذا الوقت"
+      "dateFormatHelp": "يرجى إدخال تاريخ صالح (لا يمكن أن يكون 0/0/0000)."
     },
     "editEventModal": {
       "title": "تعديل مهمة الجدول",

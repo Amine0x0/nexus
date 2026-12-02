@@ -301,15 +301,10 @@
       "cancel": "Cancel",
       "saveEvent": "Save Event",
       "creating": "Creating...",
-      "slotTaken": "Slot Taken",
       "invalidTime": "Invalid Time",
       "invalidDate": "Invalid Date",
       "timeFormatHelp": "Format: HH:MM AM/PM (e.g. 10:00 AM)",
-      "dateFormatHelp": "Please enter a valid date (cannot be 0/0/0000).",
-      "conflictTitle": "Time slot already taken",
-      "conflictWith": "Conflicts with",
-      "nextAvailable": "Next available:",
-      "useThisTime": "Use this time"
+      "dateFormatHelp": "Please enter a valid date (cannot be 0/0/0000)."
     },
     "editEventModal": {
       "title": "Update Schedule Task",

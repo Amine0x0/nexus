@@ -7,6 +7,7 @@ import {
   IsInt,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -20,14 +21,17 @@ export class CreateScheduleDto {
   userTagId?: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   name?: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   title?: string;
 
   @IsString()
+  @MaxLength(2000)
   @IsOptional()
   description?: string;
 
