@@ -29,6 +29,7 @@ import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
+import { getOAuthProviderAvailability } from './oauth-providers.js';
 import {
   cookieOptions,
   sessionMeta,
@@ -85,6 +86,11 @@ export class AuthController {
 
     const profile = await this.authService.getDataProfile(current.sub);
     return { ...profile, expiresAt: current.expiresAt };
+  }
+
+  @Get('oauth/providers')
+  oauthProviders() {
+    return getOAuthProviderAvailability();
   }
 
   @Post('session/refresh')
@@ -259,7 +265,6 @@ export class AuthController {
       }
 
       res.cookie('session', result.session_token, cookieOptions);
-      console.log('successUrl=====> ', successUrl);
       return res.redirect(successUrl);
     } catch (error) {
       if (error instanceof ConflictException) {

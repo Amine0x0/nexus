@@ -1,7 +1,10 @@
-
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { axiosInstance } from '../../../api/auth/axiosInstance';
 
 export type OAuthProvider = 'github' | 'google' | 'intra42';
+
+type OAuthProviderAvailability = Record<OAuthProvider, boolean>;
 
 type OAuthButtonsProps = {
   onProviderClick: (provider: OAuthProvider) => void;
@@ -9,11 +12,29 @@ type OAuthButtonsProps = {
 
 export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
   const { t } = useTranslation();
+  const [providers, setProviders] =
+    useState<OAuthProviderAvailability | null>(null);
+
+  useEffect(() => {
+    void axiosInstance
+      .get<OAuthProviderAvailability>('/api/auth/oauth/providers')
+      .then(({ data }) => setProviders(data))
+      .catch((error: unknown) => {
+        console.error('Failed to load OAuth provider availability', error);
+        setProviders({ github: false, google: false, intra42: false });
+      });
+  }, []);
+
+  if (!providers || (!providers.github && !providers.google && !providers.intra42)) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col gap-space-xs">
       <button
-        className="auth-provider-button auth-provider-button--github"
+        className={`auth-provider-button auth-provider-button--github ${
+          providers.github ? '' : 'hidden'
+        }`}
         type="button"
         onClick={() => onProviderClick('github')}
       >
@@ -33,7 +54,7 @@ export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
 
       <div className="grid grid-cols-2 gap-space-xs">
         <button
-          className="auth-provider-button"
+          className={`auth-provider-button ${providers.google ? '' : 'hidden'}`}
           type="button"
           onClick={() => onProviderClick('google')}
         >
@@ -59,7 +80,7 @@ export default function OAuthButtons({ onProviderClick }: OAuthButtonsProps) {
         </button>
 
         <button
-          className="auth-provider-button"
+          className={`auth-provider-button ${providers.intra42 ? '' : 'hidden'}`}
           type="button"
           onClick={() => onProviderClick('intra42')}
         >
