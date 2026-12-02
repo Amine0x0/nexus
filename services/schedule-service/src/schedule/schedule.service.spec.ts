@@ -107,4 +107,34 @@ describe('ScheduleService', () => {
       expect.objectContaining({ row: 1, field: 'description' }),
     ]);
   });
+
+  it('flags non-object rows (null, primitives, arrays) in importSchedules without throwing 500', async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u1', userTagId: 'hassan' });
+
+    const report = await service.importSchedules('hassan', {
+      format: 'json',
+      dryRun: true,
+      data: [
+        null,
+        'not-an-object',
+        [],
+        {
+          name: 'Valid row',
+          date: '2026-12-05',
+          startTime: '10:00',
+          duration: 60,
+          description: '',
+        },
+      ],
+    });
+
+    expect(report.total).toBe(4);
+    expect(report.valid).toBe(1);
+    expect(report.errors).toEqual([
+      { row: 1, field: 'row', message: 'row must be an object' },
+      { row: 2, field: 'row', message: 'row must be an object' },
+      { row: 3, field: 'row', message: 'row must be an object' },
+    ]);
+    expect(report.preview).toHaveLength(1);
+  });
 });

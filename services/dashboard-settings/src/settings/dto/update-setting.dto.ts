@@ -3,30 +3,32 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
 export class UpdateSettingDto {
   @IsString()
+  @MaxLength(60)
   @IsOptional()
   userId?: string;
 
   @IsString()
+  @MaxLength(60)
   @IsOptional()
   userTagId?: string;
 
   @IsString()
+  @MaxLength(60)
   @IsOptional()
   userTag?: string;
 
   @IsString()
-  @MaxLength(20)
+  @Matches(/^[A-Za-z0-9_-]{3,32}$/, {
+    message: 'Username must be 3-32 characters: letters, numbers, _ or -',
+  })
   @IsOptional()
   username?: string;
-
-  @IsString()
-  @IsOptional()
-  email?: string;
 
   @IsString()
   @IsOptional()
@@ -56,9 +58,12 @@ export class UpdateSettingDto {
   roleTitle?: string;
 
   @IsString()
+  @MaxLength(30)
   @IsOptional()
   status?: string;
 
+  @IsString()
+  @MaxLength(500)
   @IsOptional()
   bio?: string;
 

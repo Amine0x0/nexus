@@ -146,13 +146,19 @@ export function MySchedule() {
       const text = await file.text();
       const data = isCsv ? text : JSON.parse(text);
       const format = isCsv ? 'csv' : 'json';
+      if (!isCsv && (!Array.isArray(data) || data.length === 0)) {
+        setImportReport(null);
+        setPendingImport(null);
+        showToast(t("schedule.toasts.importFailed", "Import failed"));
+        return;
+      }
       // Validate first: nothing is written before the user confirms the report.
       const report = await ScheduleAPI.importSchedules(
         { format, data, dryRun: true },
         userTagId,
       );
       setImportReport(report);
-      setPendingImport({ format, data });
+      setPendingImport((report.valid ?? 0) > 0 && (report.preview?.length ?? 0) > 0 ? { format, data } : null);
     } catch (err) {
       setImportReport(null);
       setPendingImport(null);

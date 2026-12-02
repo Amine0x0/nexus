@@ -11,8 +11,11 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { t } = useTranslation();
-  const MAX_USERNAME_LENGTH = 20;
+  const MAX_USERNAME_LENGTH = 32;
   const MAX_ROLE_LENGTH = 10;
+  const usernameInvalid =
+    profile.username.trim().length > 0 &&
+    !/^[A-Za-z0-9_-]{3,32}$/.test(profile.username.trim());
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -187,8 +190,15 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             maxLength={MAX_USERNAME_LENGTH}
             onChange={(e) => onChange({ username: e.target.value })}
             placeholder={t("settings.profile.usernamePlaceholder", "Username")}
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-body-md text-body-md"
+            className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:outline-none font-body-md text-body-md ${
+              usernameInvalid ? "border-error/60 focus:border-error" : "border-outline focus:border-primary"
+            }`}
           />
+          {usernameInvalid && (
+            <p role="alert" className="text-error text-xs mt-1 font-medium">
+              {t("auth.validation.usernameRule", "Username must be 3-32 characters: letters, numbers, _ or -")}
+            </p>
+          )}
         </div>
 
         <div>

@@ -517,7 +517,9 @@ export const SettingsAPI = {
       const message =
         typeof body.message === 'string'
           ? body.message
-          : `Could not save settings (${res.status})`;
+          : Array.isArray(body.message)
+            ? body.message.join(', ')
+            : `Could not save settings (${res.status})`;
       throw new Error(message);
     }
     return await res.json();

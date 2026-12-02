@@ -168,6 +168,13 @@ function csvCell(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
+function asCellText(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value).trim();
+  }
+  return '';
+}
+
 /** Identity used to make re-importing the same file a no-op. */
 function importKey(name: string, date: string, startTime: string): string {
   return `${name.trim().toLowerCase()}|${date}|${startTime}`;
@@ -394,11 +401,16 @@ export class ScheduleService {
 
     rawRows.forEach((raw, index) => {
       const rowNumber = index + 1;
-      const name = String(raw.name ?? '').trim();
-      const date = String(raw.date ?? '').trim();
-      const startTime = String(raw.startTime ?? raw.start_time ?? '').trim();
-      const duration = String(raw.duration ?? '').trim();
-      const description = String(raw.description ?? '').trim();
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        errors.push({ row: rowNumber, field: 'row', message: 'row must be an object' });
+        return;
+      }
+
+      const name = asCellText(raw.name);
+      const date = asCellText(raw.date);
+      const startTime = asCellText(raw.startTime ?? raw.start_time);
+      const duration = asCellText(raw.duration);
+      const description = asCellText(raw.description);
       const rowErrors: RowError[] = [];
 
       if (!name || name.length > 100) {

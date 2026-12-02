@@ -152,12 +152,14 @@ export function MySettings() {
 
     const trimmedUsername = profile.username.trim();
     const trimmedRoleTitle = profile.roleTitle.trim();
-    if (!trimmedUsername) {
-      showToast("Username cannot be empty", "error");
-      return;
-    }
-    if (trimmedUsername.length > 20) {
-      showToast("Username cannot be longer than 20 characters", "error");
+    if (!/^[A-Za-z0-9_-]{3,32}$/.test(trimmedUsername)) {
+      showToast(
+        t(
+          "auth.validation.usernameRule",
+          "Username must be 3-32 characters: letters, numbers, _ or -",
+        ),
+        "error",
+      );
       return;
     }
     if (trimmedRoleTitle.length > 10) {
@@ -167,10 +169,13 @@ export function MySettings() {
     setSaving(true);
     try {
       const activeUserTag = user?.userTagId || profile.userTag;
+      const { email: _ignoredEmail, ...profileWithoutEmail } = profile;
       await SettingsAPI.update(
         {
           ...settings,
-          ...profile,
+          ...profileWithoutEmail,
+          username: trimmedUsername,
+          roleTitle: trimmedRoleTitle,
         },
         activeUserTag,
       );
@@ -242,8 +247,8 @@ export function MySettings() {
             <ProfileSection
               profile={profile}
               onChange={(upd) => setProfile((prev) => ({ ...prev, ...upd, 
-                ...(upd.username !== undefined && {username: upd.username.slice(0,20),}),
-                ...(upd.roleTitle !== undefined && {roleTitle: upd.roleTitle.slice(0,10),}),
+                ...(upd.username !== undefined && {username: upd.username.slice(0, 32),}),
+                ...(upd.roleTitle !== undefined && {roleTitle: upd.roleTitle.slice(0, 10),}),
                }))}
             />
 
