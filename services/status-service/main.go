@@ -34,10 +34,9 @@ type seederUserResponse struct {
 	Data map[string]map[string]any `json:"data"`
 }
 
-type promoteUserRequest struct {
+type changeUserRoleRequest struct {
 	UserTagID string `json:"userTagId"`
-	Username  string `json:"username,omitempty"`
-	Role      string `json:"role,omitempty"`
+	Role      string `json:"role"`
 }
 
 type serviceCheck struct {
@@ -313,11 +312,11 @@ func (s *server) deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was deleted", userTagID)})
 }
 
-func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) changeUserRoleHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.currentUser(w, r); !ok {
 		return
 	}
-	var body promoteUserRequest
+	var body changeUserRoleRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "Request body must be valid JSON"})
 		return
@@ -338,22 +337,11 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fields := make(map[string]string)
-	if strings.TrimSpace(body.Username) != "" {
-		fields["username"] = strings.TrimSpace(body.Username)
-	}
 	requestedRole := strings.ToUpper(strings.TrimSpace(body.Role))
-	if requestedRole != "" {
-		switch requestedRole {
-		case "ADMIN", "USER", "GUEST":
-			fields["role"] = requestedRole
-		default:
-			jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "Role must be one of ADMIN, USER, or GUEST"})
-			return
-		}
-	}
-	if len(fields) == 0 {
-		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "At least one field to update is required"})
+	switch requestedRole {
+	case "ADMIN", "USER", "GUEST":
+	default:
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"message": "Role must be one of ADMIN, USER, or GUEST"})
 		return
 	}
 
@@ -368,7 +356,7 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 	target.RawQuery = query.Encode()
 	payload, err := json.Marshal(map[string]any{
 		"userTagId": userTagID,
-		"fields":    fields,
+		"fields":    map[string]string{"role": requestedRole},
 	})
 	if err != nil {
 		jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"message": "User seeder configuration is unavailable"})
@@ -396,7 +384,7 @@ func (s *server) promoteUserHandler(w http.ResponseWriter, r *http.Request) {
 		forwardSeederError(w, resp)
 		return
 	}
-	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s was updated", userTagID), "role": requestedRole})
+	jsonResponse(w, http.StatusOK, map[string]string{"message": fmt.Sprintf("User %s role was updated", userTagID), "role": requestedRole})
 }
 
 func main() {
@@ -421,7 +409,7 @@ func main() {
 	mux.HandleFunc("GET /status", s.statusHandler)
 	mux.HandleFunc("GET /users", s.usersHandler)
 	mux.HandleFunc("DELETE /users", s.deleteUserHandler)
-	mux.HandleFunc("PATCH /users", s.promoteUserHandler)
+	mux.HandleFunc("PATCH /users", s.changeUserRoleHandler)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {

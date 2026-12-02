@@ -33,7 +33,6 @@ export function AdminStatusPage() {
   const [deletingTag, setDeletingTag] = useState<string | null>(null);
   const [promotingTag, setPromotingTag] = useState<string | null>(null);
   const [editingTag, setEditingTag] = useState<string | null>(null);
-  const [editingUsername, setEditingUsername] = useState('');
   const [editingRole, setEditingRole] = useState('USER');
   const [savingTag, setSavingTag] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -111,36 +110,38 @@ export function AdminStatusPage() {
     }
   };
 
-  const startEditUser = (target: UserRecord) => {
+  const startEditRole = (target: UserRecord) => {
     setEditingTag(target.userTagId);
-    setEditingUsername(target.username);
     setEditingRole(target.role);
   };
 
-  const cancelEditUser = () => {
+  const cancelEditRole = () => {
     setEditingTag(null);
   };
 
-  const saveEditUser = async (target: UserRecord) => {
-    if (!window.confirm(t('adminStatus.confirmSave', { username: target.username }))) return;
+  const saveRoleChange = async (target: UserRecord) => {
+    if (!window.confirm(t('adminStatus.confirmRoleChange', {
+      username: target.username,
+      currentRole: target.role,
+      role: editingRole,
+    }))) return;
     setSavingTag(target.userTagId);
     setError(null);
     try {
       await axiosInstance.patch('/api/admin-status/users', {
         userTagId: target.userTagId,
-        username: editingUsername,
         role: editingRole,
       });
       setUsers((current) => current.map((entry) => (
-        entry.userTagId === target.userTagId ? { ...entry, username: editingUsername, role: editingRole } : entry
+        entry.userTagId === target.userTagId ? { ...entry, role: editingRole } : entry
       )));
-      setNotice(t('adminStatus.savedNotice', { username: target.username }));
+      setNotice(t('adminStatus.roleChangedNotice', { username: target.username, role: editingRole }));
       setEditingTag(null);
     } catch (requestError) {
       const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
         ? requestError.response?.data?.message
         : undefined;
-      setError(responseMessage ?? t('adminStatus.saveError', { username: target.username }));
+      setError(responseMessage ?? t('adminStatus.roleChangeError', { username: target.username }));
     } finally {
       setSavingTag(null);
     }
@@ -223,16 +224,7 @@ export function AdminStatusPage() {
               {users.map((entry) => (
                 <tr className="border-b border-outline last:border-0" key={entry.userTagId}>
                   <td className="px-3 py-3 font-medium text-on-surface">
-                    {editingTag === entry.userTagId ? (
-                      <input
-                        className="w-full rounded-lg border border-outline bg-surface-container-low px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"
-                        value={editingUsername}
-                        onChange={(e) => setEditingUsername(e.target.value)}
-                        type="text"
-                        placeholder={t('adminStatus.username')}
-                        aria-label={t('adminStatus.username')}
-                      />
-                    ) : entry.username}
+                    {entry.username}
                   </td>
                   <td className="px-3 py-3 text-on-surface-variant">{entry.email}</td>
                   <td className="px-3 py-3">
@@ -268,14 +260,14 @@ export function AdminStatusPage() {
                         <>
                           <button
                             className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10"
-                            onClick={() => void saveEditUser(entry)}
+                            onClick={() => void saveRoleChange(entry)}
                             type="button"
                           >
-                            {savingTag === entry.userTagId ? t('adminStatus.saving') : t('adminStatus.save')}
+                            {savingTag === entry.userTagId ? t('adminStatus.savingRole') : t('adminStatus.saveRole')}
                           </button>
                           <button
                             className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10"
-                            onClick={() => void cancelEditUser()}
+                            onClick={() => void cancelEditRole()}
                             type="button"
                           >
                             {t('adminStatus.cancel')}
@@ -286,10 +278,10 @@ export function AdminStatusPage() {
                           <button
                             className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={deletingTag !== null || promotingTag !== null || savingTag !== null}
-                            onClick={() => startEditUser(entry)}
+                            onClick={() => startEditRole(entry)}
                             type="button"
                           >
-                            {t('adminStatus.edit')}
+                            {t('adminStatus.editRole')}
                           </button>
                           <button
                             className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"

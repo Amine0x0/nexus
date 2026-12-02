@@ -1096,8 +1096,13 @@
     "usersCount": "{{count}} accounts from the auth user table",
     "username": "Username",
     "email": "Email",
+    "role": "Role",
     "userTag": "User tag",
     "actions": "Actions",
+    "editRole": "Edit role",
+    "saveRole": "Save role",
+    "savingRole": "Saving role…",
+    "cancel": "Cancel",
     "promote": "Promote to admin",
     "promoting": "Promoting…",
     "administrator": "Administrator",
@@ -1109,7 +1114,10 @@
     "deleteError": "Unable to delete {{username}}.",
     "confirmPromote": "Promote {{username}} ({{email}}) to administrator?",
     "promotedNotice": "Promoted {{username}} to administrator.",
-    "promoteError": "Unable to promote {{username}}."
+    "promoteError": "Unable to promote {{username}}.",
+    "confirmRoleChange": "Change {{username}}’s role from {{currentRole}} to {{role}}?",
+    "roleChangedNotice": "Changed {{username}}’s role to {{role}}.",
+    "roleChangeError": "Unable to change {{username}}’s role."
   },
   "seederOutage": {
     "title": "The account service is unavailable",

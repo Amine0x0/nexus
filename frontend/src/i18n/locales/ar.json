@@ -1110,8 +1110,13 @@
     "usersCount": "{{count}} حسابات في جدول المصادقة",
     "username": "اسم المستخدم",
     "email": "البريد الإلكتروني",
+    "role": "الدور",
     "userTag": "وسم المستخدم",
     "actions": "الإجراءات",
+    "editRole": "تعديل الدور",
+    "saveRole": "حفظ الدور",
+    "savingRole": "جارٍ حفظ الدور…",
+    "cancel": "إلغاء",
     "promote": "ترقية إلى مسؤول",
     "promoting": "جارٍ الترقية…",
     "administrator": "مسؤول",
@@ -1123,7 +1128,10 @@
     "deleteError": "تعذّر حذف {{username}}.",
     "confirmPromote": "هل تريد ترقية {{username}} ({{email}}) إلى مسؤول؟",
     "promotedNotice": "تمت ترقية {{username}} إلى مسؤول.",
-    "promoteError": "تعذّر ترقية {{username}}."
+    "promoteError": "تعذّر ترقية {{username}}.",
+    "confirmRoleChange": "هل تريد تغيير دور {{username}} من {{currentRole}} إلى {{role}}؟",
+    "roleChangedNotice": "تم تغيير دور {{username}} إلى {{role}}.",
+    "roleChangeError": "تعذّر تغيير دور {{username}}."
   },
   "seederOutage": {
     "title": "خدمة الحسابات غير متاحة",
