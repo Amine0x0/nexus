@@ -31,10 +31,11 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private readonly producer = this.kafka.producer({
     createPartitioner: Partitioners.DefaultPartitioner,
   });
-  // unique group per instance: every gateway must see every event
+
   private readonly consumer = this.kafka.consumer({
     groupId: `gateway-${randomUUID()}`,
   });
+
   private readonly handlers = new Map<string, (value: any) => void | Promise<void>>();
 
   on(topic: string, fn: (value: any) => void | Promise<void>) {
@@ -75,35 +76,6 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
     });
     this.log.log(`consuming ${topics.join(', ')}`);
   }
-  // async onModuleInit() {
-  //   const topics = Object.values(TOPICS);
-  //   const admin = this.kafka.admin();
-  //   await admin.connect();
-  //   const existing = await admin.listTopics();
-  //   const missing = topics.filter((t) => !existing.includes(t));
-  //   if (missing.length)
-  //     await admin.createTopics({
-  //       waitForLeaders: true,
-  //       topics: missing.map((topic) => ({ topic, numPartitions: 3 })),
-  //     });
-  //   await admin.disconnect();
-
-  //   await this.producer.connect();
-  //   await this.consumer.connect();
-  //   await this.consumer.subscribe({ topics, fromBeginning: false });
-  //   await this.consumer.run({
-  //     eachMessage: async ({ topic, message }) => {
-  //       if (!message.value) return;
-  //       try {
-  //         this.handlers.get(topic)?.(JSON.parse(message.value.toString()));
-  //       } catch (e) {
-  //         this.log.error(`${topic}: ${(e as Error).message}`);
-  //       }
-  //     },
-  //   });
-  //   this.log.log(`consuming ${topics.join(', ')}`);
-  // }
-
   async onModuleDestroy() {
     await this.consumer.disconnect().catch(() => undefined);
     await this.producer.disconnect().catch(() => undefined);

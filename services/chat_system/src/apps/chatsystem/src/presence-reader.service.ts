@@ -17,7 +17,7 @@ export class PresenceReader implements OnModuleDestroy {
       values = await this.redis.mget(ids.map((id) => `user:${id}:presence`));  
     } catch (e) {  
       console.error('presence mget failed, defaulting to offline:', e);  
-      return offline;                       // Redis down -> everyone shows offline, no 500  
+      return offline;  
     }  
     return new Map(ids.map((id, index) => {  
       const value = values[index];  

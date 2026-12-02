@@ -339,7 +339,6 @@ export class ChatService {
     return { ok: true };
   }
 
-  // ---------- membership / invites ----------
   private async assertMember(guildId: bigint, userId: bigint) {
     const ok = await this.prisma.member.findUnique({
       where: { guildId_userId: { guildId, userId } },
@@ -408,9 +407,7 @@ export class ChatService {
     return { ok: true };  
   }
 
-
-
-async joinByInvite(token: string, userTagId: string) {  
+  async joinByInvite(token: string, userTagId: string) {  
     const uid = await this.uid(userTagId);  
     const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });  
     if (!invite) throw new NotFoundException('This invite code is not valid');  
@@ -419,9 +416,7 @@ async joinByInvite(token: string, userTagId: string) {
     if (invite.expiresAt && invite.expiresAt < new Date()) {  
       await this.prisma.invite.delete({ where: { code: invite.code } }).catch(() => {});  
       throw new ForbiddenException('This invite code has expired');  
-    }  
-  
-    // (a) banned users can never join this collective, even with a fresh code  
+    }    
     const banned = await this.prisma.guildBan.findUnique({  
       where: { guildId_userId: { guildId: invite.guildId, userId: uid } },  
       select: { guildId: true },  
@@ -433,9 +428,7 @@ async joinByInvite(token: string, userTagId: string) {
     });  
     if (!existing) {  
       try {  
-        await this.prisma.$transaction(async (tx) => {  
-          // (c) consume the invite atomically — only succeeds if still unused.  
-          // If two requests race, one gets count=0 and fails.  
+        await this.prisma.$transaction(async (tx) => {    
           const consumed = await tx.invite.updateMany({  
             where: { code: invite.code, usedAt: null },  
             data: { usedAt: new Date() },  
@@ -455,7 +448,6 @@ async joinByInvite(token: string, userTagId: string) {
         });  
       } catch (error) {  
         if (error instanceof ConflictException) throw error;  
-        // concurrent join via another code — treat as already a member  
         if ((error as { code?: string })?.code === 'P2002') {  
           throw new ConflictException('Already a member');  
         }  
@@ -467,12 +459,6 @@ async joinByInvite(token: string, userTagId: string) {
     await this.publishMembership(members.map((m) => m.userId));  
     return this.shapeCollective(guild);  
   }
-
-  // ---------- messages ----------
-  /**
-   * Resolve a room id against BOTH channel tables. Missing room -> 403
-   * (same as no access) so ids can't be probed.
-   */
   private async resolveChannel(cid: bigint) {
     const guildChannel = await this.prisma.channel.findUnique({ where: { channelId: cid } });
     if (guildChannel) return { kind: 'guild' as const, channel: guildChannel };
@@ -481,7 +467,6 @@ async joinByInvite(token: string, userTagId: string) {
     throw new ForbiddenException('No access');
   }
 
-  /** Membership check that works for guild channels and DM channels alike. */
   private async assertCanReadChannel(channelId: bigint, userId: bigint) {
     const resolved = await this.resolveChannel(channelId);
     if (resolved.kind === 'guild') {
@@ -518,8 +503,6 @@ async joinByInvite(token: string, userTagId: string) {
     const beforeId = before ? parseId(before, 'before') : undefined;  
     const resolved = await this.assertCanReadChannel(cid, uid);  
     const take = Math.min(Math.max(Number(limit) || 50, 1), 100);  
-  
-    // owner-muted members: their messages are hidden from everyone in this collective  
     let hiddenIds: bigint[] = [];  
     if (resolved.kind === 'guild') {  
       const muted = await this.prisma.member.findMany({  
@@ -528,7 +511,6 @@ async joinByInvite(token: string, userTagId: string) {
       });  
       hiddenIds = muted.map(m => m.userId);  
     }  
-  
     const messages = await this.prisma.message.findMany({  
       where: {  
         ...(resolved.kind === 'guild' ? { channelId: cid } : { dmChannelId: cid }),  
@@ -546,7 +528,6 @@ async joinByInvite(token: string, userTagId: string) {
     };  
   }  
 
-  /** Guild channels only (used by the roster endpoint). */
   private async assertGuildChannel(channelId: bigint, userId: bigint) {
     const resolved = await this.resolveChannel(channelId);
     if (resolved.kind !== 'guild') throw new ForbiddenException('No access');
@@ -554,14 +535,12 @@ async joinByInvite(token: string, userTagId: string) {
     return resolved.channel;
   }
 
-  /** Public entry: caller identified by userTagId. */
   async createRoomMessage(roomId: string, userTagId: string, content: string, replyToId?: string, files: Express.Multer.File[] = []) {
     const uid = await this.uid(userTagId);
     const cid = parseId(roomId, 'roomId');
     return this.postMessage(uid, cid, content, replyToId, files);
   }
 
-  /** Internal: identity already verified. validate -> persist -> publish to Kafka. */
   private async postMessage(uid: bigint, cid: bigint, content: string, replyToId?: string, files: Express.Multer.File[] = []) {
     const text = String(content ?? '').trim();
     if (!text && files.length === 0) throw new BadRequestException('Empty message');
@@ -663,7 +642,6 @@ async joinByInvite(token: string, userTagId: string) {
       if (deleted.count === 0) throw new NotFoundException('Message not found');
       return { files: message.files, channelId: message.channelId ?? message.dmChannelId };
     });
-    // remove the blobs from disk — File rows are cascade-deleted, files are not
     for (const f of files) await unlink(f.path).catch(() => {});
 
     void this.kafka.publish(TOPICS.messages, `channel:${channelId}`, {
@@ -748,7 +726,6 @@ async joinByInvite(token: string, userTagId: string) {
     return shapeMessage(updated).reactions;
   }
 
-  // ---------- roster / presence ----------
   async getRoomMembers(roomId: string, userTagId: string) {
     const uid = await this.uid(userTagId);
     const cid = parseId(roomId, 'roomId');
@@ -799,7 +776,6 @@ async joinByInvite(token: string, userTagId: string) {
     return { ok: true };
   }
 
-  // ---------- DMs (friend graph, direct channels) ----------
   async getDirectMessages(userTagId: string) {
     const uid = await this.uid(userTagId);
     const friendships = await this.prisma.friendship.findMany({
@@ -966,9 +942,9 @@ async joinByInvite(token: string, userTagId: string) {
     log.log(friendship);
     if (!friendship) {
       throw new ForbiddenException('You must be friends to use direct messages');
+    }
   }
-  }
-  /** add friend both ways -> creates DM channel */
+
   async addFriend(userTagId: string, partnerId: string) {
     const a = await this.uid(userTagId);
     const b = await this.targetUser(partnerId, 'partnerId');
@@ -1001,7 +977,6 @@ async joinByInvite(token: string, userTagId: string) {
     return { ok: true };
   }
 
-  /** Delete the DM channel between two users (and all messages inside it). */
   private async deleteDmChannel(a: bigint, b: bigint) {
     const lo = a < b ? a : b;
     const hi = a < b ? b : a;
@@ -1020,12 +995,10 @@ async joinByInvite(token: string, userTagId: string) {
         await unlink(file.path).catch(() => {});
       }
     }
-
     const removed = await this.prisma.directChannel.deleteMany({
       where: { channelId: dm.channelId },
     });
     if (removed.count === 0) return;
-
     void this.kafka.publish(TOPICS.messages, `channel:${dm.channelId}`, {
       channel_id: String(dm.channelId),
       type: 'DM_DELETED',
@@ -1043,6 +1016,8 @@ async joinByInvite(token: string, userTagId: string) {
   }
 
   gatewayUrl() {
+    if (!process.env.GATEWAY_PUBLIC_URL?.trim())
+      return {url: ""};
     return {
       url: process.env.GATEWAY_PUBLIC_URL ?? 'ws://localhost:3001/gateway',
     };

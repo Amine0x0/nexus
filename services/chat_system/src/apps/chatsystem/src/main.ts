@@ -16,8 +16,10 @@ async function bootstrap() {
     new PrismaExceptionFilter(httpAdapter),
     new MulterExceptionFilter(),
   );
-  app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180' });
 
+  if (!process.env.FRONTEND_ORIGIN?.trim())
+      return ;
+  app.enableCors({ origin: process.env.FRONTEND_ORIGIN});
   await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }
 void bootstrap();
