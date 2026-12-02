@@ -88,6 +88,12 @@ export function NoteBrowser({
         if (parentId && targetState.type === 'folder') {
           setExpandedFolders(prev => ({ ...prev, [parentId]: true }));
         }
+        if (newNode.type === 'note') {
+          window.requestAnimationFrame(() => {
+            const row = document.querySelector<HTMLElement>(`[data-note-id="${newNode.id}"]`);
+            row?.focus();
+          });
+        }
       }
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Failed to create item');
@@ -148,9 +154,19 @@ export function NoteBrowser({
           if (isFolder) {
             return (
               <div key={node.id} className="flex flex-col">
-                <div 
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
                   onClick={() => toggleFolder(node.id)}
-                  className="flex items-center justify-between group px-2 py-1.5 rounded-lg hover:bg-surface-container-high cursor-pointer text-on-surface-variant text-sm select-none"
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleFolder(node.id);
+                    }
+                  }}
+                  className="flex items-center justify-between group px-2 py-1.5 rounded-lg hover:bg-surface-container-high cursor-pointer text-on-surface-variant text-sm select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <ChevronRight size={14} className={`text-text-muted shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
@@ -161,16 +177,20 @@ export function NoteBrowser({
                     )}
                     <span className="truncate">{node.name}</span>
                   </div>
-                  
-                  <div className="hidden group-hover:flex items-center gap-1">
-                    <button 
+
+                  <div className="flex md:hidden md:group-hover:flex group-focus-within:flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={t('notes.browser.newSubFolder', 'New Sub-folder')}
                       title={t('notes.browser.newSubFolder', 'New Sub-folder')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'folder'); }}
                       className="p-1 hover:bg-surface-container-high rounded text-text-muted hover:text-text-main"
                     >
                       <FolderPlus size={14} />
                     </button>
-                    <button 
+                    <button
+                      type="button"
+                      aria-label={t('notes.browser.newNote', 'New Note')}
                       title={t('notes.browser.newNote', 'New Note')}
                       onClick={(e) => { e.stopPropagation(); startCreating(node.id, 'note'); }}
                       className="p-1 hover:bg-surface-container-high rounded text-text-muted hover:text-text-main"
@@ -178,6 +198,8 @@ export function NoteBrowser({
                       <Plus size={14} />
                     </button>
                     <button
+                      type="button"
+                      aria-label={t('notes.browser.deleteFolder', 'Delete Folder')}
                       title={t('notes.browser.deleteFolder', 'Delete Folder')}
                       onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
                       className="p-1 hover:bg-error-container/50 rounded text-text-muted hover:text-error"
@@ -197,19 +219,31 @@ export function NoteBrowser({
           }
 
           return (
-            <div 
+            <div
               key={node.id}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectNote(node.id)}
-              className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm transition-colors select-none ${
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectNote(node.id);
+                }
+              }}
+              className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isActive ? 'bg-primary/15 text-text-main font-medium border border-primary/30' : 'text-text-muted hover:bg-surface-container-high/60 hover:text-on-surface'
               }`}
+              data-note-id={node.id}
             >
               <FileText size={16} className={`shrink-0 ${isActive ? 'text-primary' : 'text-text-muted'}`} />
               <span className="truncate">{node.name}</span>
               <button
+                type="button"
+                aria-label={t('notes.browser.deleteNote', 'Delete Note')}
                 title={t('notes.browser.deleteNote', 'Delete Note')}
                 onClick={(e) => { e.stopPropagation(); void handleDelete(node); }}
-                className="ml-auto hidden group-hover:block p-1 hover:bg-error-container/50 rounded text-text-muted hover:text-error"
+                className="ml-auto block md:hidden md:group-hover:block group-focus-within:block p-1 hover:bg-error-container/50 rounded text-text-muted hover:text-error"
               >
                 <Trash2 size={13} />
               </button>
