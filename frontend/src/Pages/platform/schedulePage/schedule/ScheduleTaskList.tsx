@@ -5,7 +5,7 @@ import { normalizeTimeFormat } from "./scheduleUtils";
 
 interface ScheduleTaskListProps {
   items: ScheduleItem[];
-  onToggleStatus: (item: ScheduleItem) => void;
+  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
   onShowDetail?: (item: ScheduleItem) => void;
@@ -15,7 +15,6 @@ interface ScheduleTaskListProps {
 
 export function ScheduleTaskList({
   items,
-  onToggleStatus,
   onDeleteItem,
   onEditItem,
   onShowDetail,
@@ -190,24 +189,11 @@ export function ScheduleTaskList({
                       className="mt-1.5 h-4 w-4 shrink-0 accent-primary cursor-pointer"
                     />
                   )}
-                  <button
-                    onClick={() => onToggleStatus(item)}
-                    className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 cursor-pointer ${isFinished
-                        ? "bg-secondary text-on-secondary border-secondary"
-                        : isNow
-                          ? "bg-primary text-on-primary border-primary animate-pulse"
-                          : "border-outline text-transparent hover:border-primary"
-                      }`}
-                  >
-                    <span className="material-symbols-outlined text-sm block">
-                      {isFinished ? "check" : isNow ? "play_arrow" : "check"}
-                    </span>
-                  </button>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span
-                        className={`font-headline-sm text-headline-sm font-semibold truncate ${isFinished
+                        className={`font-headline-sm text-headline-sm font-semibold truncate max-w-full ${isFinished
                             ? "line-through text-text-muted"
                             : "text-text-main"
                           }`}
@@ -216,7 +202,7 @@ export function ScheduleTaskList({
                       </span>
 
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm ${isFinished
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm shrink-0 ${isFinished
                             ? "bg-secondary/20 text-secondary"
                             : isNow
                               ? "bg-primary text-on-primary"
@@ -228,7 +214,7 @@ export function ScheduleTaskList({
                     </div>
 
                     {item.description && (
-                      <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2">
+                      <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2 break-words">
                         {item.description}
                       </p>
                     )}

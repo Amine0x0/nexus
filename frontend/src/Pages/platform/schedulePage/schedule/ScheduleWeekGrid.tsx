@@ -5,7 +5,7 @@ import { normalizeTimeFormat, formatDuration, formatDateKey } from "./scheduleUt
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
   currentDate: Date;
-  onToggleStatus: (item: ScheduleItem) => void;
+  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
 }
@@ -38,7 +38,7 @@ function getWeekDays(baseDate: Date, lang: string) {
 export function ScheduleWeekGrid({
   items,
   currentDate,
-  onToggleStatus,
+  // onToggleStatus,
   onDeleteItem,
   onEditItem,
 }: ScheduleWeekGridProps) {
@@ -127,7 +127,7 @@ export function ScheduleWeekGrid({
                         </span>
                         <div className="flex items-center gap-1">
                           <button
-                            onClick={() => onToggleStatus(item)}
+                            // onClick={() => onToggleStatus(item)}
                             title={t("schedule.markDone")}
                             className="p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
                           >
@@ -159,7 +159,7 @@ export function ScheduleWeekGrid({
                       </div>
 
                       <h4
-                        className={`font-label-md text-label-md font-semibold text-text-main leading-snug line-clamp-2 ${
+                        className={`font-label-md text-label-md font-semibold text-text-main leading-snug line-clamp-2 break-words ${
                           isFinished ? "line-through opacity-70" : ""
                         }`}
                       >
@@ -167,7 +167,7 @@ export function ScheduleWeekGrid({
                       </h4>
 
                       {item.description && (
-                        <p className="mt-1 font-body-sm text-body-sm text-text-muted line-clamp-2">
+                        <p className="mt-1 font-body-sm text-body-sm text-text-muted line-clamp-2 break-words">
                           {item.description}
                         </p>
                       )}

@@ -15,7 +15,6 @@ export interface DashboardPayload {
     username: string;
     email: string;
     avatarUrl: string;
-    roleTitle: string;
     currentActivity: string;
     status: string;
   };
@@ -33,7 +32,6 @@ export function emptyDashboardPayload(): DashboardPayload {
       username: '',
       email: '',
       avatarUrl: '',
-      roleTitle: '',
       currentActivity: 'Online',
       status: 'online',
     },
@@ -74,7 +72,6 @@ export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
     username: String(rawProfile.username || ''),
     email: String(rawProfile.email || ''),
     avatarUrl: String(rawProfile.avatarUrl || rawProfile.avatar_url || ''),
-    roleTitle: String(rawProfile.roleTitle || rawProfile.role_title || ''),
     currentActivity: String(rawProfile.currentActivity || rawProfile.current_activity || 'Online'),
     status: String(rawProfile.status || 'online'),
   };

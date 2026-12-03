@@ -14,12 +14,8 @@ import type { AuthUser } from '../../types/auth/auth';
 type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
-  // Absolute session deadline in epoch ms, or null when signed out. The expiry
-  // dialog counts down to this value.
   expiresAt: number | null;
   refresh: () => Promise<AuthUser | null>;
-  // Rotate the session so it lives for a fresh TTL. Resolves to the new
-  // deadline, or null if the session was already gone.
   extendSession: () => Promise<number | null>;
   logout: () => Promise<void>;
 };

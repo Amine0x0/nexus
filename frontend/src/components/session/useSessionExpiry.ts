@@ -12,8 +12,7 @@ export type SessionExpiryState = {
 export function useSessionExpiry(): SessionExpiryState {
   const { user, expiresAt, extendSession, logout } = useAuth();
   const [now, setNow] = useState(() => Date.now());
-  // Guard so the redirect fires once even if several ticks land in the same
-  // second after the deadline.
+
   const redirecting = useRef(false);
 
   useEffect(() => {
@@ -25,8 +24,6 @@ export function useSessionExpiry(): SessionExpiryState {
   const msLeft = expiresAt ? expiresAt - now : Number.POSITIVE_INFINITY;
   const secondsLeft = Math.max(0, Math.ceil(msLeft / 1000));
 
-  // Deadline passed: clear the dead session and go to sign-in. Done in an
-  // effect (not during render) so it runs after commit.
   useEffect(() => {
     if (!user || !expiresAt) return;
     if (msLeft > 0 || redirecting.current) return;
@@ -40,7 +37,6 @@ export function useSessionExpiry(): SessionExpiryState {
       setNow(Date.now());
       return true;
     }
-    // Refresh failed: the session is already gone server-side.
     void logout();
     return false;
   };

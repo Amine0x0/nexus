@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { ImportScheduleDto } from './dto/import-schedule.dto.js';
@@ -19,13 +19,6 @@ function parseDurationToMinutes(dur?: number | null): number | null {
   if (dur === null || dur === undefined) return null;
   const n = Number(dur);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
-}
-
-/** Format total minutes since midnight back to 24-hour "HH:MM". */
-function minutesToTimeStr(mins: number): string {
-  const h24 = Math.floor(mins / 60) % 24;
-  const m = mins % 60;
-  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 /** Validates that date input is a finite, reasonable date between 1970 and 2100. */
@@ -175,6 +168,13 @@ function csvCell(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
+function asCellText(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value).trim();
+  }
+  return '';
+}
+
 /** Identity used to make re-importing the same file a no-op. */
 function importKey(name: string, date: string, startTime: string): string {
   return `${name.trim().toLowerCase()}|${date}|${startTime}`;
@@ -190,18 +190,9 @@ export class ScheduleService {
     }
     const cleanTag = userTagId.trim();
 
-    let user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { userTagId: cleanTag },
     });
-
-    if (!user) {
-      try {
-        const synced = await this.findUserByTag(cleanTag);
-        user = await this.prisma.user.findUnique({ where: { id: synced.id } });
-      } catch {
-        // user not found in UserSeeder
-      }
-    }
 
     if (!user) {
       throw new NotFoundException('User not found');
@@ -209,145 +200,12 @@ export class ScheduleService {
     return user;
   }
 
-  async findUserByTag(userTagId: string) {
-    if (!userTagId || !userTagId.trim()) {
-      throw new BadRequestException('userTagId is required');
-    }
-    const cleanTag = userTagId.trim();
-
-    // 1. Check in schedule.users strictly by userTagId
-    let user = await this.prisma.user.findUnique({
-      where: { userTagId: cleanTag },
-    });
-
-    if (user) {
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email || `${user.username}@nexuscampus.io`,
-        avatarUrl: user.avatarUrl,
-        role: 'USER',
-      };
-    }
-
-    // 2. Try fetching from UserSeeder if available and sync to schedule.users
-    const seederUrl = process.env.USER_SEEDER_URL || 'http://user-seeder:6969';
-    const candidateUrls = [seederUrl, 'http://localhost:6969', 'http://127.0.0.1:6969'];
-    for (const base of candidateUrls) {
-      try {
-        const res = await fetch(`${base}/user?userTagId=${encodeURIComponent(cleanTag)}`, {
-          signal: AbortSignal.timeout(1500),
-        });
-        if (res.ok) {
-          const body = (await res.json()) as any;
-          if (body?.data) {
-            const firstTable = Object.values(body.data)[0] as any;
-            if (firstTable) {
-              const userTagID = firstTable.userTagId || firstTable.user_tag_id || cleanTag;
-              const username = firstTable.username || cleanTag;
-              const email = firstTable.email || null;
-              const avatarUrl = firstTable.avatarUrl || firstTable.avatar_url || null;
-
-              user = await this.prisma.user.upsert({
-                where: { userTagId: userTagID },
-                update: { username, email, avatarUrl },
-                create: {
-                  userTagId: userTagID,
-                  username,
-                  email,
-                  avatarUrl,
-                },
-              });
-
-              return {
-                id: user.id,
-                username: user.username,
-                email: user.email || `${user.username}@nexuscampus.io`,
-                avatarUrl: user.avatarUrl,
-                role: 'USER',
-              };
-            }
-          }
-        }
-      } catch {
-        // Continue checking other candidates
-      }
-    }
-
-    throw new NotFoundException(`User with userTagId "${cleanTag}" was not found in database`);
-  }
-
-  private async assertNoTimeConflict(
-    userId: string,
-    taskDate: Date,
-    startTime: string,
-    duration: number,
-    excludeId?: string,
-  ): Promise<void> {
+  private assertValidTimeAndDuration(startTime: string, duration: number): void {
     const newStart = parseTimeToMinutes(startTime);
     const newDur = parseDurationToMinutes(duration);
 
-    if (newStart === null || newDur === null || newDur < 1 || newDur > 1440 || newStart + newDur > 2880) {
+    if (newStart === null || newDur === null || newDur < 1 || newDur > 1440) {
       throw new BadRequestException('Use a valid time and a duration between 1 and 1440 minutes.');
-    }
-
-    const newEnd = newStart + newDur;
-
-    // Fetch tasks on the same calendar day for this specific user
-    const dayStart = new Date(taskDate);
-    dayStart.setUTCHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
-
-    const where: any = {
-      date: { gte: new Date(dayStart.getTime() - 86400000), lt: dayEnd },
-      userId: userId,
-    };
-    if (excludeId) {
-      where.id = { not: excludeId };
-    }
-
-    const sameDayTasks = await this.prisma.schedule.findMany({ where });
-
-    // Check for overlaps
-    for (const existing of sameDayTasks) {
-      const exStart = parseTimeToMinutes(existing.startTime);
-      const exDur = parseDurationToMinutes(existing.duration);
-      if (exStart === null || exDur === null) continue;
-      const dayOffset = Math.round((new Date(existing.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000);
-      const existingStart = dayOffset + exStart;
-      const exEnd = existingStart + exDur;
-
-      const overlaps = newStart < exEnd && newEnd > existingStart;
-      if (overlaps) {
-        let nextFreeMinute = exEnd;
-        const ordered = sameDayTasks
-          .map((t) => ({ task: t, start: parseTimeToMinutes(t.startTime), duration: parseDurationToMinutes(t.duration) }))
-          .filter((t) => t.start !== null && t.duration !== null)
-          .map((t) => ({
-            ...t,
-            absoluteStart: Math.round((new Date(t.task.date).setUTCHours(0, 0, 0, 0) - dayStart.getTime()) / 60000) + t.start!,
-          }))
-          .sort((a, b) => a.absoluteStart - b.absoluteStart);
-
-        for (const t of ordered) {
-          const tEnd = t.absoluteStart + t.duration!;
-          if (t.absoluteStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
-            nextFreeMinute = tEnd;
-          }
-        }
-
-        const conflictTime = minutesToTimeStr(exStart);
-        const nextDate = new Date(dayStart);
-        nextDate.setUTCDate(nextDate.getUTCDate() + Math.floor(nextFreeMinute / 1440));
-        const nextAvailable = minutesToTimeStr(nextFreeMinute % 1440);
-        throw new ConflictException({
-          message: `Time slot ${startTime} conflicts with an existing task starting at ${conflictTime}.`,
-          nextAvailableTime: nextAvailable,
-          nextAvailableDate: nextDate.toISOString().slice(0, 10),
-          conflictsWith: existing.name,
-        });
-      }
     }
   }
 
@@ -363,16 +221,20 @@ export class ScheduleService {
   }
 
   async create(userId: string, createScheduleDto: CreateScheduleDto) {
-    const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
+    const taskName =
+      (createScheduleDto.name || createScheduleDto.title || 'Untitled Task').trim() ||
+      'Untitled Task';
+    if (taskName.length > 100) {
+      throw new BadRequestException('Title must not exceed 100 characters.');
+    }
+    const description = createScheduleDto.description ?? '';
+    if (description.length > 2000) {
+      throw new BadRequestException('Description must not exceed 2000 characters.');
+    }
     const taskDate = parseValidDate(createScheduleDto.date);
     const newDur = Number(createScheduleDto.duration);
 
-    await this.assertNoTimeConflict(
-      userId,
-      taskDate,
-      createScheduleDto.startTime,
-      newDur,
-    );
+    this.assertValidTimeAndDuration(createScheduleDto.startTime, newDur);
 
     const dynamic = calculateDynamicStatus(
       createScheduleDto.date,
@@ -383,7 +245,7 @@ export class ScheduleService {
     const schedule = await this.prisma.schedule.create({
       data: {
         name: taskName,
-        description: createScheduleDto.description ?? '',
+        description,
         date: taskDate,
         startTime: createScheduleDto.startTime,
         duration: newDur,
@@ -423,9 +285,20 @@ export class ScheduleService {
     if (!existing) throw new NotFoundException(`Schedule item with id "${id}" not found`);
     const data: Record<string, any> = {};
 
-    const name = updateScheduleDto.name || updateScheduleDto.title;
-    if (name) data.name = name;
-    if (updateScheduleDto.description !== undefined) data.description = updateScheduleDto.description;
+    const rawName = updateScheduleDto.name ?? updateScheduleDto.title;
+    if (rawName !== undefined) {
+      const cleanName = rawName.trim();
+      if (!cleanName || cleanName.length > 100) {
+        throw new BadRequestException('Title must be between 1 and 100 characters.');
+      }
+      data.name = cleanName;
+    }
+    if (updateScheduleDto.description !== undefined) {
+      if (updateScheduleDto.description.length > 2000) {
+        throw new BadRequestException('Description must not exceed 2000 characters.');
+      }
+      data.description = updateScheduleDto.description;
+    }
     if (updateScheduleDto.date !== undefined) data.date = parseValidDate(updateScheduleDto.date);
     if (updateScheduleDto.startTime) data.startTime = updateScheduleDto.startTime;
     if (updateScheduleDto.duration !== undefined) data.duration = Number(updateScheduleDto.duration);
@@ -435,7 +308,7 @@ export class ScheduleService {
     const nextStart = data.startTime ?? existing.startTime;
     const nextDuration = data.duration ?? existing.duration;
 
-    await this.assertNoTimeConflict(existing.userId, nextDate, nextStart, nextDuration, id);
+    this.assertValidTimeAndDuration(nextStart, nextDuration);
 
     if (updateScheduleDto.status === undefined) {
       data.status = calculateDynamicStatus(nextDate, nextStart, nextDuration).status;
@@ -508,8 +381,6 @@ export class ScheduleService {
    * failing on the first row; `dryRun` returns the same report plus a preview and
    * inserts nothing. Re-importing the same file creates no duplicates
    * (`name`+`date`+`startTime`), and all rows are inserted in one transaction.
-   * The time-conflict check of `create()` is intentionally skipped: restoring a
-   * calendar must not be rejected because the slot is now busy.
    */
   async importSchedules(userTagId: string, dto: ImportScheduleDto) {
     const user = await this.requireUser(userTagId);
@@ -530,15 +401,20 @@ export class ScheduleService {
 
     rawRows.forEach((raw, index) => {
       const rowNumber = index + 1;
-      const name = String(raw.name ?? '').trim();
-      const date = String(raw.date ?? '').trim();
-      const startTime = String(raw.startTime ?? raw.start_time ?? '').trim();
-      const duration = String(raw.duration ?? '').trim();
-      const description = String(raw.description ?? '').trim();
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        errors.push({ row: rowNumber, field: 'row', message: 'row must be an object' });
+        return;
+      }
+
+      const name = asCellText(raw.name);
+      const date = asCellText(raw.date);
+      const startTime = asCellText(raw.startTime ?? raw.start_time);
+      const duration = asCellText(raw.duration);
+      const description = asCellText(raw.description);
       const rowErrors: RowError[] = [];
 
-      if (!name || name.length > 120) {
-        rowErrors.push({ row: rowNumber, field: 'name', message: 'name is required (max 120)' });
+      if (!name || name.length > 100) {
+        rowErrors.push({ row: rowNumber, field: 'name', message: 'name is required (max 100)' });
       }
 
       const parsedDate = new Date(`${date}T00:00:00.000Z`);
@@ -560,7 +436,7 @@ export class ScheduleService {
         rowErrors.push({ row: rowNumber, field: 'duration', message: 'duration must be 1..1440 minutes' });
       }
       if (description.length > 2000) {
-        rowErrors.push({ row: rowNumber, field: 'description', message: 'description is too long' });
+        rowErrors.push({ row: rowNumber, field: 'description', message: 'description is too long (max 2000)' });
       }
 
       if (rowErrors.length > 0) {

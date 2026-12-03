@@ -23,8 +23,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ---------- types ----------
-
 type UserPayload struct {
 	UserTagID string  `json:"userTagId"`
 	Username  string  `json:"username"`
@@ -49,24 +47,20 @@ type userTable struct {
 	name   string
 }
 
-// catalog: table -> column -> data_type. Only tables having user_tag_id.
 type catalog map[userTable]map[string]string
 
 type fieldRef struct {
 	col  string
-	spec string // key as sent by caller
+	spec string
 }
 
 type sqlLiteral string
 
-// querier: satisfied by *pgxpool.Pool and pgx.Tx.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
-
-// ---------- errors ----------
 
 type apiError struct {
 	status  int
@@ -99,18 +93,16 @@ func respondError(c *fiber.Ctx, err error) error {
 			"status": "error", "code": ae.code, "message": ae.message,
 		})
 	}
-	log.Printf("%s %s: %v", c.Method(), c.Path(), err) // internals stay in logs
+	log.Printf("%s %s: %v", c.Method(), c.Path(), err)
 	if isDatabaseUnavailable(err) {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"status": "error", "code": "database_unavailable", "message": "The database is unavailable",
 		})
 	}
-	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-		"status": "error", "code": "database_operation_failed", "message": "The database operation failed",
+	return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+		"status": "error", "code": "user_seeder_operation_failed", "message": "The account service could not complete the database operation",
 	})
 }
-
-// ---------- auth ----------
 
 func requireKey(header, secret string) fiber.Handler {
 	want := sha256.Sum256([]byte(secret))
@@ -136,8 +128,6 @@ func callerName(c *fiber.Ctx) string {
 	return v
 }
 
-// ---------- sql helpers ----------
-
 func quoteIdentifier(value string) string {
 	return `"` + strings.ReplaceAll(value, `"`, `""`) + `"`
 }
@@ -162,8 +152,6 @@ func queryList(c *fiber.Ctx, names ...string) []string {
 	}
 	return values
 }
-
-// ---------- discovery ----------
 
 func loadCatalog(ctx context.Context, q querier) (catalog, error) {
 	rows, err := q.Query(ctx, `
@@ -246,7 +234,6 @@ func filterUserTables(tables []userTable, schemas, names []string) ([]userTable,
 	return filtered, nil
 }
 
-// scopedTables: catalog tables having all `need` columns, narrowed by ?schema= / ?table=.
 func scopedTables(cat catalog, c *fiber.Ctx, need ...string) ([]userTable, error) {
 	var tables []userTable
 outer:
@@ -287,8 +274,6 @@ func sortedRefTables(m map[userTable][]fieldRef) []userTable {
 	return out
 }
 
-// ---------- protected columns ----------
-
 func isCredential(col string) bool {
 	c := strings.ToLower(col)
 	return strings.HasPrefix(c, "password") ||
@@ -305,10 +290,6 @@ func isImmutable(col string) bool {
 	return false
 }
 
-// resolveFields: spec -> concrete (table, column) pairs.
-//
-//	bare:   avatar_url          -> every scoped table having the column
-//	path:   schema.table.column -> that table only
 func resolveFields(cat catalog, scoped []userTable, specs []string, write bool) (map[userTable][]fieldRef, error) {
 	out := make(map[userTable][]fieldRef)
 	seen := make(map[userTable]map[string]bool)
@@ -369,8 +350,6 @@ func resolveFields(cat catalog, scoped []userTable, specs []string, write bool) 
 	return out, nil
 }
 
-// ---------- audit ----------
-
 func ensureAudit(ctx context.Context, pool *pgxpool.Pool) error {
 	_, err := pool.Exec(ctx, `
 		CREATE SCHEMA IF NOT EXISTS seeder;
@@ -404,8 +383,6 @@ func writeAudit(ctx context.Context, q querier, action, userTagID, caller string
 	`, action, userTagID, caller, string(tj), string(cj), string(dj))
 	return err
 }
-
-// ---------- seed ----------
 
 func upsertUser(ctx context.Context, q querier, table userTable, columns map[string]string, payload UserPayload, conflictOnUsername bool) (bool, string, error) {
 	conflictColumn := "user_tag_id"
@@ -560,8 +537,6 @@ func seedHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
-// ---------- read ----------
-
 func readHandler(pool *pgxpool.Pool) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		ctx := c.UserContext()
@@ -618,8 +593,6 @@ func readHandler(pool *pgxpool.Pool) fiber.Handler {
 		})
 	}
 }
-
-// ---------- patch ----------
 
 func scalarParam(v any) any {
 	switch x := v.(type) {
@@ -730,8 +703,6 @@ func patchHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
-// ---------- delete ----------
-
 func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		ctx := c.UserContext()
@@ -761,11 +732,7 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 		var removedFiles []string
 
 		err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-			// Content rows that carry no user_tag_id (study) or that other users
-			// still reference through a RESTRICT foreign key (chat) must go first.
 			if !dryRun {
-				// Only schemas in the caller's scope are cleaned, exactly like the
-				// generic per-table deletes below.
 				wanted := make(map[string]bool, len(tables))
 				for _, t := range tables {
 					wanted[t.schema] = true
@@ -804,8 +771,6 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 			return respondError(c, err)
 		}
 
-		// The rows are committed; the blobs are removed best-effort so a missing or
-		// read-only upload volume cannot make the deletion fail.
 		for _, path := range removedFiles {
 			if path == "" {
 				continue
@@ -826,20 +791,10 @@ func deleteHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
-// cleanupUserContent removes the rows a user owns that cannot be reached by the
-// generic `DELETE ... WHERE user_tag_id` loop: chat rows are linked to the user
-// by author_id/owner_id/created_by_id (RESTRICT foreign keys) and study rows
-// store the raw tag in "userId" with no foreign key at all.
-//
-// It runs inside the deleteHandler transaction, before the user rows are
-// removed, and returns the stored attachment paths so the caller can unlink the
-// blobs after the commit. Calling it twice is safe: every statement is a plain
-// DELETE that simply matches nothing the second time.
 func cleanupUserContent(ctx context.Context, tx pgx.Tx, userTagID string, schemas map[string]bool) ([]string, error) {
 	var paths []string
 
 	if schemas["chat"] {
-		// Collect the blobs first; the rows are gone after the deletes below.
 		rows, err := tx.Query(ctx, `
 			SELECT f.path FROM chat.file f
 			JOIN chat.message m ON m.message_id = f.message_id
@@ -860,8 +815,6 @@ func cleanupUserContent(ctx context.Context, tx pgx.Tx, userTagID string, schema
 			return nil, fmt.Errorf("cleanup chat files: %w", err)
 		}
 
-		// Order matters: reactions, attachments and memberships reference the
-		// message/user rows; owned collectives cascade their channels and roles.
 		statements := []string{
 			`DELETE FROM chat.reaction WHERE user_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1))`,
 			`DELETE FROM chat.file WHERE message_id IN (SELECT message_id FROM chat.message WHERE author_id IN (SELECT user_id FROM chat."user" WHERE user_tag_id IN ($1, '@' || $1)))`,
@@ -926,8 +879,6 @@ func listUsersHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
-// ---------- dashboard ----------
-
 const dashboardQuery = `
 WITH requested AS (
   SELECT trim(leading '@' FROM $1::text) AS user_tag_id
@@ -939,7 +890,7 @@ peer_candidates AS (
     friend.username,
     su.email,
     friend.avatar_url,
-    COALESCE(ss.role_title, friend.role_title) AS role_title,
+    friend.role_title AS role_title,
     COALESCE(ss.status, friend.last_presence) AS status,
     au.role::text AS auth_role
   FROM chat.friendship f
@@ -975,7 +926,6 @@ SELECT jsonb_build_object(
       'username', COALESCE(NULLIF(cu.username, ''), NULLIF(su.username, ''), NULLIF(schu.username, ''), NULLIF(au.username, ''), ''),
       'email', COALESCE(NULLIF(su.email, ''), NULLIF(schu.email, ''), NULLIF(au.email, ''), ''),
       'avatarUrl', COALESCE(cu.avatar_url, su.avatar_url, schu.avatar_url, au.avatar_url, ''),
-      'roleTitle', COALESCE(ss.role_title, cu.role_title, ''),
       'currentActivity', COALESCE(cu.current_activity, 'Online'),
       'status', COALESCE(ss.status, cu.last_presence, 'online')
     )
@@ -1082,12 +1032,12 @@ SELECT jsonb_build_object(
 )`
 
 type dashboardSnapshot struct {
-	Profile       map[string]any   `json:"profile"`
-	Schedules     []map[string]any `json:"schedules"`
-	Notes         []map[string]any `json:"notes"`
-	Peers         []map[string]any `json:"peers"`
+	Profile        map[string]any   `json:"profile"`
+	Schedules      []map[string]any `json:"schedules"`
+	Notes          []map[string]any `json:"notes"`
+	Peers          []map[string]any `json:"peers"`
 	FriendRequests []map[string]any `json:"friendRequests"`
-	RoomsCount    int              `json:"roomsCount"`
+	RoomsCount     int              `json:"roomsCount"`
 }
 
 type dashboardResponse struct {
@@ -1233,12 +1183,6 @@ func dashboardHandler(pool *pgxpool.Pool) fiber.Handler {
 	}
 }
 
-// ---------- export ----------
-
-// exportHandler returns the full, untruncated workspace of one user so the
-// auth-service can merge it into the GDPR export. It shares dashboardQuery with
-// the dashboard, switching its note field from a 120-character preview to the
-// complete content with the boolean bind parameter.
 func exportHandler(pool *pgxpool.Pool) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		userTagID := strings.TrimSpace(c.Query("userTagId"))
@@ -1347,8 +1291,6 @@ func exportHandler(pool *pgxpool.Pool) fiber.Handler {
 		})
 	}
 }
-
-// ---------- startup ----------
 
 func mustEnv(name string) string {
 	v := strings.TrimSpace(os.Getenv(name))

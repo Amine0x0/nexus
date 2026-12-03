@@ -508,7 +508,7 @@ function NotificationDropdown() {
     );
 }
 
-const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl?: string | null; roleTitle?: string; role?: string } }) => (
+const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl?: string | null; role?: string } }) => (
     <div className="flex items-center gap-space-sm pl-space-xs">
         <div className="relative">
             {userProf.avatarUrl ? (
@@ -617,12 +617,10 @@ export function MyNavbar({
         username: string;
         email: string;
         avatarUrl?: string | null;
-        roleTitle?: string;
     }>({
         username: user?.username || SEED_CURRENT_USER.username,
         email: user?.email || SEED_CURRENT_USER.email,
         avatarUrl: user?.avatarUrl || null,
-        roleTitle: user?.role || SEED_CURRENT_USER.roleTitle,
     });
 
     // 1. Fetch live profile/settings from Settings API
@@ -636,7 +634,6 @@ export function MyNavbar({
                     username: res.profile.username || user?.username || SEED_CURRENT_USER.username,
                     email: res.profile.email || user?.email || SEED_CURRENT_USER.email,
                     avatarUrl: res.profile.avatarUrl || user?.avatarUrl || null,
-                    roleTitle: res.profile.roleTitle || user?.role || '',
                 });
             })
             .catch(() => { });
@@ -666,7 +663,6 @@ export function MyNavbar({
                     username: customEvent.detail.username || prev.username,
                     email: customEvent.detail.email !== undefined ? customEvent.detail.email : prev.email,
                     avatarUrl: customEvent.detail.avatarUrl !== undefined ? (customEvent.detail.avatarUrl || null) : prev.avatarUrl,
-                    roleTitle: customEvent.detail.roleTitle !== undefined ? customEvent.detail.roleTitle : prev.roleTitle,
                 }));
             }
         };
@@ -681,7 +677,6 @@ export function MyNavbar({
         username: profile.username,
         email: profile.email,
         avatarUrl: profile.avatarUrl,
-        roleTitle: profile.roleTitle,
     };
 
     return (

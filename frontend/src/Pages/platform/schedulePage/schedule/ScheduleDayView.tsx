@@ -5,7 +5,7 @@ import { parseTimeToMinutes, normalizeTimeFormat, formatDuration, formatDateKey 
 interface ScheduleDayViewProps {
   items: ScheduleItem[];
   currentDate: Date;
-  onToggleStatus: (item: ScheduleItem) => void;
+  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
 }
@@ -15,7 +15,6 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2
 export function ScheduleDayView({
   items,
   currentDate,
-  onToggleStatus,
   onDeleteItem,
   onEditItem,
 }: ScheduleDayViewProps) {
@@ -92,13 +91,13 @@ export function ScheduleDayView({
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span className="font-headline-sm text-headline-sm text-text-main truncate">
                             {matchedItem.title}
                           </span>
                         </div>
                         {matchedItem.description && (
-                          <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2">
+                          <p className="font-body-sm text-body-sm text-text-muted mt-1 line-clamp-2 break-words">
                             {matchedItem.description}
                           </p>
                         )}
@@ -109,7 +108,7 @@ export function ScheduleDayView({
                           {normalizeTimeFormat(matchedItem.start_time || matchedItem.startTime) || matchedItem.start_time} • {formatDuration(matchedItem.duration)}
                         </span>
                         <button
-                          onClick={() => onToggleStatus(matchedItem)}
+                          // onClick={() => onToggleStatus(matchedItem)}
                           className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:font-label-md sm:text-label-md font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                             matchedItem.status === "finished"
                               ? "bg-secondary/20 text-secondary"

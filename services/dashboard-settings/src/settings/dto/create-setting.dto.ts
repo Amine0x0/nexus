@@ -3,6 +3,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
 } from 'class-validator';
 
 export class CreateSettingDto {
@@ -22,12 +23,11 @@ export class CreateSettingDto {
   id?: any;
 
   @IsString()
+  @Matches(/^[A-Za-z0-9_-]{3,32}$/, {
+    message: 'Username must be 3-32 characters: letters, numbers, _ or -',
+  })
   @IsOptional()
   username?: string;
-
-  @IsString()
-  @IsOptional()
-  email?: string;
 
   @IsString()
   @IsOptional()
@@ -50,10 +50,6 @@ export class CreateSettingDto {
   @IsBoolean()
   @IsOptional()
   appNotifications?: boolean;
-
-  @IsString()
-  @IsOptional()
-  roleTitle?: string;
 
   @IsString()
   @IsOptional()

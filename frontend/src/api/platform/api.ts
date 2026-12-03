@@ -1,5 +1,3 @@
-import { apiFetch, isOutageError } from './outage';
-
 // Same-origin behind the gateway (and the Vite dev proxy): use absolute
 // public paths so the constants do not depend on the current route. Without
 // the leading slash, "api/settings" resolves against the page path and becomes
@@ -115,7 +113,6 @@ export interface ProfileData {
   id: number;
   username: string;
   userTag: string;
-  roleTitle: string;
   email: string;
   status: string;
   avatarUrl: string;
@@ -194,7 +191,6 @@ export interface DashboardPayload {
     username: string;
     email: string;
     avatarUrl: string;
-    roleTitle: string;
     currentActivity: string;
     status: string;
   };
@@ -217,24 +213,10 @@ export const DashboardAPI = {
   get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
     const activeTag = userTagId || '';
     const url = fresh ? `/api/dashboard?fresh=true&_t=${Date.now()}` : '/api/dashboard';
-    let res: Response;
-    try {
-      res = await apiFetch(url, {
-        headers: activeTag ? { 'x-user-tag': activeTag } : {},
-        cache: fresh ? 'no-store' : 'default',
-      });
-    } catch (error) {
-      // An outage is not a dashboard with empty fields: keep returning null so
-      // the caller renders its empty state instead of an error string. The
-      // gateway's 424 is thrown as OutageError by apiFetch.
-      if (isOutageError(error)) return null;
-      throw error;
-    }
-
-    // Direct-to-service call that bypassed the gateway.
-    if (res.status === 503) {
-      return null;
-    }
+    const res = await fetch(url, {
+      headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      cache: fresh ? 'no-store' : 'default',
+    });
 
     if (!res.ok) {
       throw new Error(`Dashboard API error: ${res.status}`);
@@ -262,7 +244,7 @@ export const DashboardAPI = {
 export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (userTagId?: string): Promise<ScheduleItem[]> => {
-    const res = await apiFetch(SCHEDULE_API_URL, {
+    const res = await fetch(SCHEDULE_API_URL, {
       headers: userTagId ? { 'x-user-tag': userTagId } : {},
     });
 
@@ -318,9 +300,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to save task: ${res.statusText}`);
     }
 
     return await res.json();
@@ -383,9 +364,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to update task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to update task: ${res.statusText}`);
     }
 
     return await res.json();
@@ -519,7 +499,9 @@ export const SettingsAPI = {
       const message =
         typeof body.message === 'string'
           ? body.message
-          : `Could not save settings (${res.status})`;
+          : Array.isArray(body.message)
+            ? body.message.join(', ')
+            : `Could not save settings (${res.status})`;
       throw new Error(message);
     }
     return await res.json();

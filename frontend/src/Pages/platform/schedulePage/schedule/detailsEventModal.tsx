@@ -19,39 +19,36 @@ export function DetailsEventModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
       <div className="relative w-full max-w-lg rounded-2xl bg-surface-container-high border border-outline p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-outline">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-secondary text-2xl">visibility</span>
-            <h2 className="font-headline-md text-headline-md text-text-main truncate max-w-[240px] sm:max-w-none">{t("schedule.detailsEventModal.title", "details of")} {item.title}</h2>
+        <div className="flex items-center justify-between pb-4 border-b border-outline gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="material-symbols-outlined text-secondary text-2xl shrink-0">visibility</span>
+            <h2 className="font-headline-md text-headline-md text-text-main truncate">{t("schedule.detailsEventModal.title", "details of")} {item.title}</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-bright transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-bright transition-colors cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
-            {t("schedule.detailsEventModal.eventTitle", "Event Title")}
-          </label>
-          <p
-            className="font-label-md mb-1"
-          >
-            {item.title}
-          </p>
-        </div>
+        <div className="mt-4 space-y-3">
+          <div>
+            <label className="block font-label-md text-label-md text-text-muted mb-1">
+              {t("schedule.detailsEventModal.eventTitle", "Event Title")}
+            </label>
+            <p className="font-label-md mb-1 break-words">
+              {item.title}
+            </p>
+          </div>
 
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
-            {t("schedule.detailsEventModal.description", "Description / Notes")}
-          </label>
-          <p
-            className="font-label-md mb-1"
-          >
-            {item.description}
-          </p>
-        </div>
+          <div>
+            <label className="block font-label-md text-label-md text-text-muted mb-1">
+              {t("schedule.detailsEventModal.description", "Description / Notes")}
+            </label>
+            <p className="font-label-md mb-1 break-words whitespace-pre-wrap max-h-48 overflow-y-auto">
+              {item.description}
+            </p>
+          </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -93,6 +90,7 @@ export function DetailsEventModal({
           >
             {item.status}
           </p>
+        </div>
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline">

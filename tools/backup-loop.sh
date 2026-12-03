@@ -63,6 +63,7 @@ case "${1:-loop}" in
     backup_once
     ;;
   loop)
+    sleep "$BACKUP_INTERVAL_SECONDS"
     while :; do
       backup_once
       sleep "$BACKUP_INTERVAL_SECONDS"

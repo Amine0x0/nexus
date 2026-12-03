@@ -31,7 +31,6 @@ export function MySettings() {
   const [profile, setProfile] = useState<ProfileFormState>(() => ({
     username: user?.username || "",
     userTag: user?.userTagId || "",
-    roleTitle: "",
     email: user?.email || "",
     status: "online",
     avatarUrl: user?.avatarUrl || "",
@@ -80,7 +79,6 @@ export function MySettings() {
           const freshUsername = data.profile.username || user?.username || "";
           const freshEmail = data.profile.email || user?.email || "";
           const freshAvatar = data.profile.avatarUrl ?? "";
-          const freshRole = data.profile.roleTitle ?? "";
 
           // Sync with Navbar
           window.dispatchEvent(
@@ -89,7 +87,6 @@ export function MySettings() {
                 username: freshUsername,
                 email: freshEmail,
                 avatarUrl: freshAvatar,
-                roleTitle: freshRole,
               },
             })
           );
@@ -98,7 +95,6 @@ export function MySettings() {
             ...prev,
             username: freshUsername,
             userTag: data.profile.userTag || user?.userTagId || prev.userTag,
-            roleTitle: freshRole,
             email: freshEmail,
             status: data.profile.status || prev.status || "online",
             avatarUrl: freshAvatar,
@@ -151,26 +147,25 @@ export function MySettings() {
     if (e) e.preventDefault();
 
     const trimmedUsername = profile.username.trim();
-    const trimmedRoleTitle = profile.roleTitle.trim();
-    if (!trimmedUsername) {
-      showToast("Username cannot be empty", "error");
-      return;
-    }
-    if (trimmedUsername.length > 20) {
-      showToast("Username cannot be longer than 20 characters", "error");
-      return;
-    }
-    if (trimmedRoleTitle.length > 10) {
-      showToast("Role title cannot be longer than 10 characters", "error");
+    if (!/^[A-Za-z0-9_-]{3,32}$/.test(trimmedUsername)) {
+      showToast(
+        t(
+          "auth.validation.username",
+          "Username must be 3-32 characters: letters, numbers, _ or -",
+        ),
+        "error",
+      );
       return;
     }
     setSaving(true);
     try {
       const activeUserTag = user?.userTagId || profile.userTag;
+      const { email: _ignoredEmail, ...profileWithoutEmail } = profile;
       await SettingsAPI.update(
         {
           ...settings,
-          ...profile,
+          ...profileWithoutEmail,
+          username: trimmedUsername,
         },
         activeUserTag,
       );
@@ -183,7 +178,6 @@ export function MySettings() {
             username: profile.username,
             email: profile.email,
             avatarUrl: profile.avatarUrl,
-            roleTitle: profile.roleTitle,
             status: profile.status,
           },
         })
@@ -228,12 +222,12 @@ export function MySettings() {
           role="alert"
           className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-body-sm text-error"
         >
-          {loadError} Changes will not be saved until the backend is reachable.
+          {loadError} {t("settings.loadErrorBackend", "Changes will not be saved until the backend is reachable.")}
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-text-muted">Loading settings...</div>
+        <div className="py-20 text-center text-text-muted">{t("settings.loading", "Loading settings...")}</div>
       ) : (
         /* Unified 2-Column Settings Layout (No Sidebar) */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
@@ -242,8 +236,7 @@ export function MySettings() {
             <ProfileSection
               profile={profile}
               onChange={(upd) => setProfile((prev) => ({ ...prev, ...upd, 
-                ...(upd.username !== undefined && {username: upd.username.slice(0,20),}),
-                ...(upd.roleTitle !== undefined && {roleTitle: upd.roleTitle.slice(0,10),}),
+                ...(upd.username !== undefined && {username: upd.username.slice(0, 32),}),
                }))}
             />
 
@@ -273,7 +266,7 @@ export function MySettings() {
               currentEmail={profile.email}
               onEmailUpdated={(newEmail) => {
                 setProfile((prev) => ({ ...prev, email: newEmail }));
-                showToast("Email address updated successfully!");
+                showToast(t("settings.email.successUpdated", "Email address updated successfully!"));
               }}
             />
 
@@ -294,7 +287,7 @@ export function MySettings() {
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: true }));
           void refresh();
-          showToast("Two-factor authentication enabled!");
+          showToast(t("settings.security.twoFactorEnabledToast", "Two-factor authentication enabled!"));
         }}
       />
 
@@ -305,7 +298,7 @@ export function MySettings() {
         onSuccess={() => {
           setSettings((prev) => ({ ...prev, twoFactorAuth: false }));
           void refresh();
-          showToast("Two-factor authentication disabled.");
+          showToast(t("settings.security.twoFactorDisabledToast", "Two-factor authentication disabled."));
         }}
       />
     </div>
