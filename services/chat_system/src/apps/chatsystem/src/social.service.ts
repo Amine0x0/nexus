@@ -61,8 +61,6 @@ export class SocialService {
     })));
   }
 
-  // ---------- friend requests ----------
-
   async getFriendRequests(tag: string) {
     const me = await this.uid(tag);
     const [incoming, outgoing] = await Promise.all([
@@ -80,11 +78,8 @@ export class SocialService {
     const me = await this.uid(tag);
     const other = await this.target(userId);
     if (other === me) throw new BadRequestException('Cannot friend self');
-    // same text for both directions: never tell who blocked whom
     if (await this.blockedEitherWay(me, other)) throw new ForbiddenException('You cannot send a request to this user');
     if (await this.areFriends(me, other)) throw new ConflictException('You are already friends');
-
-    // they already asked me: sending one back means yes
     const reverse = await this.prisma.friendRequest.findFirst({ where: { fromId: other, toId: me, status: 'PENDING' } });
     if (reverse) {
       await this.acceptFriendRequest(tag, String(reverse.requestId));
@@ -92,8 +87,6 @@ export class SocialService {
     }
     const duplicate = await this.prisma.friendRequest.findFirst({ where: { fromId: me, toId: other, status: 'PENDING' } });
     if (duplicate) throw new ConflictException('Request already sent');
-
-    // optional: refuse for 24h after a decline (look for a DECLINED request me -> other with resolvedAt > now - 24h)
     let created;
     try {
       created = await this.prisma.friendRequest.create({ data: { fromId: me, toId: other } });
@@ -105,7 +98,6 @@ export class SocialService {
     return { id: s(created.requestId), createdAt: created.createdAt.toISOString(), accepted: false };
   }
 
-  // sender only: for anyone else the request does not exist
   async cancelFriendRequest(tag: string, requestId: string) {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), fromId: me, status: 'PENDING' } });
@@ -118,9 +110,6 @@ export class SocialService {
     await this.notify([request.fromId, request.toId]);
     return OK;
   }
-
-  // recipient only. ChatService.addFriend already does the friendship rows (both ways) and the DM channel;
-  // it is idempotent, so a retry after a failure is safe
   async acceptFriendRequest(tag: string, requestId: string) {
     const me = await this.uid(tag);
     const reqId = parseId(requestId, 'requestId');
@@ -158,7 +147,6 @@ export class SocialService {
     return OK;
   }
 
-  // recipient only: the sender is notified too, and their card returns to "Add friend"
   async declineFriendRequest(tag: string, requestId: string) {
     const me = await this.uid(tag);
     const request = await this.prisma.friendRequest.findFirst({ where: { requestId: parseId(requestId, 'requestId'), toId: me, status: 'PENDING' } });
@@ -171,15 +159,9 @@ export class SocialService {
     await this.notify([request.fromId, me]);
     return OK;
   }
-
-  // the DM channel and its history stay; assertFriends then refuses new DM traffic
   removeFriend(tag: string, userId: string) {
     return this.chat.removeFriend(tag, userId);
   }
-
-  // ---------- blocks ----------
-  // blocking deletes the friendship, and every DM route in ChatService starts with assertFriends,
-  // so a blocked user cannot read or send DMs without any change there.
 
   async getBlocked(tag: string) {
     const me = await this.uid(tag);
@@ -211,12 +193,10 @@ export class SocialService {
   async unblockUser(tag: string, userId: string) {
     const me = await this.uid(tag);
     const other = parseId(userId, 'userId');
-    await this.prisma.block.deleteMany({ where: { blockerId: me, blockedId: other } });   // idempotent
+    await this.prisma.block.deleteMany({ where: { blockerId: me, blockedId: other } });
     await this.notify([me]);
     return OK;
   }
-
-  // ---------- collective: update + members ----------
 
   private async ownedGuild(tag: string, collectiveId: string) {
     const me = await this.uid(tag);
@@ -234,7 +214,6 @@ export class SocialService {
     return rows.map(r => r.userId);
   }
 
-  // same shape as ChatService.shapeCollective
   private shapeCollective(g: { guildId: bigint; name: string; iconUrl: string | null; ownerId: bigint; memberCount: number }) {
     return { id: s(g.guildId), name: g.name, iconUrl: g.iconUrl ?? null, ownerId: s(g.ownerId), memberCount: g.memberCount, maxMembers: MAX_MEMBERS };
   }
@@ -259,14 +238,12 @@ export class SocialService {
         where: { guildId: guild.guildId, memberCount: { gt: 0 } },
         data: { memberCount: { decrement: 1 } },
       });
-      // kick = ban: the user can never rejoin via invite (joinByInvite checks this row)
       await tx.guildBan.upsert({
         where: { guildId_userId: { guildId: guild.guildId, userId: other } },
         create: { guildId: guild.guildId, userId: other, bannedById: me },
         update: { bannedById: me, createdAt: new Date() },
       });
     });
-    // the removed user is told too: their client fetches the collectives again and drops this one
     await this.notify([other, ...(await this.memberIds(guild.guildId))]);
     return OK;
   }

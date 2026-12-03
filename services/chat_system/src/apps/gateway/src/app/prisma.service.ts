@@ -1,17 +1,13 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../../../../generated/prisma/client';
-
-const dbLog = new Logger('PrismaService');
 
 @Injectable()
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  private readonly log = dbLog;
-
   constructor() {
     super({
       adapter: new PrismaPg(
@@ -22,8 +18,8 @@ export class PrismaService
           idleTimeoutMillis: 30000,
         },
         {
-          onPoolError: (err) => dbLog.warn(`PG pool error: ${err.message}`),
-          onConnectionError: (err) => dbLog.warn(`PG connection error: ${err.message}`),
+          onPoolError: () => {},
+          onConnectionError: () => {},
         },
       ),
     });
@@ -33,8 +29,7 @@ export class PrismaService
       try {
         await this.$connect();
         return;
-      } catch (e) {
-        this.log.warn(`DB connect attempt ${i}/5 failed: ${(e as Error).message}`);
+      } catch {
         if (i < 5) await new Promise((r) => setTimeout(r, 2000));
       }
     }

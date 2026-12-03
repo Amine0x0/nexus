@@ -2,12 +2,12 @@ import 'dotenv/config';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { RequestLoggingInterceptor } from './request-logging.interceptor';
 import { PrismaExceptionFilter } from './prisma-exception.filter';
 import { MulterExceptionFilter } from './multer-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
+    logger: false,
     routeConflictPolicy: { duplicate: 'error', shadow: 'warn' },
   });
   const { httpAdapter } = app.get(HttpAdapterHost);
@@ -16,8 +16,10 @@ async function bootstrap() {
     new PrismaExceptionFilter(httpAdapter),
     new MulterExceptionFilter(),
   );
-  app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5180' });
 
+  if (!process.env.FRONTEND_ORIGIN?.trim())
+      return ;
+  app.enableCors({ origin: process.env.FRONTEND_ORIGIN});
   await app.listen(process.env.CHAT_PORT ?? process.env.PORT ?? 3000);
 }
 void bootstrap();

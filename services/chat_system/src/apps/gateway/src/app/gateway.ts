@@ -1,4 +1,4 @@
-import { Logger, OnModuleDestroy } from '@nestjs/common';
+import { OnModuleDestroy } from '@nestjs/common';
 import {
   OnGatewayConnection,
   OnGatewayDisconnect,
@@ -37,7 +37,6 @@ export const REVALIDATE_MS = 60_000;
 export class MyGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy
 {
-  private readonly log = new Logger(MyGateway.name);
   private readonly conns = new Map<WebSocket, Conn>();
   private sweeper?: NodeJS.Timeout;
   private revalidator?: NodeJS.Timeout;
@@ -51,7 +50,6 @@ export class MyGateway
   afterInit() {
     this.sweeper = setInterval(() => this.sweep(), 5_000);
     this.revalidator = setInterval(() => this.revalidate(), REVALIDATE_MS);
-    this.log.log('Gateway ready on /gateway');
   }
 
   onModuleDestroy() {
@@ -74,9 +72,9 @@ export class MyGateway
       ),
     };
     this.conns.set(ws, conn);
-    ws.on('error', (e) => this.log.warn(e.message));
+    ws.on('error', () => {});
     ws.on('message', (raw) =>
-      this.onMessage(conn, raw).catch((e) => this.log.error(e)),
+      this.onMessage(conn, raw).catch(() => {}),
     );
     if (ws.readyState === WebSocket.OPEN) ws.send(HELLO);
   }
@@ -89,11 +87,9 @@ export class MyGateway
     const s = conn.session;
     if (!s) return;
     if (this.registry.remove(s))
-      this.presence.set(s.userId, 'offline').catch((e) => this.log.warn(e.message));
-    this.log.log(`- ${s.userId} (${s.id})`);
+      this.presence.set(s.userId, 'offline').catch(() => {});
   }
 
-  /** heartbeat miss -> drop */
   private sweep() {
     const limit = HEARTBEAT_INTERVAL_MS + HEARTBEAT_GRACE_MS;
     const now = Date.now();
@@ -126,7 +122,7 @@ export class MyGateway
     const now = Date.now();
     conn.frameTokens = Math.min(20, conn.frameTokens + (now - conn.frameRefillAt) / 100);
     conn.frameRefillAt = now;
-    if (conn.frameTokens < 1) return;   // over limit -> drop the frame
+    if (conn.frameTokens < 1) return;
     conn.frameTokens -= 1;
     let msg: { op?: number; d?: any } | null;
     try {
@@ -184,7 +180,7 @@ export class MyGateway
         conn.ws.close(Close.AUTH_FAILED, 'authentication failed');
         return;
       }
-      if (conn.ws.readyState !== WebSocket.OPEN) return; // closed while loading
+      if (conn.ws.readyState !== WebSocket.OPEN) return;
 
       const session: Session = {
         id: randomUUID(),
@@ -197,7 +193,6 @@ export class MyGateway
       conn.session = session;
       this.registry.add(session);
 
-      // reconnect: replay what this gateway still has after client's last id
       const lastId = ID_RE.test(String(d?.last_message_id ?? ''))
         ? String(d.last_message_id)
         : null;
@@ -206,8 +201,7 @@ export class MyGateway
         : { frames: [] as string[], truncated: false };
       if (lastId) this.registry.metrics.reconnects++;
 
-      // presence: Redis + Kafka (non-fatal)
-      await this.presence.set(session.userId, 'online').catch((e) => this.log.warn(e.message));
+      await this.presence.set(session.userId, 'online').catch(() => {});
       const friendsOnline = await this.presence
         .online(session.friendIds)
         .catch(() => []);
@@ -220,13 +214,11 @@ export class MyGateway
           guild_ids: session.guildIds,
           channel_ids: [...session.channels.keys()],
           friends_online: friendsOnline,
-          resync: missed.truncated, // true -> client must GET history from API
+          resync: missed.truncated,
         }),
       );
       for (const f of missed.frames) this.registry.send(session, f);
-      this.log.log(`+ ${session.userId} (${session.id})`);
-    } catch (e) {
-      this.log.error(e);
+    } catch {
       conn.ws.close(1011, 'internal error');
     }
   }
@@ -234,7 +226,7 @@ export class MyGateway
   private onPresence(s: Session, d: any) {
     const status = d?.status as Status;
     if (!['online', 'idle', 'dnd'].includes(status)) return;
-    this.presence.set(s.userId, status).catch((e) => this.log.warn(e.message));
+    this.presence.set(s.userId, status).catch(() => {});
   }
 
   private onTyping(s: Session, d: any) {

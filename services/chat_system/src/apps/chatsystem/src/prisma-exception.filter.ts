@@ -4,7 +4,6 @@ import {
   HttpException,
   HttpServer,
   HttpStatus,
-  Logger,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { Prisma } from '../../../generated/prisma/client';
@@ -35,8 +34,6 @@ function pgErrorCode(err: unknown): string | undefined {
 
 @Catch()
 export class PrismaExceptionFilter extends BaseExceptionFilter {
-  private readonly logger = new Logger(PrismaExceptionFilter.name);
-
   constructor(applicationRef?: HttpServer) {
     super(applicationRef);
   }
@@ -63,7 +60,6 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
         res.status(status).json({ statusCode: status, message });
         return;
       }
-      this.logger.warn(`Prisma ${exception.code}: ${exception.message}`);
       this.sendDbUnavailable(res);
       return;
     }
@@ -73,7 +69,6 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
       exception instanceof Prisma.PrismaClientInitializationError ||
       exception instanceof Prisma.PrismaClientRustPanicError
     ) {
-      this.logger.warn(`Prisma error (${exception.name}): ${exception.message}`);
       this.sendDbUnavailable(res);
       return;
     }
@@ -92,7 +87,6 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
       (code && (TRANSIENT_CODES.has(code) || code.startsWith('08') || code.startsWith('53') || code.startsWith('57'))) ||
       DB_UNAVAILABLE_RE.test(msg)
     ) {
-      this.logger.warn(`DB driver error (${code ?? 'unknown'}): ${msg}`);
       this.sendDbUnavailable(res);
       return;
     }

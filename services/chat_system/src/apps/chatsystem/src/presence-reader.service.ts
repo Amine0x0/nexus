@@ -6,7 +6,7 @@ export class PresenceReader implements OnModuleDestroy {
   private readonly redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: 3 });
 
   constructor() {
-    this.redis.on('error', (err) => console.error('Redis error:', err.message));
+    this.redis.on('error', () => {});
   }
 
   async statuses(ids: bigint[]) {  
@@ -15,9 +15,8 @@ export class PresenceReader implements OnModuleDestroy {
     let values: (string | null)[];  
     try {  
       values = await this.redis.mget(ids.map((id) => `user:${id}:presence`));  
-    } catch (e) {  
-      console.error('presence mget failed, defaulting to offline:', e);  
-      return offline;                       // Redis down -> everyone shows offline, no 500  
+    } catch {  
+      return offline;  
     }  
     return new Map(ids.map((id, index) => {  
       const value = values[index];  
