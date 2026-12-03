@@ -7,10 +7,6 @@ RUN apt-get update -y \
     && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
-RUN npm ci --no-audit --no-fund \
-    && npm cache clean --force
-
 WORKDIR /usr/src/services/${SERVICE_NAME}
 
 COPY services/${SERVICE_NAME}/package*.json ./

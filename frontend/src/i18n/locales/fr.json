@@ -1096,8 +1096,13 @@
     "usersCount": "{{count}} comptes dans la table d’authentification",
     "username": "Nom d’utilisateur",
     "email": "E-mail",
+    "role": "Rôle",
     "userTag": "Identifiant utilisateur",
     "actions": "Actions",
+    "editRole": "Modifier le rôle",
+    "saveRole": "Enregistrer le rôle",
+    "savingRole": "Enregistrement du rôle…",
+    "cancel": "Annuler",
     "promote": "Promouvoir admin",
     "promoting": "Promotion…",
     "administrator": "Administrateur",
@@ -1109,7 +1114,10 @@
     "deleteError": "Impossible de supprimer {{username}}.",
     "confirmPromote": "Promouvoir {{username}} ({{email}}) en administrateur ?",
     "promotedNotice": "{{username}} promu administrateur.",
-    "promoteError": "Impossible de promouvoir {{username}}."
+    "promoteError": "Impossible de promouvoir {{username}}.",
+    "confirmRoleChange": "Modifier le rôle de {{username}} de {{currentRole}} à {{role}} ?",
+    "roleChangedNotice": "Le rôle de {{username}} a été modifié en {{role}}.",
+    "roleChangeError": "Impossible de modifier le rôle de {{username}}."
   },
   "seederOutage": {
     "title": "Le service des comptes est indisponible",

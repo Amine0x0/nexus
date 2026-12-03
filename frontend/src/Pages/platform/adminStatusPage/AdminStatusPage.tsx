@@ -32,6 +32,9 @@ export function AdminStatusPage() {
   const [error, setError] = useState<string | null>(null);
   const [deletingTag, setDeletingTag] = useState<string | null>(null);
   const [promotingTag, setPromotingTag] = useState<string | null>(null);
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [editingRole, setEditingRole] = useState('USER');
+  const [savingTag, setSavingTag] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const canAccess = user?.role === 'ADMIN';
 
@@ -89,7 +92,10 @@ export function AdminStatusPage() {
     setNotice(null);
     setError(null);
     try {
-      await axiosInstance.patch('/api/admin-status/users', { userTagId: target.userTagId });
+      await axiosInstance.patch('/api/admin-status/users', {
+        userTagId: target.userTagId,
+        role: 'ADMIN',
+      });
       setUsers((current) => current.map((entry) => (
         entry.userTagId === target.userTagId ? { ...entry, role: 'ADMIN' } : entry
       )));
@@ -101,6 +107,43 @@ export function AdminStatusPage() {
       setError(responseMessage ?? t('adminStatus.promoteError', { username: target.username }));
     } finally {
       setPromotingTag(null);
+    }
+  };
+
+  const startEditRole = (target: UserRecord) => {
+    setEditingTag(target.userTagId);
+    setEditingRole(target.role);
+  };
+
+  const cancelEditRole = () => {
+    setEditingTag(null);
+  };
+
+  const saveRoleChange = async (target: UserRecord) => {
+    if (!window.confirm(t('adminStatus.confirmRoleChange', {
+      username: target.username,
+      currentRole: target.role,
+      role: editingRole,
+    }))) return;
+    setSavingTag(target.userTagId);
+    setError(null);
+    try {
+      await axiosInstance.patch('/api/admin-status/users', {
+        userTagId: target.userTagId,
+        role: editingRole,
+      });
+      setUsers((current) => current.map((entry) => (
+        entry.userTagId === target.userTagId ? { ...entry, role: editingRole } : entry
+      )));
+      setNotice(t('adminStatus.roleChangedNotice', { username: target.username, role: editingRole }));
+      setEditingTag(null);
+    } catch (requestError) {
+      const responseMessage = axios.isAxiosError<{ message?: string }>(requestError)
+        ? requestError.response?.data?.message
+        : undefined;
+      setError(responseMessage ?? t('adminStatus.roleChangeError', { username: target.username }));
+    } finally {
+      setSavingTag(null);
     }
   };
 
@@ -167,11 +210,12 @@ export function AdminStatusPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-start text-sm">
+          <table className="w-full min-w-180 border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-outline text-on-surface-variant">
                 <th className="px-3 py-3 font-medium">{t('adminStatus.username')}</th>
                 <th className="px-3 py-3 font-medium">{t('adminStatus.email')}</th>
+                <th className="px-3 py-3 font-medium">{t('adminStatus.role')}</th>
                 <th className="px-3 py-3 font-medium">{t('adminStatus.userTag')}</th>
                 <th className="px-3 py-3 font-medium">{t('adminStatus.actions')}</th>
               </tr>
@@ -179,12 +223,30 @@ export function AdminStatusPage() {
             <tbody>
               {users.map((entry) => (
                 <tr className="border-b border-outline last:border-0" key={entry.userTagId}>
-                  <td className="px-3 py-3 font-medium text-on-surface">{entry.username}</td>
+                  <td className="px-3 py-3 font-medium text-on-surface">
+                    {entry.username}
+                  </td>
                   <td className="px-3 py-3 text-on-surface-variant">{entry.email}</td>
+                  <td className="px-3 py-3">
+                    {editingTag === entry.userTagId ? (
+                      <select
+                        className="rounded-lg border border-outline bg-surface-container-low px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"
+                        value={editingRole}
+                        onChange={(e) => setEditingRole(e.target.value)}
+                        aria-label={t('adminStatus.role')}
+                      >
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="USER">USER</option>
+                        <option value="GUEST">GUEST</option>
+                      </select>
+                    ) : (
+                      <span className="rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-on-surface">{entry.role}</span>
+                    )}
+                  </td>
                   <td className="px-3 py-3 font-mono text-xs text-on-surface-variant">{entry.userTagId}</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-2">
-                      {entry.role === 'USER' && (
+                      {entry.role === 'USER' && editingTag !== entry.userTagId && (
                         <button
                           className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                           disabled={deletingTag !== null || promotingTag !== null}
@@ -194,24 +256,53 @@ export function AdminStatusPage() {
                           {promotingTag === entry.userTagId ? t('adminStatus.promoting') : t('adminStatus.promote')}
                         </button>
                       )}
-                      <button
-                        className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={deletingTag !== null || promotingTag !== null || entry.role === 'ADMIN'}
-                        onClick={() => void deleteUser(entry)}
-                        type="button"
-                      >
-                        {entry.role === 'ADMIN'
-                          ? t('adminStatus.administrator')
-                          : deletingTag === entry.userTagId
-                            ? t('adminStatus.deleting')
-                            : t('adminStatus.deleteUser')}
-                      </button>
+                      {editingTag === entry.userTagId ? (
+                        <>
+                          <button
+                            className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10"
+                            onClick={() => void saveRoleChange(entry)}
+                            type="button"
+                          >
+                            {savingTag === entry.userTagId ? t('adminStatus.savingRole') : t('adminStatus.saveRole')}
+                          </button>
+                          <button
+                            className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10"
+                            onClick={() => void cancelEditRole()}
+                            type="button"
+                          >
+                            {t('adminStatus.cancel')}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            className="rounded-lg border border-primary/40 px-3 py-1.5 font-medium text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={deletingTag !== null || promotingTag !== null || savingTag !== null}
+                            onClick={() => startEditRole(entry)}
+                            type="button"
+                          >
+                            {t('adminStatus.editRole')}
+                          </button>
+                          <button
+                            className="rounded-lg border border-error/40 px-3 py-1.5 font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={deletingTag !== null || promotingTag !== null || entry.role === 'ADMIN'}
+                            onClick={() => void deleteUser(entry)}
+                            type="button"
+                          >
+                            {entry.role === 'ADMIN'
+                              ? t('adminStatus.administrator')
+                              : deletingTag === entry.userTagId
+                                ? t('adminStatus.deleting')
+                                : t('adminStatus.deleteUser')}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
               ))}
               {!loading && users.length === 0 && (
-                <tr><td className="px-3 py-6 text-center text-on-surface-variant" colSpan={4}>{t('adminStatus.noUsers')}</td></tr>
+                <tr><td className="px-3 py-6 text-center text-on-surface-variant" colSpan={5}>{t('adminStatus.noUsers')}</td></tr>
               )}
             </tbody>
           </table>
