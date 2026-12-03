@@ -156,7 +156,7 @@ export function DashboardLayout() {
             notesError={notesError}
             profileAvatarUrl={user?.avatarUrl}
             profileName={user?.username}
-            selectedModel="openrouter/auto"
+            selectedModel="Gemini"
             onClose={() => setIsCopilotOpen(false)}
           />
         </section>

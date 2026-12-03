@@ -212,7 +212,7 @@ export function NoteTakerPage() {
             notes={nodes.filter((node) => node.type === 'note')}
             profileAvatarUrl={user?.avatarUrl}
             profileName={user?.username}
-            selectedModel='openrouter/auto'
+            selectedModel='Gemini'
             onClose={() => {
               onCloseNotesCopilot();
               setMobilePanel('editor');
