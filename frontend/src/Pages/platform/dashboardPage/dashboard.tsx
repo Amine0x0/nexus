@@ -32,15 +32,12 @@ export function MyDashboard() {
   useEffect(() => {
     if (!userTagId) return;
 
-    // Load cached dashboard data on mount
     loadDashboard(false, false);
 
-    // Real-time synchronization: poll every 15 seconds silently via Redis cache
     const interval = setInterval(() => {
       loadDashboard(true, false);
     }, 15000);
 
-    // Sync on window focus or tab visibility change
     const handleInstantSync = () => {
       loadDashboard(true, false);
     };
@@ -80,7 +77,6 @@ export function MyDashboard() {
     );
   }
 
-  // Construct welcome user object using real aggregated data
   const welcomeUser = {
     ...user,
     username: dashboardData?.profile?.username || user.username,
@@ -105,16 +101,13 @@ export function MyDashboard() {
         </div>
       )}
 
-      {/* Top Banner */}
       <MyWelcome user={welcomeUser} />
 
-      {/* Real Statistics / Metrics */}
       <Datametric
         metrics={dashboardData?.metrics}
         onlinePeers={dashboardData?.peers}
       />
 
-      {/* Main Split (Study notes + Tasks + Live activity + Online peers) */}
       <Mainsplit
         userTagId={userTagId}
         notes={dashboardData?.notes || []}

@@ -95,14 +95,12 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
         </div>
       </div>
 
-      {/* Avatar Image Upload Section */}
       <div className="p-4 rounded-xl bg-surface-container-high/40 border border-outline space-y-3">
         <label className="block font-label-md text-label-md text-text-muted">
           {t("settings.profile.changeAvatar", "Profile Photo")}
         </label>
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
-          {/* Avatar Preview */}
           <div className="relative group shrink-0">
             {profile.avatarUrl ? (
               <img
@@ -133,7 +131,6 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
             </button>
           </div>
 
-          {/* Action buttons & text */}
           <div className="flex-1 text-center sm:text-left space-y-1.5">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <button
@@ -177,7 +174,6 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
         </div>
       </div>
 
-      {/* Form Fields */}
       <div>
         <label className="block font-label-md text-label-md text-text-muted mb-1">
           {t("settings.profile.username", "Display Username")}

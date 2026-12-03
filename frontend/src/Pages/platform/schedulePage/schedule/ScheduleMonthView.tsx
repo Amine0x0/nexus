@@ -17,13 +17,11 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
   });
 
   const numDays = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sun
+  const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
 
   const daysInMonth = Array.from({ length: numDays }, (_, i) => i + 1);
 
-  // Generates Sunday - Saturday in the active locale
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    // 2023-01-01 was a Sunday
     const d = new Date(2023, 0, 1 + i);
     return d.toLocaleDateString(i18n.language, { weekday: "short" });
   });
@@ -63,7 +61,6 @@ export function ScheduleMonthView({ items, currentDate }: ScheduleMonthViewProps
               </div>
             ))}
 
-            {/* Empty cells before month start */}
             {Array.from({ length: firstDayOfWeek }).map((_, i) => (
               <div
                 key={`empty-start-${i}`}

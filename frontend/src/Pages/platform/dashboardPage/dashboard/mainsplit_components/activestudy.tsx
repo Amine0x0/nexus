@@ -59,7 +59,6 @@ export function Active_study({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-space-lg items-center py-space-xs">
-                {/* Circular Radial SVG Progress */}
                 <div className="md:col-span-5 flex flex-col items-center justify-center p-space-sm rounded-xl bg-surface-container-lowest/50">
                     <div className="relative flex items-center justify-center">
                         <svg className="w-40 h-40 transform -rotate-90" viewBox="0 0 120 120">
@@ -72,7 +71,6 @@ export function Active_study({
                                 stroke="currentColor"
                                 strokeWidth="8"
                             />
-                            {/* Progress Fill */}
                             <circle
                                 className="text-primary transition-all duration-1000"
                                 cx="60"
@@ -108,7 +106,6 @@ export function Active_study({
                     </div>
                 </div>
 
-                {/* Real Study Notes Preview */}
                 <div className="md:col-span-7 flex flex-col gap-space-sm">
                     {activeNote ? (
                         <div className="p-space-md rounded-xl bg-surface-container-high/60 flex flex-col gap-space-xs">
@@ -154,7 +151,6 @@ export function Active_study({
                         </div>
                     )}
 
-                    {/* Secondary notes list preview if multiple exist */}
                     {notes.length > 1 && (
                         <div className="flex flex-wrap gap-2 pt-1">
                             {notes.slice(1, 4).map((n) => (

@@ -13,7 +13,6 @@ import { UpdateSettingDto } from './dto/update-setting.dto.js';
 export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
-  // 1. GET /settings or GET /api/settings
   @Get()
   async getSettings(@Headers('x-user-tag') userTag?: string) {
     const activeTag = userTag?.trim();
@@ -23,7 +22,6 @@ export class SettingsController {
     return this.settingsService.getSettings(activeTag);
   }
 
-  // 2. PUT /settings or PUT /api/settings
   @Put()
   async updateSettings(
     @Body() body: UpdateSettingDto,

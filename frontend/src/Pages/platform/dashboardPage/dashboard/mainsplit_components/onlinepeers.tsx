@@ -72,7 +72,6 @@ export function Online_peers({ onlinePeers = [] }: OnlinePeersProps) {
                 </span>
             </div>
 
-            {/* Peer List */}
             {nonAdminPeers.length === 0 ? (
                 <div className="py-space-md text-center">
                     <p className="font-body-sm text-body-sm text-text-muted">

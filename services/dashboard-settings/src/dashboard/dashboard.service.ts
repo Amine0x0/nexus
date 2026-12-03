@@ -56,10 +56,6 @@ type SeederDashboardPayload = Omit<DashboardPayload, 'profile' | 'peers'> & {
   peers?: Array<Record<string, unknown> & { userTag?: string; user_tag?: string }>;
 };
 
-/**
- * Sanitizes and strips private user tags from payload, guaranteeing safe shapes
- * for profile, schedules, notes, peers, and metrics to prevent any 500 runtime errors.
- */
 export function sanitizeDashboardPayload(raw: unknown): DashboardPayload {
   if (!raw || typeof raw !== 'object') {
     return emptyDashboardPayload();
@@ -130,14 +126,6 @@ export class DashboardService {
     );
   }
 
-  /**
-   * Main dashboard retrieval with full Cache-Aside pattern:
-   * 1. Checks Redis cache first (instant response <2ms).
-   * 2. On miss, fetches live data from UserSeeder with a 3s timeout.
-   * 3. Sanitizes all data so invalid/missing fields never cause 500 errors.
-   * 4. Stores valid responses in Redis with 60s TTL.
-   * 5. If UserSeeder is unavailable, attempts to serve stale cache before safe fallback.
-   */
   async getDashboard(rawTag: string, skipCache = false): Promise<DashboardPayload> {
     const cleanTag = (rawTag || '').trim();
     if (!cleanTag) {
@@ -147,7 +135,6 @@ export class DashboardService {
 
     const cacheKey = `dashboard:${cleanTag}`;
 
-    // 1. Check Redis Cache
     if (!skipCache) {
       try {
         const cached = await this.redis.get(cacheKey);
@@ -167,7 +154,6 @@ export class DashboardService {
       }
     }
 
-    // 2. Fetch fresh data from user seeder
     this.logger.log(`[Cache MISS] Fetching fresh dashboard data for "${cleanTag}" (skipCache=${skipCache})`);
     const url = `${this.userSeederUrl}/dashboard?userTagId=${encodeURIComponent(cleanTag)}`;
 
@@ -202,11 +188,9 @@ export class DashboardService {
       return this.serveStaleOrEmpty(cacheKey);
     }
 
-    // 3. Sanitize payload to guarantee safe structure (prevents 500 runtime errors)
     const payload = sanitizeDashboardPayload(rawJson);
     payload.cached = false;
 
-    // 4. Store in Redis Cache (60 seconds TTL)
     try {
       await this.redis.set(cacheKey, JSON.stringify(payload), this.defaultTtlSeconds);
       this.logger.log(`[Cache SET] Stored dashboard for "${cleanTag}" (TTL: ${this.defaultTtlSeconds}s)`);
@@ -217,10 +201,6 @@ export class DashboardService {
     return payload;
   }
 
-  /**
-   * Emergency fallback when UserSeeder is down or returns errors:
-   * Serves stale cached data if present in Redis; otherwise returns clean empty payload.
-   */
   private async serveStaleOrEmpty(cacheKey: string): Promise<DashboardPayload> {
     try {
       const stale = await this.redis.get(cacheKey);
@@ -236,9 +216,6 @@ export class DashboardService {
     return emptyDashboardPayload();
   }
 
-  /**
-   * Invalidates cached dashboard data in Redis when schedule, settings, or profile changes.
-   */
   async invalidateCache(rawTag: string): Promise<void> {
     const cleanTag = (rawTag || '').trim();
     if (!cleanTag) return;
