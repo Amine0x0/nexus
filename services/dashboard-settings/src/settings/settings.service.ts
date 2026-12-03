@@ -33,7 +33,6 @@ export class SettingsService {
     );
   }
 
-  // Ensure user exists in settings.users using real data from UserSeeder
   async requireUser(userTag: string) {
     const cleanTag = (userTag || '').trim();
 
@@ -41,12 +40,10 @@ export class SettingsService {
       throw new NotFoundException('User not found');
     }
 
-    // 1. Try finding user in settings.users strictly by userTagId
     let user = await this.prisma.user.findUnique({
       where: { userTagId: cleanTag },
     });
 
-    // 2. Fetch real data from UserSeeder
     const seederUser = await this.fetchFromUserSeeder(cleanTag);
 
     if (!user) {
@@ -67,7 +64,6 @@ export class SettingsService {
         });
       }
     } else if (seederUser?.username && (user.username === user.userTagId || !user.email)) {
-      // Correct existing local row with real data from seeder
       user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
@@ -85,7 +81,6 @@ export class SettingsService {
     return user;
   }
 
-  // 1. Get user settings and profile
   async getSettings(userTag: string) {
     const cleanTag = (userTag || '').trim();
     if (!cleanTag) {
@@ -136,13 +131,9 @@ export class SettingsService {
     return result;
   }
 
-  // 2. Update user settings and sync with UserSeeder
   async updateSettings(userTag: string, body: UpdateSettingDto) {
     const user = await this.requireUser(userTag);
 
-    // 2a. If profile fields are present, update local user and UserSeeder
-    // Note: email is intentionally never writable here; email changes must go
-    // through auth-service's verified /api/auth/email/change flow.
     if (body.username !== undefined || body.avatarUrl !== undefined) {
       if (body.username !== undefined) {
         if (!USERNAME_PATTERN.test(body.username)) {
@@ -178,7 +169,6 @@ export class SettingsService {
         throw err;
       }
 
-      // Sync to UserSeeder across all schemas via PATCH /user
       const seederFields: Record<string, string | null> = {};
       if (body.username) seederFields.username = body.username;
       if (body.avatarUrl !== undefined) seederFields.avatar_url = body.avatarUrl || null;
@@ -188,7 +178,6 @@ export class SettingsService {
       }
     }
 
-    // 2b. Upsert settings by userId (FK to User.id)
     const savedSettings = await this.prisma.settings.upsert({
       where: { userId: user.id },
       update: {
@@ -210,7 +199,6 @@ export class SettingsService {
 
     const freshUser = (await this.prisma.user.findUnique({ where: { id: user.id } })) || user;
 
-    // Invalidate both settings and dashboard caches in Redis so updates reflect immediately
     const cleanTag = user.userTagId;
     await Promise.allSettled([
       this.redis.del(`settings:${cleanTag}`),
@@ -237,7 +225,6 @@ export class SettingsService {
     };
   }
 
-  // Helper: Read user from UserSeeder (using database column names)
   private async fetchFromUserSeeder(userTag: string): Promise<{ username?: string; email?: string; avatarUrl?: string } | null> {
     try {
       const cleanTag = userTag.trim();
@@ -285,7 +272,6 @@ export class SettingsService {
     return null;
   }
 
-  // Helper: Sync profile updates to UserSeeder across all schemas via PATCH /user
   private async patchUserSeeder(userTagId: string, fields: Record<string, string | null>) {
     try {
       const cleanTag = userTagId.trim();

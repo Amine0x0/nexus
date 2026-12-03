@@ -47,17 +47,12 @@ export function MySchedule() {
     }
   };
 
-  // Load schedule items on mount & on userTagId change
   useEffect(() => {
     if (userTagId) {
       loadItems();
     }
   }, [userTagId]);
 
-  // Real-time automatic status update based on the current clock:
-  // - "upcoming" if current time has not reached the start time
-  // - "now" (In Progress) if current time is within [start time, start time + duration]
-  // - "finished" if current time exceeds start time + duration
   useEffect(() => {
     const timer = setInterval(() => {
       setItems((prev) => {
@@ -72,7 +67,7 @@ export function MySchedule() {
         });
         return hasChanges ? next : prev;
       });
-    }, 10000); // Check every 10 seconds
+    }, 10000);
 
     return () => clearInterval(timer);
   }, []);
@@ -126,8 +121,6 @@ export function MySchedule() {
     }
   };
 
-  // --- export / import / bulk -------------------------------------------------
-
   const handleExport = async (format: 'json' | 'csv') => {
     if (!userTagId) return;
     try {
@@ -152,7 +145,6 @@ export function MySchedule() {
         showToast(t("schedule.toasts.importFailed", "Import failed"));
         return;
       }
-      // Validate first: nothing is written before the user confirms the report.
       const report = await ScheduleAPI.importSchedules(
         { format, data, dryRun: true },
         userTagId,
@@ -236,7 +228,6 @@ export function MySchedule() {
     });
   };
 
-  // Date range title calculation dynamically from currentDate
   const currentRangeText = (() => {
     if (viewMode === "month") {
       return currentDate.toLocaleDateString(i18n.language, {
@@ -253,7 +244,6 @@ export function MySchedule() {
       });
     }
 
-    // Week range: Monday to Sunday
     const current = new Date(currentDate);
     const day = current.getDay();
     const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
@@ -294,7 +284,6 @@ export function MySchedule() {
 
   return (
     <div className="space-y-space-lg animate-fadeIn pb-12">
-      {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border border-primary/40 text-on-surface">
           <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
@@ -302,7 +291,6 @@ export function MySchedule() {
         </div>
       )}
 
-      {/* Header Banner */}
       <ScheduleWelcome
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
@@ -313,7 +301,6 @@ export function MySchedule() {
       />
       {loadError && <p role="alert" className="rounded-lg bg-error/10 p-3 text-error">{loadError}</p>}
 
-      {/* Bulk data: export, validated import, bulk delete */}
       <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface-container/80 p-4 sm:p-space-lg backdrop-blur-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -412,12 +399,10 @@ export function MySchedule() {
         )}
       </section>
 
-      {/* Calendar View Mode */}
       {viewMode === "week" && (
         <ScheduleWeekGrid
           items={items}
           currentDate={currentDate}
-          // onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
           onEditItem={(item) => setEditingItem(item)}
         />
@@ -427,7 +412,6 @@ export function MySchedule() {
         <ScheduleDayView
           items={items}
           currentDate={currentDate}
-          // onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
           onEditItem={(item) => setEditingItem(item)}
         />
@@ -437,10 +421,8 @@ export function MySchedule() {
         <ScheduleMonthView items={items} currentDate={currentDate} />
       )}
 
-      {/* Full Task List & Sprints Section */}
       <ScheduleTaskList
         items={items}
-        // onToggleStatus={handleToggleStatus}
         onDeleteItem={handleDeleteItem}
         onEditItem={(item) => setEditingItem(item)}
         onShowDetail={(item) => setShowItem(item)}
@@ -448,14 +430,12 @@ export function MySchedule() {
         onBulkDelete={(ids) => void handleBulkDelete(ids)}
       />
 
-      {/* New Event Modal */}
       <NewEventModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateItem}
       />
 
-      {/* Edit Event Modal */}
       <EditEventModal
         isOpen={!!editingItem}
         item={editingItem}
@@ -463,7 +443,6 @@ export function MySchedule() {
         onUpdate={handleUpdateItem}
       />
 
-      {/* show event Module */}
       <DetailsEventModal
         isOpen={!!showItem}
         item={showItem}

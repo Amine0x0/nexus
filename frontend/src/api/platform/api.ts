@@ -1,7 +1,3 @@
-// Same-origin behind the gateway (and the Vite dev proxy): use absolute
-// public paths so the constants do not depend on the current route. Without
-// the leading slash, "api/settings" resolves against the page path and becomes
-// "/settings/api/settings" on the settings page.
 const SCHEDULE_API_URL = '/api/schedule';
 
 const API_BASE = '/api/settings';
@@ -14,7 +10,6 @@ export interface PlatformUser {
   avatarUrl: string | null;
 }
 
-// Seed data types matching nexus_backend/prisma/seed.ts and schema.prisma
 export interface SeedUser {
   id: number;
   username: string;
@@ -81,7 +76,7 @@ export interface ScheduleItem {
   start_time: string;
   startTime?: string;
   duration: number;
-  status: string; // 'finished' | 'now' | 'upcoming'
+  status: string;
   date?: string;
   badge_label?: string;
   badgeLabel?: string;
@@ -140,7 +135,6 @@ export interface UserSettingsPayload {
   settings: SettingsData;
 }
 
-// Base initial empty data structures
 export const SEED_CURRENT_USER: SeedUser = {
   id: 0,
   username: '',
@@ -157,35 +151,6 @@ export const SEED_CURRENT_USER: SeedUser = {
   created_at: '',
 };
 
-export const SEED_USER_STATS: SeedUserStat = {
-  id: 0,
-  user_id: 0,
-  userId: 0,
-  level: 1,
-  xp: 0,
-  sprint_progress_pct: 0,
-  sprintProgressPct: 0,
-  study_hours_this_week: 0,
-  studyHoursThisWeek: 0,
-  completed_tasks_count: 0,
-  completedTasks: 0,
-};
-
-export const SEED_ACTIVE_TRACK: SeedActiveTrack = {
-  title: '',
-  category: '',
-  totalModules: 0,
-  completedModules: 0,
-  progressPct: 0,
-};
-
-export const SEED_SCHEDULE_ITEMS: ScheduleItem[] = [];
-
-export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [];
-
-export const SEED_ONLINE_PEERS: SeedUser[] = [];
-
-// Dashboard API
 export interface DashboardPayload {
   profile: {
     username: string;
@@ -235,14 +200,9 @@ export const DashboardAPI = {
       // ignore
     }
   },
-  getOverview: async (userTagId?: string): Promise<DashboardPayload | null> => {
-    return DashboardAPI.get(userTagId);
-  },
 };
 
-// Schedule API (powered by schedule-service)
 export const ScheduleAPI = {
-  // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (userTagId?: string): Promise<ScheduleItem[]> => {
     const res = await fetch(SCHEDULE_API_URL, {
       headers: userTagId ? { 'x-user-tag': userTagId } : {},
@@ -255,24 +215,20 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
-  // Create a new task (sends x-user-tag header)
   create: async (
     item: Partial<ScheduleItem> & { userTagId?: string },
     userTagIdParam?: string,
   ): Promise<ScheduleItem> => {
     const userTagId = userTagIdParam || item.userTagId || '';
 
-    // Guard & normalize start time format (HH:mm)
     const rawTime = (item.start_time || item.startTime || '10:00').trim();
     const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})$/);
     const cleanStartTime = timeMatch
       ? `${String(parseInt(timeMatch[1], 10)).padStart(2, '0')}:${timeMatch[2]}`
       : rawTime;
 
-    // Ensure duration is a valid positive integer number of minutes
     const cleanDuration = Number(item.duration) > 0 ? Math.round(Number(item.duration)) : 60;
 
-    // Guard & normalize date format (prevent 0/0/0000 or 0000-00-00)
     const rawDate = item.date?.trim();
     let cleanDate = new Date().toISOString().split('T')[0];
     if (rawDate && !/^0+[\/\-]0+[\/\-]0+$/.test(rawDate)) {
@@ -307,7 +263,6 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
-  // Update a task (sends x-user-tag header)
   update: async (
     id: string | number,
     item: Partial<ScheduleItem>,
@@ -371,7 +326,6 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
-  // Delete a task (sends x-user-tag header)
   delete: async (
     id: string | number,
     userTagId?: string,
@@ -393,8 +347,6 @@ export const ScheduleAPI = {
     return await res.json();
   },
 
-  // Export every owned row. CSV is a real file download; JSON is returned so
-  // the caller can decide (preview or download).
   exportSchedules: async (
     format: 'json' | 'csv',
     userTagId?: string,
@@ -413,8 +365,6 @@ export const ScheduleAPI = {
     return rows;
   },
 
-  // Import with server-side validation. dryRun=true writes nothing and returns
-  // the per-row errors plus a preview.
   importSchedules: async (
     payload: { format: 'json' | 'csv'; data: unknown; dryRun?: boolean },
     userTagId?: string,
@@ -462,7 +412,6 @@ function downloadBlob(content: string, filename: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-// Settings API
 export const SettingsAPI = {
   get: async (userTagId?: string): Promise<UserSettingsPayload> => {
     const res = await fetch(API_BASE, {
@@ -479,7 +428,6 @@ export const SettingsAPI = {
     userTagId?: string,
   ) => {
     const activeTag = userTagId || (data as any)?.userTag || (data as any)?.userTagId || '';
-    // Prefer relative URL via Vite proxy (/api/settings)
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };

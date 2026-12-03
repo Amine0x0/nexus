@@ -43,7 +43,6 @@ export function MySettings() {
   const [isTwoFactorModalOpen, setTwoFactorModalOpen] = useState(false);
   const [isDisableModalOpen, setDisableModalOpen] = useState(false);
 
-  // Sync profile when auth user arrives
   useEffect(() => {
     if (user) {
       setProfile((prev) => ({
@@ -56,15 +55,12 @@ export function MySettings() {
     }
   }, [user]);
 
-  // The auth-service is the source of truth for whether 2FA is on; the
-  // dashboard-settings copy can be stale, so trust the session user.
   useEffect(() => {
     if (typeof user?.twoFactorEnabled === "boolean") {
       setSettings((prev) => ({ ...prev, twoFactorAuth: user.twoFactorEnabled! }));
     }
   }, [user?.twoFactorEnabled]);
 
-  // Load saved settings from API on mount
   useEffect(() => {
     let isMounted = true;
     async function fetchSettings() {
@@ -80,7 +76,6 @@ export function MySettings() {
           const freshEmail = data.profile.email || user?.email || "";
           const freshAvatar = data.profile.avatarUrl ?? "";
 
-          // Sync with Navbar
           window.dispatchEvent(
             new CustomEvent("nexus:profile-updated", {
               detail: {
@@ -108,9 +103,6 @@ export function MySettings() {
           setSettings((prev) => ({
             ...prev,
             theme,
-            // twoFactorAuth is deliberately NOT taken from here: the auth-service
-            // session is the source of truth, and the dashboard-settings copy can
-            // be stale (it would flip the toggle back off and re-offer "Enable").
             language: data.settings.language || prev.language,
             appNotifications:
               (data.settings as any).appNotifications ??
@@ -171,7 +163,6 @@ export function MySettings() {
       );
       await DashboardAPI.invalidate(activeUserTag);
       await refresh();
-      // Instantly notify Navbar of the updated profile (avatar, username, email)
       window.dispatchEvent(
         new CustomEvent("nexus:profile-updated", {
           detail: {
@@ -196,7 +187,6 @@ export function MySettings() {
 
   return (
     <div className="space-y-space-lg animate-fadeIn pb-16">
-      {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-container-highest border text-on-surface shadow-lg animate-fadeIn ${
@@ -214,7 +204,6 @@ export function MySettings() {
         </div>
       )}
 
-      {/* Header Banner */}
       <SettingsHeader saving={saving} onSave={handleSave} />
 
       {loadError && (
@@ -229,9 +218,7 @@ export function MySettings() {
       {loading ? (
         <div className="py-20 text-center text-text-muted">{t("settings.loading", "Loading settings...")}</div>
       ) : (
-        /* Unified 2-Column Settings Layout (No Sidebar) */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
-          {/* Left Column: Profile & Language */}
           <div className="lg:col-span-6 flex flex-col gap-space-lg">
             <ProfileSection
               profile={profile}
@@ -240,7 +227,6 @@ export function MySettings() {
                }))}
             />
 
-            {/* Language & Region */}
             <LanguageSection
               language={settings.language}
               userTagId={user?.userTagId || profile.userTag}
@@ -250,9 +236,7 @@ export function MySettings() {
             />
           </div>
 
-          {/* Right Column: Appearance, Email, 2FA Security & Notifications */}
           <div className="lg:col-span-6 flex flex-col gap-space-lg">
-            {/* Appearance & Theme */}
             <AppearanceSection
               theme={settings.theme}
               onChangeTheme={(theme) => {
@@ -261,7 +245,6 @@ export function MySettings() {
               }}
             />
 
-            {/* Email Address Modification & Verification */}
             <EmailSection
               currentEmail={profile.email}
               onEmailUpdated={(newEmail) => {
@@ -270,7 +253,6 @@ export function MySettings() {
               }}
             />
 
-            {/* 2FA Security */}
             <SecuritySection
               twoFactorAuth={settings.twoFactorAuth}
               onEnableTwoFactor={() => setTwoFactorModalOpen(true)}

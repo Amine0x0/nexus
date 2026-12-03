@@ -96,7 +96,6 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
     const { t } = useTranslation();
     const allActivities: LocalActivityItem[] = [];
 
-    // 1. Process activityFeed items if present
     activityFeed.forEach((act) => {
         const parsedTime = act.timestamp ? new Date(act.timestamp).getTime() : Date.now();
         allActivities.push({
@@ -110,7 +109,6 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
         });
     });
 
-    // 2. Process all real schedules
     schedules.forEach((s: any) => {
         const title = s.name || s.title || "Task";
         const isFinished = s.status === "finished" || s.status === "completed";
@@ -143,8 +141,6 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
         });
     });
 
-    // 3. Process all real notes
-    // Filter only notes (ignore folders)
     const realNotes = notes.filter((n: any) => n.type === 'note' || !n.type);
     const totalNotes = realNotes.length;
 
@@ -153,8 +149,6 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
         const dateVal = n.updatedAt || n.createdAt;
         const parsedTime = dateVal ? new Date(dateVal).getTime() : NaN;
 
-        // study-service returns notes in ascending order (idx 0 is oldest, idx = totalNotes - 1 is newest).
-        // reverseRank = 0 for the newest note, 1 for the 2nd newest, etc.
         const reverseRank = (totalNotes - 1) - idx;
         const timeMs = Number.isFinite(parsedTime)
             ? parsedTime
@@ -170,11 +164,8 @@ export function Live_activity({ activityFeed = [], schedules = [], notes = [] }:
         });
     });
 
-    // Sort strictly by timeMs DESCENDING (newest events at the top)
     allActivities.sort((a, b) => b.timeMs - a.timeMs);
 
-    // Keep exactly the 4 most recent events:
-    // When a 5th event happens, it prepends to index 0, dropping the oldest from the bottom.
     const latestItems = allActivities.slice(0, 4);
 
     return (

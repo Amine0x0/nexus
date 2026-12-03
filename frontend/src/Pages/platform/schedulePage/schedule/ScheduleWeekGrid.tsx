@@ -5,7 +5,6 @@ import { normalizeTimeFormat, formatDuration, formatDateKey } from "./scheduleUt
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
   currentDate: Date;
-  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
 }
@@ -38,7 +37,6 @@ function getWeekDays(baseDate: Date, lang: string) {
 export function ScheduleWeekGrid({
   items,
   currentDate,
-  // onToggleStatus,
   onDeleteItem,
   onEditItem,
 }: ScheduleWeekGridProps) {
@@ -47,7 +45,6 @@ export function ScheduleWeekGrid({
 
   return (
     <div className="rounded-xl bg-surface-container-low border border-outline overflow-hidden">
-      {/* Week Header - visible on md screens and up */}
       <div className="hidden md:grid grid-cols-7 border-b border-outline bg-surface-container/60">
         {days.map((d) => (
           <div
@@ -72,7 +69,6 @@ export function ScheduleWeekGrid({
         ))}
       </div>
 
-      {/* Week Day Columns - stacked on mobile, 7 columns on md+ */}
       <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-outline/40">
         {days.map((d) => {
           const dayItems = items.filter((item) => {
@@ -127,7 +123,6 @@ export function ScheduleWeekGrid({
                         </span>
                         <div className="flex items-center gap-1">
                           <button
-                            // onClick={() => onToggleStatus(item)}
                             title={t("schedule.markDone")}
                             className="p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
                           >

@@ -5,7 +5,6 @@ import { parseTimeToMinutes, normalizeTimeFormat, formatDuration, formatDateKey 
 interface ScheduleDayViewProps {
   items: ScheduleItem[];
   currentDate: Date;
-  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
 }
@@ -108,7 +107,6 @@ export function ScheduleDayView({
                           {normalizeTimeFormat(matchedItem.start_time || matchedItem.startTime) || matchedItem.start_time} • {formatDuration(matchedItem.duration)}
                         </span>
                         <button
-                          // onClick={() => onToggleStatus(matchedItem)}
                           className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:font-label-md sm:text-label-md font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                             matchedItem.status === "finished"
                               ? "bg-secondary/20 text-secondary"

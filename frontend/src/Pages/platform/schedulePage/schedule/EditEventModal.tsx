@@ -64,7 +64,6 @@ export function EditEventModal({
     if (!cleanTitle || cleanTitle.length > MAX_TITLE_LENGTH) return;
     if (description.length > MAX_DESCRIPTION_LENGTH) return;
 
-    // Validate date (must not be empty, 0/0/0000, 0000-00-00, or invalid year)
     if (!isValidDateString(date)) {
       setDateError(t("schedule.newEventModal.dateFormatHelp"));
       return;
@@ -75,10 +74,6 @@ export function EditEventModal({
 
     const normalizedTime = normalizeTimeFormat(startTime) || startTime;
 
-    // Auto-compute status based on event time:
-    // - upcoming: current time < start time
-    // - now (In Progress): start time <= current time <= start time + duration
-    // - finished: current time > start time + duration
     const dynamic = getDynamicStatus(cleanDate, normalizedTime, duration);
 
     setIsSubmitting(true);

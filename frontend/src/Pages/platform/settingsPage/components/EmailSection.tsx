@@ -9,12 +9,6 @@ interface EmailSectionProps {
 }
 
 export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps) {
-  // [gateway/auth owner] This section used to *simulate* verification: it faked a
-  // "send code" with setTimeout and always rendered a "Verified" badge, which was
-  // untrue. It now calls the real auth-service endpoint (POST /api/auth/email/change):
-  // the new address is stored as pending and only applied after the user clicks the
-  // link emailed to that address. The badge below reflects the real `emailVerified`
-  // flag on the session user instead of being hard-coded.
   const { user } = useAuth();
   const { t } = useTranslation();
   const isVerified = user?.emailVerified === true;
@@ -27,7 +21,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
   const [success, setSuccess] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
 
-  // Countdown timer for resending the confirmation link
   useEffect(() => {
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -94,7 +87,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
 
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-space-lg border border-outline space-y-5">
-      {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-outline">
         <div className="flex items-center gap-2.5">
           <span className="material-symbols-outlined text-primary text-2xl">mail</span>
@@ -108,7 +100,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
           </div>
         </div>
 
-        {/* Real verification state, not a hard-coded badge. */}
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-code-sm text-code-sm border ${
             isVerified
@@ -123,7 +114,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
         </span>
       </div>
 
-      {/* Current Email Display */}
       <div className="p-3.5 rounded-xl bg-surface-container-high/40 border border-outline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <span className="text-xs font-label-md text-text-muted block">
@@ -149,7 +139,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
         )}
       </div>
 
-      {/* Alerts */}
       {error && (
         <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-error text-xs flex items-start gap-2 animate-fadeIn">
           <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
@@ -164,11 +153,9 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
         </div>
       )}
 
-      {/* Modify Email Form & Verification Prompt */}
       {isEditing && (
         <div className="p-4 rounded-xl bg-surface-container-high/60 border border-primary/20 space-y-4 animate-fadeIn">
           {!sent ? (
-            /* Step 1: Input New Email */
             <form onSubmit={handleSendLink} className="space-y-3">
               <label className="block font-label-md text-label-md text-text-main font-medium">
                 {t("settings.email.enterNewEmail")}
@@ -221,7 +208,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
               </div>
             </form>
           ) : (
-            /* Step 2: Awaiting confirmation from the emailed link */
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-1">
                 <div className="flex items-center gap-2 text-primary font-medium text-xs sm:text-sm">
@@ -236,7 +222,6 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                {/* Resend link / countdown */}
                 <div className="text-xs text-text-muted">
                   {countdown > 0 ? (
                     <span className="flex items-center gap-1 text-text-muted">
@@ -275,5 +260,4 @@ export function EmailSection({ currentEmail, onEmailUpdated }: EmailSectionProps
     </div>
   );
 }
-
 

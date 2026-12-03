@@ -4,7 +4,6 @@ import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { ImportScheduleDto } from './dto/import-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-/** Parse a 24-hour time string like "14:30" or "09:00" into total minutes since midnight. */
 function parseTimeToMinutes(timeStr: string): number | null {
   if (!timeStr) return null;
   const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -14,14 +13,12 @@ function parseTimeToMinutes(timeStr: string): number | null {
   return h <= 23 && m <= 59 ? h * 60 + m : null;
 }
 
-/** Parse duration (number of minutes) into a valid integer. */
 function parseDurationToMinutes(dur?: number | null): number | null {
   if (dur === null || dur === undefined) return null;
   const n = Number(dur);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-/** Validates that date input is a finite, reasonable date between 1970 and 2100. */
 function parseValidDate(dateInput: string): Date {
   const raw = typeof dateInput === 'string' ? dateInput.trim() : '';
   if (!raw || /^0+[\/\-]0+[\/\-]0+$/.test(raw)) {
@@ -35,12 +32,6 @@ function parseValidDate(dateInput: string): Date {
   return parsed;
 }
 
-/**
- * Dynamically computes status based on date, start time, and duration:
- * - 'upcoming': current time has not reached the start time
- * - 'now': current time is between start time and start time + duration (In Progress)
- * - 'finished': current time has passed start time + duration
- */
 function calculateDynamicStatus(
   dateInput: Date | string,
   startTimeStr?: string | null,
@@ -97,10 +88,6 @@ function calculateDynamicStatus(
   return { status: 'finished', badge_label: 'Finished' };
 }
 
-// ---------------------------------------------------------------------------
-// CSV / import helpers
-// ---------------------------------------------------------------------------
-
 type ImportRow = {
   name: string;
   date: string;
@@ -113,7 +100,6 @@ type RowError = { row: number; field: string; message: string };
 
 const MAX_IMPORT_ROWS = 500;
 
-/** RFC-4180-ish parser: handles quoted cells, CRLF and escaped quotes. */
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -175,7 +161,6 @@ function asCellText(value: unknown): string {
   return '';
 }
 
-/** Identity used to make re-importing the same file a no-op. */
 function importKey(name: string, date: string, startTime: string): string {
   return `${name.trim().toLowerCase()}|${date}|${startTime}`;
 }
@@ -329,10 +314,6 @@ export class ScheduleService {
     }
   }
 
-  /**
-   * Export every owned row as JSON or CSV from the same flat shape, so an export
-   * can be fed straight back into `importSchedules`.
-   */
   async exportSchedules(userTagId: string, format: 'json' | 'csv') {
     const user = await this.requireUser(userTagId);
     const rows = await this.prisma.schedule.findMany({
@@ -360,10 +341,6 @@ export class ScheduleService {
     return { format, body: `${lines.join('\r\n')}\r\n` };
   }
 
-  /**
-   * Bulk delete. Ids outside the caller's account are ignored rather than
-   * reported, so the endpoint cannot be used to probe someone else's rows.
-   */
   async removeMany(userTagId: string, ids: string[]) {
     const user = await this.requireUser(userTagId);
     const unique = [...new Set(ids)].slice(0, 100);
@@ -374,14 +351,6 @@ export class ScheduleService {
     return { requested: unique.length, deleted: result.count };
   }
 
-  /**
-   * Import with server-side validation.
-   *
-   * Validation happens before any write and collects every error instead of
-   * failing on the first row; `dryRun` returns the same report plus a preview and
-   * inserts nothing. Re-importing the same file creates no duplicates
-   * (`name`+`date`+`startTime`), and all rows are inserted in one transaction.
-   */
   async importSchedules(userTagId: string, dto: ImportScheduleDto) {
     const user = await this.requireUser(userTagId);
 
@@ -447,7 +416,6 @@ export class ScheduleService {
       valid.push({ name, date, startTime, duration: minutes, description });
     });
 
-    // De-duplicate against existing rows and against earlier rows in the file.
     const existing = await this.prisma.schedule.findMany({
       where: { userId: user.id },
       select: { name: true, date: true, startTime: true },
