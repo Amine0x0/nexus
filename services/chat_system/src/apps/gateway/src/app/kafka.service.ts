@@ -1,8 +1,7 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Kafka, logLevel, Partitioners } from 'kafkajs';
 import { TOPICS } from './config';
-import { promises } from 'dns';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -11,7 +10,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
       try { return await fn(); }
       catch (e) {
         if (i >= tries) throw e;
-        console.warn(`[kafka] ${label} retry ${i}/${tries}: ${(e as Error).message}`);
         await sleep(ms);
       }
     }
@@ -20,11 +18,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger(KafkaService.name);
   private readonly kafka = new Kafka({
     clientId: 'gateway',
     brokers: (process.env.KAFKA_BROKERS ?? 'localhost:9092').split(','),
-    logLevel: logLevel.WARN,
+    logLevel: logLevel.NOTHING,
     retry: { initialRetryTime: 300, retries: 15 },
   });
   
@@ -49,8 +46,7 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
               messages: [{ key, value: JSON.stringify(value) }],  
           });  
           return true;  
-      } catch (e) {  
-          this.log.warn(`publish ${topic} failed: ${(e as Error).message}`);  
+      } catch {  
           return false;  
       }  
   }  
@@ -69,12 +65,9 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
           return;
         try {
           await this.handlers.get(topic)?.(JSON.parse(message.value.toString()));
-        } catch (e) {
-          this.log.error(`${topic}: ${(e as Error).message}`);
-        }
+        } catch {}
       },
     });
-    this.log.log(`consuming ${topics.join(', ')}`);
   }
   async onModuleDestroy() {
     await this.consumer.disconnect().catch(() => undefined);

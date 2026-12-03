@@ -64,7 +64,6 @@ const request = async <T>(path: string, options?: RequestInit): Promise<T> => {
 
 const withJson = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
-// Limit concurrent binary file fetches so image-heavy rooms do not trip gateway rate limits.
 const MAX_CONCURRENT_FILES = 4;
 let activeFiles = 0;
 const fileQueue: Array<() => void> = [];

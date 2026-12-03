@@ -2,12 +2,12 @@ import 'dotenv/config';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { RequestLoggingInterceptor } from './request-logging.interceptor';
 import { PrismaExceptionFilter } from './prisma-exception.filter';
 import { MulterExceptionFilter } from './multer-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
+    logger: false,
     routeConflictPolicy: { duplicate: 'error', shadow: 'warn' },
   });
   const { httpAdapter } = app.get(HttpAdapterHost);

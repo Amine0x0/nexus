@@ -1,15 +1,14 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Kafka, logLevel, Partitioners } from 'kafkajs';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger(KafkaService.name);
   private readonly kafka = new Kafka({
     clientId: 'chatsystem-api',
     brokers: (process.env.KAFKA_BROKERS ?? 'localhost:9092').split(','),
-    logLevel: logLevel.WARN,
+    logLevel: logLevel.NOTHING,
   });
   private readonly producer = this.kafka.producer({
     createPartitioner: Partitioners.DefaultPartitioner,
@@ -21,10 +20,8 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
       for (let i = 1; i <= 5; i++) {
           try {
               await this.ensureConnected();
-              this.log.log('producer connected');
               return;
-          } catch (e) {
-              this.log.warn(`Kafka connect retry ${i}/5: ${(e as Error).message}`);
+          } catch {
               if (i < 5) await sleep(2000);
           }
       }
@@ -37,8 +34,7 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
         messages: [{ key, value: JSON.stringify(value) }],
       });
       return true;
-    } catch (e) {
-      this.log.warn(`publish ${topic} failed: ${(e as Error).message}`);
+    } catch {
       return false;
     }
   }

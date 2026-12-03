@@ -193,7 +193,7 @@ export class SocialService {
   async unblockUser(tag: string, userId: string) {
     const me = await this.uid(tag);
     const other = parseId(userId, 'userId');
-    await this.prisma.block.deleteMany({ where: { blockerId: me, blockedId: other } });   // idempotent
+    await this.prisma.block.deleteMany({ where: { blockerId: me, blockedId: other } });
     await this.notify([me]);
     return OK;
   }

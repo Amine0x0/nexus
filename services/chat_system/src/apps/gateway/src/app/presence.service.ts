@@ -13,7 +13,6 @@ export class PresenceService {
     private readonly kafka: KafkaService,
   ) {}
 
-  /** 1) store in Redis (TTL) 2) publish to Kafka. Gateways fan out on consume. */
   async set(userId: string, status: Status) {
     const value = {
       user_id: userId,
@@ -25,7 +24,6 @@ export class PresenceService {
     await this.kafka.publish(TOPICS.presence, `user:${userId}`, value);
   }
 
-  /** heartbeat refreshes TTL */
   async touch(userId: string) {
     await this.redis.expire(key(userId), PRESENCE_TTL_S);
   }

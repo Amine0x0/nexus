@@ -45,14 +45,11 @@ export class EventsConsumer {
 
     const run = (this.membershipQueues.get(userId) ?? Promise.resolve())
       .then(() => this.applyMembership(userId))
-      .catch((e) => console.error(`membership refresh failed for user ${userId}:`, e));
+      .catch(() => {});
       this.membershipQueues.set(userId, run);
       void run.finally(() => {
         if (this.membershipQueues.get(userId) === run) this.membershipQueues.delete(userId);
       });
-    // const state = await this.loader.loadByUserId(BigInt(userId));
-    // if (state) this.registry.refresh(userId, state);
-    // this.registry.toUser(userId, dispatch(Evt.MEMBERSHIP_UPDATE, {}));
   }
     private async applyMembership(userId: string) {
     const state = await this.loader.loadByUserId(BigInt(userId));

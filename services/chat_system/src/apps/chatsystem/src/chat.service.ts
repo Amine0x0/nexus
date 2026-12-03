@@ -6,8 +6,7 @@ import {
   HttpException,
   ServiceUnavailableException,
   Injectable,
-  NotFoundException,
-  Logger
+  NotFoundException
 } from '@nestjs/common';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -17,17 +16,6 @@ import { PrismaService } from './prisma.service';
 import { KafkaService } from './kafka.service';
 import { UserCheckService, parseId } from './auth-check.service';
 import { PresenceReader } from './presence-reader.service';
-
-
-class chat_service_log {
-  private readonly logger = new Logger();
-  constructor(place: string) {
-    this.logger.log(`======== ${place}==================`);
-  }
-  log(param: any) : void {
-    this.logger.log(param);
-  };
-}
 
 const randomCode = () => randomBytes(24).toString('base64url');
 
@@ -122,7 +110,6 @@ export class ChatService {
     return uid;
   }
 
-  // ---------- users ----------
   async getUsers(userTagId: string) {
     const uid = await this.uid(userTagId);
     const users = await this.prisma.user.findMany({
@@ -170,7 +157,6 @@ export class ChatService {
     return this.getUser(String(targetId), userTagId);
   }
 
-  // ---------- guilds ("collectives") ----------
   private guildChannels(guildId: bigint) {
     return this.prisma.channel.findMany({
       where: { guildId, type: { not: 'CATEGORY' } },
@@ -313,9 +299,7 @@ export class ChatService {
     try {
       const members = await this.prisma.member.findMany({ where: { guildId: gid }, select: { userId: true } });
       memberIds = members.map((m) => m.userId);
-    } catch (e) {
-      console.error(`member lookup failed after leave for guild ${gid}:`, e);
-    }
+    } catch {}
     await this.publishMembership([uid, ...memberIds]);
     return { ok: true };
   }
@@ -348,19 +332,15 @@ export class ChatService {
 
   private async publishMembership(userIds: bigint[]) {  
     const ids = [...new Set(userIds.map((id) => BigInt(id)))];  
-    const results = await Promise.all(ids.map((id) =>  
+    await Promise.all(ids.map((id) =>  
       this.kafka.publish('membership', `user:${id}`, { user_id: String(id) })));  
-    if (results.includes(false))  
-      console.error(`membership event lost for ${results.filter(r => !r).length} user(s) — gateway sessions may be stale until revalidation`);  
   }
   
   private async publishMembershipForGuild(guildId: bigint) {  
     try {  
       const members = await this.prisma.member.findMany({ where: { guildId }, select: { userId: true } });  
       await this.publishMembership(members.map((m) => m.userId));  
-    } catch (e) {  
-      console.error(`membership lookup failed for guild ${guildId} — sessions resync via revalidator:`, e);  
-    }  
+    } catch {}  
   }
 
   async createInvite(collectiveId: string, userTagId: string) {
@@ -412,7 +392,6 @@ export class ChatService {
     const invite = await this.prisma.invite.findUnique({ where: { code: String(token ?? '') } });  
     if (!invite) throw new NotFoundException('This invite code is not valid');  
   
-    // (b) expired invites are dead — clean them up and reject  
     if (invite.expiresAt && invite.expiresAt < new Date()) {  
       await this.prisma.invite.delete({ where: { code: invite.code } }).catch(() => {});  
       throw new ForbiddenException('This invite code has expired');  
@@ -595,7 +574,6 @@ export class ChatService {
       ) {
         throw err;
       }
-      console.error('postMessage failed:', err);
       throw new ServiceUnavailableException('Message could not be sent');
     }  
   }
@@ -612,7 +590,7 @@ export class ChatService {
     if (message.authorId !== uid) throw new ForbiddenException('You can only edit your own messages');  
   
     const messageChannelId = message.channelId ?? message.dmChannelId;  
-    await this.assertCanReadChannel(messageChannelId!, uid);   // ← ADD THIS  
+    await this.assertCanReadChannel(messageChannelId!, uid);
   
     const updated = await this.prisma.message.update({  
       where: { messageId: mid },  
@@ -862,8 +840,6 @@ export class ChatService {
   }
 
   async getDirectMessageHistory(userTagId: string, partnerId: string) {
-    const logger = new chat_service_log('getDirectMessageHistory');
-
     const uid = await this.uid(userTagId);
     const pid = await this.targetUser(partnerId, 'partnerId');
     
@@ -938,8 +914,6 @@ export class ChatService {
         ],
       },
     });
-    const log = new chat_service_log('assertFriends');
-    log.log(friendship);
     if (!friendship) {
       throw new ForbiddenException('You must be friends to use direct messages');
     }
