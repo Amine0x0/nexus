@@ -115,7 +115,6 @@ export interface ProfileData {
   id: number;
   username: string;
   userTag: string;
-  roleTitle: string;
   email: string;
   status: string;
   avatarUrl: string;
@@ -194,7 +193,6 @@ export interface DashboardPayload {
     username: string;
     email: string;
     avatarUrl: string;
-    roleTitle: string;
     currentActivity: string;
     status: string;
   };
@@ -318,9 +316,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to save task: ${res.statusText}`);
     }
 
     return await res.json();
@@ -383,9 +380,8 @@ export const ScheduleAPI = {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      const err = new Error(body.message || `Failed to update task: ${res.statusText}`) as Error & { responseBody?: unknown };
-      err.responseBody = body;
-      throw err;
+      const rawMessage = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+      throw new Error(rawMessage || `Failed to update task: ${res.statusText}`);
     }
 
     return await res.json();
@@ -519,7 +515,9 @@ export const SettingsAPI = {
       const message =
         typeof body.message === 'string'
           ? body.message
-          : `Could not save settings (${res.status})`;
+          : Array.isArray(body.message)
+            ? body.message.join(', ')
+            : `Could not save settings (${res.status})`;
       throw new Error(message);
     }
     return await res.json();

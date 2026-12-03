@@ -174,7 +174,6 @@
       "subtitle": "هويتك الشخصية المرئية لزملائك وأساتذتك",
       "changeAvatar": "تغيير الصورة الشخصية",
       "username": "اسم المستخدم",
-      "roleTitle": "الدور / اللقب الأكاديمي",
       "userTag": "معرّف Nexus (الرمز)",
       "status": "حالة النشاط",
       "online": "متصل",
@@ -184,14 +183,12 @@
       "changePhoto": "تغيير الصورة",
       "fileTypes": "JPG أو PNG أو WebP. نسبة أبعاد مربعة، بحد أقصى 5 ميغابايت.",
       "usernamePlaceholder": "اسم المستخدم",
-      "roleTitlePlaceholder": "المسمى الوظيفي",
       "upload": "رفع صورة",
       "remove": "إزالة الصورة",
       "errInvalidImage": "يرجى اختيار ملف صورة صالح (PNG أو JPG أو WebP).",
       "errImageTooLarge": "يجب أن يكون حجم الصورة أقل من 5 ميغابايت.",
       "errUsernameEmpty": "لا يمكن أن يكون اسم المستخدم فارغاً",
-      "errUsernameTooLong": "لا يمكن أن يتجاوز اسم المستخدم 20 حرفاً",
-      "errRoleTooLong": "لا يمكن أن يتجاوز المسمى 10 أحرف"
+      "errUsernameTooLong": "لا يمكن أن يتجاوز اسم المستخدم 20 حرفاً"
     },
     "email": {
       "title": "عنوان البريد الإلكتروني",
@@ -318,16 +315,10 @@
       "cancel": "إلغاء",
       "saveEvent": "حفظ الحدث",
       "creating": "جاري الإنشاء...",
-      "slotTaken": "الوقت محجوز",
       "invalidTime": "وقت غير صالح",
       "invalidDate": "تاريخ غير صالح",
       "timeFormatHelp": "الصيغة: HH:MM AM/PM (مثال: 10:00 AM)",
-      "dateFormatHelp": "يرجى إدخال تاريخ صالح (لا يمكن أن يكون 0/0/0000).",
-      "conflictTitle": "الوقت محجوز مسبقاً",
-      "conflictWith": "يتعارض مع",
-      "nextAvailable": "الموعد المتاح التالي:",
-      "useThisTime": "استخدام هذا الوقت",
-      "errorCreate": "تعذر حفظ هذه المهمة."
+      "dateFormatHelp": "يرجى إدخال تاريخ صالح (لا يمكن أن يكون 0/0/0000)."
     },
     "editEventModal": {
       "title": "تعديل مهمة الجدول",
@@ -797,6 +788,9 @@
   },
   "unassigned": {
     "pageNotFound": "404 - الصفحة غير موجودة",
+    "pageNotFoundDesc": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "backToDashboard": "العودة إلى لوحة التحكم",
+    "goBack": "رجوع",
     "helpAndDocs": "المساعدة والتوثيق"
   },
   "chat": {

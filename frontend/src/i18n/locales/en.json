@@ -168,7 +168,6 @@
       "subtitle": "Your personal identity visible to peers and professors",
       "changeAvatar": "Change Avatar",
       "username": "Username",
-      "roleTitle": "Role / Academic Title",
       "userTag": "Nexus ID (Tag)",
       "status": "Activity Status",
       "online": "Online",
@@ -178,14 +177,12 @@
       "changePhoto": "Change photo",
       "fileTypes": "JPG, PNG, or WebP. Square aspect ratio, max 5MB.",
       "usernamePlaceholder": "Username",
-      "roleTitlePlaceholder": "Role title",
       "upload": "Upload Image",
       "remove": "Remove Photo",
       "errInvalidImage": "Please select a valid image file (PNG, JPG, or WebP).",
       "errImageTooLarge": "Image size must be less than 5MB.",
       "errUsernameEmpty": "Username cannot be empty",
-      "errUsernameTooLong": "Username cannot be longer than 20 characters",
-      "errRoleTooLong": "Role title cannot be longer than 10 characters"
+      "errUsernameTooLong": "Username cannot be longer than 20 characters"
     },
     "email": {
       "title": "Email Address",
@@ -312,16 +309,10 @@
       "cancel": "Cancel",
       "saveEvent": "Save Event",
       "creating": "Creating...",
-      "slotTaken": "Slot Taken",
       "invalidTime": "Invalid Time",
       "invalidDate": "Invalid Date",
       "timeFormatHelp": "Format: HH:MM AM/PM (e.g. 10:00 AM)",
-      "dateFormatHelp": "Please enter a valid date (cannot be 0/0/0000).",
-      "conflictTitle": "Time slot already taken",
-      "conflictWith": "Conflicts with",
-      "nextAvailable": "Next available:",
-      "useThisTime": "Use this time",
-      "errorCreate": "Could not save this task."
+      "dateFormatHelp": "Please enter a valid date (cannot be 0/0/0000)."
     },
     "editEventModal": {
       "title": "Update Schedule Task",
@@ -787,6 +778,9 @@
   },
   "unassigned": {
     "pageNotFound": "404 - Page Not Found",
+    "pageNotFoundDesc": "The page you are looking for does not exist or has been moved.",
+    "backToDashboard": "Back to Dashboard",
+    "goBack": "Go Back",
     "helpAndDocs": "Help & Documentation"
   },
   "chat": {

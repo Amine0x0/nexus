@@ -15,6 +15,10 @@ export class GetDashboardQueryDto {
   @IsString()
   @IsIn(['true', 'false', '1', '0', ''])
   fresh?: string;
+
+  @IsOptional()
+  @IsString()
+  _t?: string;
 }
 
 export class InvalidateDashboardQueryDto {

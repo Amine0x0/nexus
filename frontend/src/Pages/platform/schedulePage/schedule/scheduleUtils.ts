@@ -2,14 +2,6 @@ import type { ScheduleItem } from "../../../../api/platform/api";
 
 export type DynamicStatus = "upcoming" | "now" | "finished";
 
-export interface ScheduleConflictResult {
-  hasConflict: boolean;
-  message: string;
-  conflictsWith: string;
-  nextAvailableTime: string;
-  nextAvailableDate?: string;
-}
-
 /** 15-minute interval options in 24-hour format: "00:00", "00:15", ..., "23:45" */
 export const TIME_OPTIONS_15_MIN: string[] = Array.from({ length: 96 }, (_, i) => {
   const h = Math.floor(i / 4);
@@ -130,53 +122,4 @@ export function applyDynamicStatus<T extends ScheduleItem>(item: T, now: Date = 
     now
   );
   return { ...item, status, badge_label };
-}
-
-/** Check if a candidate date & time overlaps with existing items */
-export function findScheduleConflict(
-  targetDate: string,
-  startTime: string,
-  duration: number,
-  existingItems: ScheduleItem[],
-  excludeId?: string | number
-): ScheduleConflictResult | null {
-  const newStart = parseTimeToMinutes(startTime);
-  const newDur = parseDurationToMinutes(duration);
-  if (newStart === null || newDur <= 0) return null;
-  const newEnd = newStart + newDur;
-  const targetDateKey = targetDate.split("T")[0];
-
-  const sameDayTasks = existingItems
-    .filter((item) => {
-      if (excludeId !== undefined && String(item.id) === String(excludeId)) return false;
-      return (item.date ? item.date.split("T")[0] : "") === targetDateKey;
-    })
-    .map((t) => ({
-      title: t.title || t.name || "Task",
-      start: parseTimeToMinutes(t.start_time || t.startTime),
-      dur: parseDurationToMinutes(t.duration),
-    }))
-    .filter((t): t is { title: string; start: number; dur: number } => t.start !== null)
-    .sort((a, b) => a.start - b.start);
-
-  for (const ex of sameDayTasks) {
-    if (newStart < ex.start + ex.dur && newEnd > ex.start) {
-      let nextFree = ex.start + ex.dur;
-      // Round up to nearest 15-minute slot for the 15-min select dropdown
-      nextFree = Math.ceil(nextFree / 15) * 15;
-
-      for (const other of sameDayTasks) {
-        if (other.start < nextFree + newDur && other.start + other.dur > nextFree) {
-          nextFree = Math.ceil((other.start + other.dur) / 15) * 15;
-        }
-      }
-      return {
-        hasConflict: true,
-        message: `Time slot ${startTime} conflicts with "${ex.title}" starting at ${minutesToTimeStr(ex.start)}.`,
-        nextAvailableTime: minutesToTimeStr(nextFree % 1440),
-        conflictsWith: ex.title,
-      };
-    }
-  }
-  return null;
 }

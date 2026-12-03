@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,6 +8,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { UpdateSettingDto } from './dto/update-setting.dto.js';
+
+const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
 
 @Injectable()
 export class SettingsService {
@@ -112,7 +115,6 @@ export class SettingsService {
     const result = {
       profile: {
         username: user.username,
-        roleTitle: userSettings?.roleTitle || '',
         email: user.email || '',
         status: userSettings?.status || 'online',
         avatarUrl: user.avatarUrl || '',
@@ -139,16 +141,25 @@ export class SettingsService {
     const user = await this.requireUser(userTag);
 
     // 2a. If profile fields are present, update local user and UserSeeder
-    if (body.username || body.email !== undefined || body.avatarUrl !== undefined) {
-      if (body.username && body.username !== user.username) {
-        const existingWithUsername = await this.prisma.user.findFirst({
-          where: {
-            username: body.username,
-            id: { not: user.id },
-          },
-        });
-        if (existingWithUsername) {
-          throw new ConflictException(`Username "${body.username}" is already taken`);
+    // Note: email is intentionally never writable here; email changes must go
+    // through auth-service's verified /api/auth/email/change flow.
+    if (body.username !== undefined || body.avatarUrl !== undefined) {
+      if (body.username !== undefined) {
+        if (!USERNAME_PATTERN.test(body.username)) {
+          throw new BadRequestException(
+            'Username must be 3-32 characters: letters, numbers, _ or -',
+          );
+        }
+        if (body.username !== user.username) {
+          const existingWithUsername = await this.prisma.user.findFirst({
+            where: {
+              username: body.username,
+              id: { not: user.id },
+            },
+          });
+          if (existingWithUsername) {
+            throw new ConflictException(`Username "${body.username}" is already taken`);
+          }
         }
       }
 
@@ -157,7 +168,6 @@ export class SettingsService {
           where: { id: user.id },
           data: {
             ...(body.username ? { username: body.username } : {}),
-            ...(body.email !== undefined ? { email: body.email } : {}),
             ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl || null } : {}),
           },
         });
@@ -171,7 +181,6 @@ export class SettingsService {
       // Sync to UserSeeder across all schemas via PATCH /user
       const seederFields: Record<string, string | null> = {};
       if (body.username) seederFields.username = body.username;
-      if (body.email !== undefined) seederFields.email = body.email;
       if (body.avatarUrl !== undefined) seederFields.avatar_url = body.avatarUrl || null;
 
       if (Object.keys(seederFields).length > 0) {
@@ -183,7 +192,6 @@ export class SettingsService {
     const savedSettings = await this.prisma.settings.upsert({
       where: { userId: user.id },
       update: {
-        ...(body.roleTitle !== undefined ? { roleTitle: body.roleTitle } : {}),
         ...(body.status !== undefined ? { status: body.status } : {}),
         ...(body.theme !== undefined ? { theme: body.theme } : {}),
         ...(body.language !== undefined ? { language: body.language } : {}),
@@ -192,7 +200,6 @@ export class SettingsService {
       },
       create: {
         userId: user.id,
-        roleTitle: body.roleTitle || '',
         status: body.status || 'online',
         theme: body.theme || 'dark',
         language: body.language || 'en',
@@ -216,7 +223,6 @@ export class SettingsService {
       data: {
         profile: {
           username: freshUser.username,
-          roleTitle: savedSettings.roleTitle || '',
           email: freshUser.email || '',
           status: savedSettings.status,
           avatarUrl: freshUser.avatarUrl || '',
