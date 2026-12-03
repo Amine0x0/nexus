@@ -29,7 +29,7 @@ services:
       timeout: 3s
       retries: 20
       start_period: 60s
-
+          
   migrate:
     build:
       context: .
@@ -542,7 +542,7 @@ services:
       - grafana_data:/var/lib/grafana
       - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
       - ./observability/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
-      - ./observability/NexusDashboard-1794955380546.json:/etc/grafana/provisioning/dashboards/NexusDashboard.json:ro
+      - ./observability/NexusDashboard.json:/etc/grafana/provisioning/dashboards/NexusDashboard.json:ro
     depends_on:
       prometheus:
         condition: service_started

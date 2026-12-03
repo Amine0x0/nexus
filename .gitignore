@@ -8,8 +8,4 @@ services/*/src/generated
 node_modules
 .env
 prisma/studio
-.backups/
-todo
-docs-guides/
-truth/
-audits/
+backups/
