@@ -1,7 +1,7 @@
 all: .env build up
 
 .env:
-	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from .env.example (set GEMINI_API_KEY / OAuth keys in .env if needed)"; fi
+	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from .env.example"; fi
 
 build: .env
 	docker compose build
@@ -38,8 +38,6 @@ fclean: .env
 	docker builder prune -a -f
 
 re: clean build up
-verify:
-	bash tools/verify_db.sh
 
 heal:
 	bash tools/heal.sh
