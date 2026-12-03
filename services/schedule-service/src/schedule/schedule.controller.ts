@@ -39,10 +39,6 @@ export class ScheduleController {
     return this.scheduleService.create(user.id, createScheduleDto);
   }
 
-  /**
-   * Bulk import. Declared before the `:id` routes: Nest matches in declaration
-   * order, so `POST /schedule/import` would otherwise be handled by `@Post()`.
-   */
   @Post('import')
   async importAll(
     @Headers('x-user-tag') userTagId: string | undefined,
@@ -53,8 +49,6 @@ export class ScheduleController {
       this.requireUserTag(userTagId),
       dto,
     );
-    // A dry run only reports what would change (200); a real run creates rows
-    // (201, Nest's default for POST). Both are declared in openapi.json.
     res.status(dto.dryRun ? HttpStatus.OK : HttpStatus.CREATED);
     return result;
   }

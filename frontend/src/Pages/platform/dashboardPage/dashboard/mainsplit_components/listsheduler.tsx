@@ -12,7 +12,6 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const duration = formatDuration(item.duration);
     const badgeLabel = item.badge_label || item.badgeLabel || "Upcoming";
 
-    // finished
     let cnttime = "text-text-muted font-medium";
     let cnttxt = "text-on-surface-variant";
     let cntdash = "bg-secondary";
@@ -141,7 +140,6 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
         };
     }, [userTagId]);
 
-    // Periodically update task statuses based on clock
     useEffect(() => {
         const timer = setInterval(() => {
             setScheduleList((prev) => {
@@ -186,7 +184,6 @@ export function Scheduler({ user: propUser, userTagId: propUserTagId, initialSch
         return true;
     });
 
-    // Sort by createdAt descending (most recent first) and keep strictly the latest 5 tasks
     const sortedList = [...filteredList].sort((a: any, b: any) => {
         const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;

@@ -5,7 +5,6 @@ import { normalizeTimeFormat } from "./scheduleUtils";
 
 interface ScheduleTaskListProps {
   items: ScheduleItem[];
-  // onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
   onShowDetail?: (item: ScheduleItem) => void;
@@ -51,7 +50,6 @@ export function ScheduleTaskList({
 
   return (
     <div className="rounded-xl bg-surface-container/80 backdrop-blur-md p-4 sm:p-space-lg border border-outline space-y-5">
-      {/* Summary stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-xl bg-surface-container-high/60 border border-outline flex items-center justify-between">
           <div>
@@ -94,7 +92,6 @@ export function ScheduleTaskList({
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1">
           <span className="material-symbols-outlined absolute left-3 top-2.5 text-text-muted text-sm">
@@ -130,7 +127,6 @@ export function ScheduleTaskList({
         </div>
       </div>
 
-      {/* Bulk selection bar */}
       {onBulkDelete && selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
           <span className="font-label-md text-label-md text-text-main">
@@ -159,7 +155,6 @@ export function ScheduleTaskList({
         </div>
       )}
 
-      {/* Task List */}
       <div className="space-y-3">
         {filteredItems.length === 0 ? (
           <div className="text-center py-10 rounded-xl bg-surface-container-lowest/40 text-text-muted font-body-md text-body-md">
