@@ -115,7 +115,6 @@ export class SettingsService {
     const result = {
       profile: {
         username: user.username,
-        roleTitle: userSettings?.roleTitle || '',
         email: user.email || '',
         status: userSettings?.status || 'online',
         avatarUrl: user.avatarUrl || '',
@@ -193,7 +192,6 @@ export class SettingsService {
     const savedSettings = await this.prisma.settings.upsert({
       where: { userId: user.id },
       update: {
-        ...(body.roleTitle !== undefined ? { roleTitle: body.roleTitle } : {}),
         ...(body.status !== undefined ? { status: body.status } : {}),
         ...(body.theme !== undefined ? { theme: body.theme } : {}),
         ...(body.language !== undefined ? { language: body.language } : {}),
@@ -202,7 +200,6 @@ export class SettingsService {
       },
       create: {
         userId: user.id,
-        roleTitle: body.roleTitle || '',
         status: body.status || 'online',
         theme: body.theme || 'dark',
         language: body.language || 'en',
@@ -226,7 +223,6 @@ export class SettingsService {
       data: {
         profile: {
           username: freshUser.username,
-          roleTitle: savedSettings.roleTitle || '',
           email: freshUser.email || '',
           status: savedSettings.status,
           avatarUrl: freshUser.avatarUrl || '',

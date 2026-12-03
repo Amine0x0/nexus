@@ -115,7 +115,6 @@ export interface ProfileData {
   id: number;
   username: string;
   userTag: string;
-  roleTitle: string;
   email: string;
   status: string;
   avatarUrl: string;
@@ -194,7 +193,6 @@ export interface DashboardPayload {
     username: string;
     email: string;
     avatarUrl: string;
-    roleTitle: string;
     currentActivity: string;
     status: string;
   };

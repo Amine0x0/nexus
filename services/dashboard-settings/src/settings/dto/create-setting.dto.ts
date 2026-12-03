@@ -53,10 +53,6 @@ export class CreateSettingDto {
 
   @IsString()
   @IsOptional()
-  roleTitle?: string;
-
-  @IsString()
-  @IsOptional()
   status?: string;
 
   @IsOptional()

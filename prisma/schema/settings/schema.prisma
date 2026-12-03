@@ -24,7 +24,6 @@ model User {
 
 model Settings {
   id               String   @id @default(cuid())
-  roleTitle        String   @default("") @map("role_title")
   status           String?  @default("online")
   theme            String   @default("dark") @map("theme")
   language         String   @default("en")

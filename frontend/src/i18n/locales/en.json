@@ -168,7 +168,6 @@
       "subtitle": "Your personal identity visible to peers and professors",
       "changeAvatar": "Change Avatar",
       "username": "Username",
-      "roleTitle": "Role / Academic Title",
       "userTag": "Nexus ID (Tag)",
       "status": "Activity Status",
       "online": "Online",
@@ -178,14 +177,12 @@
       "changePhoto": "Change photo",
       "fileTypes": "JPG, PNG, or WebP. Square aspect ratio, max 5MB.",
       "usernamePlaceholder": "Username",
-      "roleTitlePlaceholder": "Role title",
       "upload": "Upload Image",
       "remove": "Remove Photo",
       "errInvalidImage": "Please select a valid image file (PNG, JPG, or WebP).",
       "errImageTooLarge": "Image size must be less than 5MB.",
       "errUsernameEmpty": "Username cannot be empty",
-      "errUsernameTooLong": "Username cannot be longer than 20 characters",
-      "errRoleTooLong": "Role title cannot be longer than 10 characters"
+      "errUsernameTooLong": "Username cannot be longer than 20 characters"
     },
     "email": {
       "title": "Email Address",
@@ -781,6 +778,9 @@
   },
   "unassigned": {
     "pageNotFound": "404 - Page Not Found",
+    "pageNotFoundDesc": "The page you are looking for does not exist or has been moved.",
+    "backToDashboard": "Back to Dashboard",
+    "goBack": "Go Back",
     "helpAndDocs": "Help & Documentation"
   },
   "chat": {

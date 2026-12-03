@@ -53,11 +53,6 @@ export class UpdateSettingDto {
   appNotifications?: boolean;
 
   @IsString()
-  @MaxLength(10)
-  @IsOptional()
-  roleTitle?: string;
-
-  @IsString()
   @MaxLength(30)
   @IsOptional()
   status?: string;

@@ -939,7 +939,7 @@ peer_candidates AS (
     friend.username,
     su.email,
     friend.avatar_url,
-    COALESCE(ss.role_title, friend.role_title) AS role_title,
+    friend.role_title AS role_title,
     COALESCE(ss.status, friend.last_presence) AS status,
     au.role::text AS auth_role
   FROM chat.friendship f
@@ -975,7 +975,6 @@ SELECT jsonb_build_object(
       'username', COALESCE(NULLIF(cu.username, ''), NULLIF(su.username, ''), NULLIF(schu.username, ''), NULLIF(au.username, ''), ''),
       'email', COALESCE(NULLIF(su.email, ''), NULLIF(schu.email, ''), NULLIF(au.email, ''), ''),
       'avatarUrl', COALESCE(cu.avatar_url, su.avatar_url, schu.avatar_url, au.avatar_url, ''),
-      'roleTitle', COALESCE(ss.role_title, cu.role_title, ''),
       'currentActivity', COALESCE(cu.current_activity, 'Online'),
       'status', COALESCE(ss.status, cu.last_presence, 'online')
     )

@@ -31,7 +31,6 @@ export function MySettings() {
   const [profile, setProfile] = useState<ProfileFormState>(() => ({
     username: user?.username || "",
     userTag: user?.userTagId || "",
-    roleTitle: "",
     email: user?.email || "",
     status: "online",
     avatarUrl: user?.avatarUrl || "",
@@ -80,7 +79,6 @@ export function MySettings() {
           const freshUsername = data.profile.username || user?.username || "";
           const freshEmail = data.profile.email || user?.email || "";
           const freshAvatar = data.profile.avatarUrl ?? "";
-          const freshRole = data.profile.roleTitle ?? "";
 
           // Sync with Navbar
           window.dispatchEvent(
@@ -89,7 +87,6 @@ export function MySettings() {
                 username: freshUsername,
                 email: freshEmail,
                 avatarUrl: freshAvatar,
-                roleTitle: freshRole,
               },
             })
           );
@@ -98,7 +95,6 @@ export function MySettings() {
             ...prev,
             username: freshUsername,
             userTag: data.profile.userTag || user?.userTagId || prev.userTag,
-            roleTitle: freshRole,
             email: freshEmail,
             status: data.profile.status || prev.status || "online",
             avatarUrl: freshAvatar,
@@ -151,28 +147,14 @@ export function MySettings() {
     if (e) e.preventDefault();
 
     const trimmedUsername = profile.username.trim();
-    const trimmedRoleTitle = profile.roleTitle.trim();
-<<<<<<< HEAD
     if (!/^[A-Za-z0-9_-]{3,32}$/.test(trimmedUsername)) {
       showToast(
         t(
-          "auth.validation.usernameRule",
+          "auth.validation.username",
           "Username must be 3-32 characters: letters, numbers, _ or -",
         ),
         "error",
       );
-=======
-    if (!trimmedUsername) {
-      showToast(t("settings.profile.errUsernameEmpty", "Username cannot be empty"), "error");
-      return;
-    }
-    if (trimmedUsername.length > 20) {
-      showToast(t("settings.profile.errUsernameTooLong", "Username cannot be longer than 20 characters"), "error");
->>>>>>> origin
-      return;
-    }
-    if (trimmedRoleTitle.length > 10) {
-      showToast(t("settings.profile.errRoleTooLong", "Role title cannot be longer than 10 characters"), "error");
       return;
     }
     setSaving(true);
@@ -184,7 +166,6 @@ export function MySettings() {
           ...settings,
           ...profileWithoutEmail,
           username: trimmedUsername,
-          roleTitle: trimmedRoleTitle,
         },
         activeUserTag,
       );
@@ -197,7 +178,6 @@ export function MySettings() {
             username: profile.username,
             email: profile.email,
             avatarUrl: profile.avatarUrl,
-            roleTitle: profile.roleTitle,
             status: profile.status,
           },
         })
@@ -257,7 +237,6 @@ export function MySettings() {
               profile={profile}
               onChange={(upd) => setProfile((prev) => ({ ...prev, ...upd, 
                 ...(upd.username !== undefined && {username: upd.username.slice(0, 32),}),
-                ...(upd.roleTitle !== undefined && {roleTitle: upd.roleTitle.slice(0, 10),}),
                }))}
             />
 

@@ -1,31 +1,41 @@
-all: build up
+all: .env build up
 
-build:
+.env:
+	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from .env.example (set GEMINI_API_KEY / OAuth keys in .env if needed)"; fi
+
+build: .env
 	docker compose build
 
-db:
+db: .env
 	docker compose up postgres -d --wait
 
-migrate:
+migrate: .env
 	docker compose run --rm migrate
 
-migrate-force:
+migrate-force: .env
 	FORCE_MIGRATE=1 docker compose run --rm migrate
 
-up:
+up: .env
 	docker compose up -d --wait
 
-down:
+down: .env
 	docker compose down
 
-logs:
+logs: .env
 	docker compose logs -f
 
-ps:
+ps: .env
 	docker compose ps
 
-clean:
+clean: .env
 	docker compose down -v --rmi local
+
+fclean: .env
+	-docker compose down -v --rmi all --remove-orphans
+	@if [ -n "$$(docker ps -aq)" ]; then docker rm -f $$(docker ps -aq); fi
+	@if [ -n "$$(docker volume ls -q)" ]; then docker volume rm $$(docker volume ls -q); fi
+	docker system prune -a --volumes -f
+	docker builder prune -a -f
 
 re: clean build up
 verify:
@@ -35,4 +45,4 @@ heal:
 	bash tools/heal.sh
 
 
-.PHONY: all build db migrate migrate-force up down logs ps clean re verify
+.PHONY: all build db migrate migrate-force up down logs ps clean fclean re verify heal

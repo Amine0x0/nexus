@@ -168,7 +168,6 @@
       "subtitle": "Votre identité visible par vos camarades et vos professeurs",
       "changeAvatar": "Changer l'avatar",
       "username": "Nom d'utilisateur",
-      "roleTitle": "Rôle / Titre académique",
       "userTag": "Identifiant Nexus (Tag)",
       "status": "Statut d'activité",
       "online": "En ligne",
@@ -178,14 +177,12 @@
       "changePhoto": "Changer la photo",
       "fileTypes": "JPG, PNG ou WebP. Format carré, 5 Mo max.",
       "usernamePlaceholder": "Nom d'utilisateur",
-      "roleTitlePlaceholder": "Titre du rôle",
       "upload": "Téléverser une image",
       "remove": "Supprimer la photo",
       "errInvalidImage": "Veuillez sélectionner un fichier image valide (PNG, JPG ou WebP).",
       "errImageTooLarge": "La taille de l'image doit être inférieure à 5 Mo.",
       "errUsernameEmpty": "Le nom d'utilisateur ne peut pas être vide",
-      "errUsernameTooLong": "Le nom d'utilisateur ne peut pas dépasser 20 caractères",
-      "errRoleTooLong": "Le titre du rôle ne peut pas dépasser 10 caractères"
+      "errUsernameTooLong": "Le nom d'utilisateur ne peut pas dépasser 20 caractères"
     },
     "email": {
       "title": "Adresse e-mail",
@@ -781,6 +778,9 @@
   },
   "unassigned": {
     "pageNotFound": "404 - Page non trouvée",
+    "pageNotFoundDesc": "La page que vous recherchez n'existe pas ou a été déplacée.",
+    "backToDashboard": "Retour au tableau de bord",
+    "goBack": "Retour",
     "helpAndDocs": "Aide & Documentation"
   },
   "chat": {

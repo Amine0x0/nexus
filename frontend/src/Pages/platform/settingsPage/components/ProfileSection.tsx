@@ -12,7 +12,6 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { t } = useTranslation();
   const MAX_USERNAME_LENGTH = 32;
-  const MAX_ROLE_LENGTH = 10;
   const usernameInvalid =
     profile.username.trim().length > 0 &&
     !/^[A-Za-z0-9_-]{3,32}$/.test(profile.username.trim());
@@ -179,41 +178,25 @@ export function ProfileSection({ profile, onChange }: ProfileSectionProps) {
       </div>
 
       {/* Form Fields */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
-            {t("settings.profile.username", "Display Username")}
-          </label>
-          <input
-            type="text"
-            value={profile.username}
-            maxLength={MAX_USERNAME_LENGTH}
-            onChange={(e) => onChange({ username: e.target.value })}
-            placeholder={t("settings.profile.usernamePlaceholder", "Username")}
-            className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:outline-none font-body-md text-body-md ${
-              usernameInvalid ? "border-error/60 focus:border-error" : "border-outline focus:border-primary"
-            }`}
-          />
-          {usernameInvalid && (
-            <p role="alert" className="text-error text-xs mt-1 font-medium">
-              {t("auth.validation.username", "Username must be 3-32 characters: letters, numbers, _ or -")}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label className="block font-label-md text-label-md text-text-muted mb-1">
-            {t("settings.profile.roleTitle", "Role Title")}
-          </label>
-          <input
-            type="text"
-            value={profile.roleTitle}
-            maxLength={MAX_ROLE_LENGTH}
-            onChange={(e) => onChange({ roleTitle: e.target.value })}
-            placeholder={t("settings.profile.roleTitlePlaceholder", "Role title")}
-            className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-outline focus:border-primary focus:outline-none font-code-sm text-code-sm"
-          />
-        </div>
+      <div>
+        <label className="block font-label-md text-label-md text-text-muted mb-1">
+          {t("settings.profile.username", "Display Username")}
+        </label>
+        <input
+          type="text"
+          value={profile.username}
+          maxLength={MAX_USERNAME_LENGTH}
+          onChange={(e) => onChange({ username: e.target.value })}
+          placeholder={t("settings.profile.usernamePlaceholder", "Username")}
+          className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:outline-none font-body-md text-body-md ${
+            usernameInvalid ? "border-error/60 focus:border-error" : "border-outline focus:border-primary"
+          }`}
+        />
+        {usernameInvalid && (
+          <p role="alert" className="text-error text-xs mt-1 font-medium">
+            {t("auth.validation.username", "Username must be 3-32 characters: letters, numbers, _ or -")}
+          </p>
+        )}
       </div>
     </div>
   );
